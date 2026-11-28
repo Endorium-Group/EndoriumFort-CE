@@ -7,8 +7,8 @@ set -euo pipefail
 base="${1:-}"
 head="${2:-}"
 if [[ -z "$base" || -z "$head" ]] || ! files="$(git diff --name-only "$base" "$head" 2>/dev/null)"; then
-  for area in backend frontend agent fileshare docker helm; do echo "$area=true"; done
-  exit 0
+	for area in backend frontend agent fileshare appgate rdpgate docker helm; do echo "$area=true"; done
+	exit 0
 fi
 has() { grep -Eq "$1" <<<"$files" && echo true || echo false; }
 # The workflows and this script count as every area: a CI change is tested.
@@ -17,5 +17,7 @@ echo "backend=$(has "^backend/|$ci")"
 echo "frontend=$(has "^frontend/|$ci")"
 echo "agent=$(has "^agent/|$ci")"
 echo "fileshare=$(has "^fileshare/|$ci")"
+echo "appgate=$(has "^appgate/|$ci")"
+echo "rdpgate=$(has "^rdpgate/|$ci")"
 echo "docker=$(has "^(Dockerfile|docker-compose[^/]*\.ya?ml|docker/|backend/|frontend/)|$ci")"
 echo "helm=$(has "^deploy/helm/|$ci")"

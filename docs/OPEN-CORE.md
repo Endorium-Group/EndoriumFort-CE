@@ -6,17 +6,18 @@ are built and distributed, and how licenses are issued.
 
 ## 1. Two editions, one codebase
 
-| | Community (CE) | Enterprise (EE) |
-|---|---|---|
-| Repo | **public** `Endorium-Group/EndoriumFort-CE` | **private** `NergYR/EndoriumFort` (this repo) |
-| Premium code | **absent** (physically) | present in `backend/src/pro/` |
-| Build switch | `-DENDORIUMFORT_PRO=OFF` (default) | `-DENDORIUMFORT_PRO=ON` |
-| Docker build arg | `--build-arg EDITION=community` | `--build-arg EDITION=enterprise` |
-| Premium routes | return **404** (not registered) | registered, **license-gated** (403 without a valid license) |
-| Distribution | public image (Docker Hub + GHCR) | **signed offline tarball** (`ee-release.yml`) |
+|                  | Community (CE)                              | Enterprise (EE)                                             |
+| ---------------- | ------------------------------------------- | ----------------------------------------------------------- |
+| Repo             | **public** `Endorium-Group/EndoriumFort-CE` | **private** `NergYR/EndoriumFort` (this repo)               |
+| Premium code     | **absent** (physically)                     | present in `backend/src/pro/`                               |
+| Build switch     | `-DENDORIUMFORT_PRO=OFF` (default)          | `-DENDORIUMFORT_PRO=ON`                                     |
+| Docker build arg | `--build-arg EDITION=community`             | `--build-arg EDITION=enterprise`                            |
+| Premium routes   | handlers not compiled in; premium URL prefixes answer **403** (the path-prefix license gate in core `license.cc` runs before routing)             | registered, **license-gated** (403 without a valid license) |
+| Distribution     | public image (Docker Hub + GHCR)            | **signed offline tarball** (`ee-release.yml`)               |
 
 The premium features live in the `backend/src/pro/` overlay and are mounted
 through a single hook, `register_pro_features()`:
+
 - EE build compiles `backend/src/pro/pro_features.cc` (registers every premium
   route group).
 - CE build compiles `backend/src/pro_stub.cc` (a no-op) instead — so the premium
@@ -32,42 +33,51 @@ Shared logic needed by both editions lives in `backend/src/route_common.{h,cc}`
 every group below. Keep this list in step with it — it is what the README and
 the public docs derive the CE/EE boundary from.
 
-| Module | Premium capability | Routes |
-|---|---|---|
-| `cluster` | Cluster / HA: node identity, peer heartbeat, eviction | `/api/cluster/*` |
-| `relay` | Relay control plane: enrollment, certificates, heartbeat, assignment | `/api/relays/*` |
-| `rdp` | Browser RDP via FreeRDP | `/api/ws/rdp` |
-| `vnc` | Browser VNC via noVNC | `/api/ws/vnc`, `/api/vnc/*` |
-| `k8s` | Kubernetes resources: pod listing and recorded `kubectl exec` shells | `/api/k8s/*`, `/api/ws/k8s` |
-| `tunnel` | Agent TCP tunnel | `/ws/tunnel` |
-| `recording` | SSH session recording and replay | `/api/recordings/*` |
-| `rbi_recording` | Recording of isolated-browser sessions | `/api/recordings/<id>/rbi` |
-| `rbi_transfer` | DLP policy over isolated-browser transfers and clipboard | fills the `rbi_transfer_check` seam |
-| `recordings_search` | Full-text search in terminal recordings, opening the replay at the hit | `/api/recordings/search`, fills the `on_recording_closed` seam |
-| `access_governance` | JIT access requests: four-eyes submit / approve / deny | `/api/access-requests/*` |
-| `governance` | Centralized access policies and reusable profiles | `/api/access-policies/*`, `/api/access-profiles/*` |
-| `session_premium` | Ephemeral grants, Session DNA, evidence packs, privilege elevation, goal review | `/api/access-grants`, `/api/sessions/<id>/dna`, `/api/evidence-packs/*` |
-| `security_center` | Incidents, containment, live alerts | `/api/security/*` |
-| `itdr` | Detection rules over the audit stream + response playbooks | `/api/itdr/*` |
-| `enterprise` | SSO (OIDC/SAML), LDAP/AD directory, SCIM 2.0, SIEM, ITSM | `/api/auth/directory/*`, `/api/scim/v2/*`, SSO start/callback |
-| `vault` / `vault_dynamic` | Dynamic secrets: ephemeral OS accounts per session | `/api/vault/dynamic` |
-| `vault_rotation` | Scheduled rotation of stored target credentials | `/api/vault/rotation` |
-| `scheduler` | Background job engine behind rotation, ITDR responses, session reaping, scheduled reports | `/api/automation/jobs` |
-| `branding` | White-label logo, favicon and background | `/api/branding/*` |
-| `push` | Mobile push dispatch on access requests (no routes of its own) | — |
+| Module                    | Premium capability                                                                        | Routes                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `cluster`                 | Cluster / HA: node identity, peer heartbeat, eviction                                     | `/api/cluster/*`                                                        |
+| `relay`                   | Relay control plane: enrollment, certificates, heartbeat, assignment                      | `/api/relays/*`                                                         |
+| `rdp`                     | Browser RDP: bastion relay to the `rdpgate` gateway (EE-only directory, ADR 0001), clipboard, recording, live observation | `/api/ws/rdp`, `/api/ws/rdp-observe`                                    |
+| `vnc`                     | Browser VNC via noVNC                                                                     | `/api/ws/vnc`, `/api/vnc/*`                                             |
+| `k8s`                     | Kubernetes resources: pod listing and recorded `kubectl exec` shells                      | `/api/k8s/*`, `/api/ws/k8s`                                             |
+| `tunnel`                  | Agent TCP tunnel                                                                          | `/ws/tunnel`                                                            |
+| `tunnel` (RDP profile)    | Published RDP applications (RemoteApp) and per-resource redirections for the agent (license feature `rdp.remoteapp`) | `/api/tunnel/rdp-profile/<id>`                                          |
+| `recording`               | SSH session recording and replay                                                          | `/api/recordings/*`                                                     |
+| `rbi_recording`           | Recording of isolated-browser sessions                                                    | `/api/recordings/<id>/rbi`                                              |
+| `rbi_transfer`            | DLP policy over isolated-browser transfers and clipboard                                  | fills the `rbi_transfer_check` seam                                     |
+| `recordings_search`       | Full-text search in terminal recordings, opening the replay at the hit                    | `/api/recordings/search`, fills the `on_recording_closed` seam          |
+| `access_governance`       | JIT access requests: four-eyes submit / approve / deny                                    | `/api/access-requests/*`                                                |
+| `governance`              | Centralized access policies and reusable profiles                                         | `/api/access-policies/*`, `/api/access-profiles/*`                      |
+| `session_premium`         | Ephemeral grants, Session DNA, evidence packs, privilege elevation, goal review           | `/api/access-grants`, `/api/sessions/<id>/dna`, `/api/evidence-packs/*` |
+| `security_center`         | Incidents, containment, live alerts                                                       | `/api/security/*`                                                       |
+| `itdr`                    | Detection rules over the persisted audit journal + response playbooks                     | `/api/itdr/*`                                                           |
+| `enterprise`              | SSO (OIDC/SAML), LDAP/AD directory, SCIM 2.0, SIEM, ITSM                                  | `/api/auth/directory/*`, `/api/scim/v2/*`, SSO start/callback           |
+| `vault` / `vault_dynamic` | Dynamic secrets: ephemeral OS accounts per session                                        | `/api/vault/dynamic`                                                    |
+| `vault_rotation`          | Scheduled rotation of stored target credentials                                           | `/api/vault/rotation`                                                   |
+| `scheduler`               | Background job engine behind rotation, ITDR responses, session reaping, scheduled reports | `/api/automation/jobs`                                                  |
+| `branding`                | White-label logo, favicon and background                                                  | `/api/branding/*`                                                       |
+| `fileshare_dav`           | WebDAV tickets to mount a file share drive natively (drive and web UI are core)           | `/api/fileshare-dav/*`                                                  |
+| `fileshare_evidence`      | Signed evidence pack of a file / folder history (the search itself is core)                 | `/api/evidence-packs/fileshare/<id>`                                    |
+| `fileshare_view`          | View-only documents in the isolated browser, with a watermark (`view` shares)               | `/api/fileshare-view/*`                                                 |
+| `fileshare_versions`      | Versions and recycle bin of drives: fills the `fileshare_ticket_claims` seam              | — (ticket claim)                                                        |
+| `office_anomaly`          | MFA re-check of office resources on an unusual context: fills the `office_access_anomaly` seam | — (seam)                                                                |
+| `acme_*`                  | Automatic certificate for the applications domain (ACME DNS-01) and the wildcard record at Cloudflare, OVHcloud, Gandi, Infomaniak, Route 53 or RFC 2136 (domain, DNS check and certificate import are core) | `/api/app-access-acme/*`                                                |
+| `web_autologin`           | Server-side sign-in to web applications with the vaulted account: fills the `web_login_plan` / `web_login_result` seams (form filling in the isolated browser and the gate's sign-in are core mechanisms) | — (seam)                                                                |
+| `web_dlp`                 | Transfer rules of direct web access (downloads/uploads by type and size, read-only, no cache, CSP): fills the `web_dlp_policy` seam; the gate enforces them and the core journals `webapp.dlp.blocked` | — (seam)                                                                |
+| `push`                    | Mobile push dispatch on access requests (no routes of its own)                            | —                                                                       |
 
 **Boundary traps.** Two capabilities are split across the boundary rather than
 being wholly premium, which is easy to document wrong:
 
 - **Remote browser isolation** — the isolated browser itself is CE
   (`backend/src/rbi.cc`): the bytes of a file transfer or a clipboard paste are
-  relayed regardless of edition. Only the *policy* over them is EE. In a CE
+  relayed regardless of edition. Only the _policy_ over them is EE. In a CE
   build the seam is unset, so **every transfer is allowed** and the
   `ENDORIUMFORT_RBI_ALLOW_*`, `_BLOCKED_EXTENSIONS` and `_MAX_TRANSFER_MB`
   variables have no effect.
 - **Access policy fields** — per-resource justification, ticket requirement and
-  SSH command guard are CE. The *approval queue* (`access_governance`) and the
-  *centralized policy objects* (`governance`) are EE.
+  SSH command guard are CE. The _approval queue_ (`access_governance`) and the
+  _centralized policy objects_ (`governance`) are EE.
 
 ## 2. Building each edition
 
@@ -82,6 +92,7 @@ cmake --build backend/build
 ```
 
 Docker:
+
 ```bash
 docker build --build-arg EDITION=community  -t endoriumfort-ce .
 docker build --build-arg EDITION=enterprise --build-arg PROD_KEY=ON -t endoriumfort-ee .

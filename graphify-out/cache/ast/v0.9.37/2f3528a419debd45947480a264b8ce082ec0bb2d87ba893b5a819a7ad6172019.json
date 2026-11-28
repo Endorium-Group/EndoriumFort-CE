@@ -1,0 +1,870 @@
+{
+  "nodes": [
+    {
+      "id": "$graphify-root$_backend_src_pro_push_cc",
+      "label": "push.cc",
+      "file_type": "code",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L1"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_push_pushurl",
+      "label": "PushUrl",
+      "file_type": "code",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L25",
+      "_callable": true,
+      "_callable_class": true
+    },
+    {
+      "id": "string",
+      "label": "string",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/backend/src/pro/push.cc"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_push_pushurl_host",
+      "label": "host",
+      "file_type": "code",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L26"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_push_pushurl_port",
+      "label": "port",
+      "file_type": "code",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L27"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_push_pushurl_path",
+      "label": "path",
+      "file_type": "code",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L28"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_push_pushurl_tls",
+      "label": "tls",
+      "file_type": "code",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L29"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_push_pushurl_ok",
+      "label": "ok",
+      "file_type": "code",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L30"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "label": "parse_push_url()",
+      "file_type": "code",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L34",
+      "_callable": true
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_push_audit_push",
+      "label": "audit_push()",
+      "file_type": "code",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L67",
+      "_callable": true
+    },
+    {
+      "id": "appcontext",
+      "label": "AppContext",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/backend/src/pro/push.cc"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "label": "send_to_device()",
+      "file_type": "code",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L82",
+      "_callable": true
+    },
+    {
+      "id": "userdevice",
+      "label": "UserDevice",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/backend/src/pro/push.cc"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_push_dispatch_to_user",
+      "label": "dispatch_to_user()",
+      "file_type": "code",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L140",
+      "_callable": true
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_push_register_push",
+      "label": "register_push()",
+      "file_type": "code",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L150",
+      "_callable": true
+    }
+  ],
+  "edges": [
+    {
+      "source": "$graphify-root$_backend_src_pro_push_cc",
+      "target": "app_context",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_cc",
+      "target": "http_proxy",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_cc",
+      "target": "utils",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L15",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_cc",
+      "target": "cstdlib",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L17",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_cc",
+      "target": "string",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_cc",
+      "target": "thread",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_cc",
+      "target": "unordered_map",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_cc",
+      "target": "vector",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_cc",
+      "target": "$graphify-root$_backend_src_pro_push_pushurl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L25",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_pushurl",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L26",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_pushurl",
+      "target": "$graphify-root$_backend_src_pro_push_pushurl_host",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L26",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_pushurl",
+      "target": "$graphify-root$_backend_src_pro_push_pushurl_port",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L27",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_pushurl",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L28",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_pushurl",
+      "target": "$graphify-root$_backend_src_pro_push_pushurl_path",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L28",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_pushurl",
+      "target": "$graphify-root$_backend_src_pro_push_pushurl_tls",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L29",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_pushurl",
+      "target": "$graphify-root$_backend_src_pro_push_pushurl_ok",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L30",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_cc",
+      "target": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L34",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "target": "$graphify-root$_backend_src_pro_push_pushurl",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L34",
+      "weight": 1.0,
+      "context": "return_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L34",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_cc",
+      "target": "$graphify-root$_backend_src_pro_push_audit_push",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L67",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_audit_push",
+      "target": "appcontext",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L67",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_audit_push",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L67",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_audit_push",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L67",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_audit_push",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L67",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_cc",
+      "target": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L82",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "target": "appcontext",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L82",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "target": "userdevice",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L82",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L82",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L82",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L82",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_cc",
+      "target": "$graphify-root$_backend_src_pro_push_dispatch_to_user",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L140",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_dispatch_to_user",
+      "target": "appcontext",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L140",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_dispatch_to_user",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L140",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_dispatch_to_user",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L140",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_dispatch_to_user",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L140",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_cc",
+      "target": "$graphify-root$_backend_src_pro_push_register_push",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L150",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_register_push",
+      "target": "appcontext",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L150",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "target": "$graphify-root$_backend_src_pro_push_audit_push",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L99",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "target": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L113",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "target": "string",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L124",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_dispatch_to_user",
+      "target": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L143",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_push_register_push",
+      "target": "$graphify-root$_backend_src_pro_push_dispatch_to_user",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L172",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "callee": "find",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L37",
+      "receiver": "url",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "callee": "substr",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L39",
+      "receiver": "url",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "callee": "size",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L43",
+      "receiver": "sep",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "callee": "find",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L44",
+      "receiver": "url",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "callee": "substr",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L46",
+      "receiver": "url",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "callee": "substr",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L47",
+      "receiver": "url",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "callee": "substr",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L48",
+      "receiver": "url",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L49",
+      "receiver": "authority",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "callee": "find",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L51",
+      "receiver": "authority",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "callee": "substr",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L56",
+      "receiver": "authority",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "callee": "stoi",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L58",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "callee": "substr",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L58",
+      "receiver": "authority",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_parse_push_url",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L63",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_audit_push",
+      "callee": "fetch_add",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L70",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_audit_push",
+      "callee": "now_utc",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L74",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_audit_push",
+      "callee": "to_string",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L75",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_audit_push",
+      "callee": "json_escape",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L76",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_audit_push",
+      "callee": "json_escape",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L77",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_audit_push",
+      "callee": "append_audit",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L79",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "callee": "json_escape",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L86",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "callee": "json_escape",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L87",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "callee": "getenv",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L97",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "callee": "json_escape",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L105",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "callee": "getenv",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L121",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "callee": "http_proxy_request",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L128",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L130",
+      "receiver": "error",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L132",
+      "receiver": "error",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "callee": "to_string",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L132",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_send_to_device",
+      "callee": "to_string",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L136",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_dispatch_to_user",
+      "callee": "list_user_devices",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L142",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_register_push",
+      "callee": "is_user_role",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L157",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_register_push",
+      "callee": "push_back",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L158",
+      "receiver": "approvers",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_register_push",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L161",
+      "receiver": "approvers",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_register_push",
+      "callee": "detach",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L166",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_register_push",
+      "callee": "thread",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L166",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_push_register_push",
+      "callee": "to_string",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/push.cc",
+      "source_location": "L171",
+      "receiver": "std",
+      "lang": "cpp"
+    }
+  ],
+  "cpp_type_table": {
+    "path": "$graphify-root$/backend/src/pro/push.cc",
+    "table": {
+      "out": "PushUrl",
+      "evt": "AuditEvent",
+      "resp": "HttpProxyResponse",
+      "u": "PushUrl"
+    }
+  }
+}

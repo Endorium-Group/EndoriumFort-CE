@@ -42,13 +42,16 @@ func (s *store) purgeSpace(rid int) (bool, error) {
 }
 
 func (s *server) dropSessions(rid int) {
+	var dropped []*fileSession
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	for token, sess := range s.sessions {
 		if sess.resource == rid {
 			delete(s.sessions, token)
+			dropped = append(dropped, sess)
 		}
 	}
+	s.mu.Unlock()
+	closeSessions(dropped)
 }
 
 func (s *server) handlePurge(w http.ResponseWriter, r *http.Request) {
@@ -155,6 +158,27 @@ func runCommand(args []string) (code int, ok bool) {
 		for _, sp := range spaces {
 			fmt.Printf("%d\t%d\t%d\n", sp.id, sp.users, sp.bytes)
 		}
+		return 0, true
+	case "unlock":
+		// unlock <rid> [user]: lift a ransomware lockdown (ransomware.go).
+		if len(args) < 2 || len(args) > 3 {
+			fmt.Fprintln(os.Stderr, "usage: endoriumfort-files unlock <resourceId> [user]")
+			return 2, true
+		}
+		rid, err := strconv.Atoi(args[1])
+		if err != nil || rid <= 0 {
+			fmt.Fprintln(os.Stderr, "invalid resource id")
+			return 2, true
+		}
+		user := ""
+		if len(args) == 3 {
+			user = args[2]
+		}
+		n := newRansomwareGuard(loadRansomwareConfig(), cfg.dataDir).unlock(rid, user)
+		if audit, err := openAudit(filepath.Join(cfg.dataDir, "audit.jsonl"), nil); err == nil {
+			audit.write(auditEvent{Action: "ransomware.unlock", User: "cli", Resource: rid, Target: user, Outcome: "ok", Bytes: int64(n)})
+		}
+		fmt.Printf("%d lockdown(s) lifted\n", n)
 		return 0, true
 	case "purge":
 		if len(args) != 2 {

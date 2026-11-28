@@ -33,7 +33,8 @@ build-all.sh
 build-all.ps1
 build-mingw.ps1
 deploy-prod.sh
-run-dev.sh
+pitchfork.toml
+pitchfork.local.toml
 status.sh
 diagnose-post-400.sh
 test-*.sh

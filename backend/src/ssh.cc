@@ -1,28 +1,30 @@
 // ─── EndoriumFort — SSH proxy implementation ────────────────────────────
 
 #include "ssh.h"
-#include "app_context.h"
-#include "session_recording.h"
-#include "ssh_guard.h"
-#include "utils.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
-#include <unordered_map>
 #include <regex>
 #include <thread>
+#include <unordered_map>
 #include <vector>
+
+#include "app_context.h"
+#include "relay_route.h"
+#include "session_recording.h"
+#include "ssh_guard.h"
+#include "utils.h"
 
 #ifdef ENDORIUMFORT_SSH_ENABLED
 #ifndef _WIN32
 #include <arpa/inet.h>
+#include <libssh2.h>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
-#include <libssh2.h>
 
 namespace {
 // Identity of the websocket's user, handed from onaccept to onopen.
@@ -73,8 +75,10 @@ int open_tcp_socket(const std::string &host, int port, std::string &error) {
 
 bool ssh_connect(SshConnection &connection, const Session &session,
                  const std::string &password, int cols, int rows,
-                 std::string &error) {
-  connection.socket_fd = open_tcp_socket(session.target, session.port, error);
+                 std::string &error, int socket_fd) {
+  connection.socket_fd =
+      socket_fd >= 0 ? socket_fd
+                     : open_tcp_socket(session.target, session.port, error);
   if (connection.socket_fd < 0) return false;
 
   connection.session = libssh2_session_init();
@@ -86,7 +90,8 @@ bool ssh_connect(SshConnection &connection, const Session &session,
   }
 
   libssh2_session_set_blocking(connection.session, 1);
-  if (libssh2_session_handshake(connection.session, connection.socket_fd) != 0) {
+  if (libssh2_session_handshake(connection.session, connection.socket_fd) !=
+      0) {
     error = "SSH handshake failed";
     ssh_disconnect(connection);
     return false;
@@ -112,8 +117,8 @@ bool ssh_connect(SshConnection &connection, const Session &session,
   // opening terminal". sizeof keeps the two from drifting apart again.
   static constexpr char kTermType[] = "xterm-256color";
   if (libssh2_channel_request_pty_ex(connection.channel, kTermType,
-                                     sizeof(kTermType) - 1,
-                                     nullptr, 0, cols, rows, 0, 0) != 0) {
+                                     sizeof(kTermType) - 1, nullptr, 0, cols,
+                                     rows, 0, 0) != 0) {
     error = "SSH pty request failed";
     ssh_disconnect(connection);
     return false;
@@ -194,8 +199,11 @@ void audit_ssh_attach(AppContext &ctx, const std::string &type,
   event.actor = actor;
   event.role = role;
   event.createdAt = now_utc();
-  event.payloadJson = "{\"sessionId\":" + std::to_string(session_id) +
-                      (grace_seconds > 0 ? ",\"graceSeconds\":" + std::to_string(grace_seconds) : "") + "}";
+  event.payloadJson =
+      "{\"sessionId\":" + std::to_string(session_id) +
+      (grace_seconds > 0 ? ",\"graceSeconds\":" + std::to_string(grace_seconds)
+                         : "") +
+      "}";
   event.payloadIsJson = true;
   ctx.append_audit(event);
 }
@@ -275,7 +283,8 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
         }
 
         std::cerr << "[WS] onaccept: token="
-                  << (token->size() > 8 ? token->substr(0, 8) + "..." : "(short)")
+                  << (token->size() > 8 ? token->substr(0, 8) + "..."
+                                        : "(short)")
                   << std::endl;
         auto auth = ctx.find_auth_by_token(*token);
         if (!auth || auth->securitySetupPending) {
@@ -306,7 +315,8 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
         }
         std::cerr << "[WS] onopen: connection registered" << std::endl;
       })
-      .onclose([&ctx](crow::websocket::connection &conn, const std::string &, uint16_t) {
+      .onclose([&ctx](crow::websocket::connection &conn, const std::string &,
+                      uint16_t) {
         std::shared_ptr<SshConnection> connection;
         {
           std::lock_guard<std::mutex> lock(ctx.ws_mutex);
@@ -314,6 +324,9 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
           if (it != ctx.ws_connections.end()) {
             connection = it->second;
             ctx.ws_connections.erase(it);
+            // Still opening through a relay: the worker sees the browser
+            // gone and cleans up (#160).
+            if (connection->connecting) return;
           }
         }
         if (connection) {
@@ -344,22 +357,23 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
                 }
               }
               if (!expired) return;  // resumed or ended meanwhile
-              ctx.terminate_session(session_id, "system", "system", "session.close");
+              ctx.terminate_session(session_id, "system", "system",
+                                    "session.close");
               ssh_disconnect(*connection);
             }).detach();
             return;
           }
           if (connection->session_id > 0) {
-            ctx.terminate_session(connection->session_id, "system",
-                                  "system", "session.close");
+            ctx.terminate_session(connection->session_id, "system", "system",
+                                  "session.close");
           }
           ssh_disconnect(*connection);
         }
       })
       .onmessage([&ctx](crow::websocket::connection &conn,
-                         const std::string &data, bool is_binary) {
-        std::cerr << "[WS] onmessage: received message, is_binary="
-                  << is_binary << std::endl;
+                        const std::string &data, bool is_binary) {
+        std::cerr << "[WS] onmessage: received message, is_binary=" << is_binary
+                  << std::endl;
         if (is_binary) return;
 
         std::shared_ptr<SshConnection> connection;
@@ -385,7 +399,7 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
         std::cerr << "[WS] onmessage: type=" << type << std::endl;
 
         if (type == "start") {
-          if (connection->running) {
+          if (connection->running || connection->connecting) {
             conn.send_text(
                 "{\"type\":\"error\",\"message\":\"Already started\"}");
             return;
@@ -396,8 +410,9 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
             return;
           }
           int session_id = payload["sessionId"].i();
-          std::string password =
-              payload.has("password") ? std::string(payload["password"].s()) : "";
+          std::string password = payload.has("password")
+                                     ? std::string(payload["password"].s())
+                                     : "";
           int cols = payload.has("cols") ? payload["cols"].i() : 120;
           int rows = payload.has("rows") ? payload["rows"].i() : 32;
 
@@ -423,16 +438,18 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
           // told why; anyone else learns nothing about it.
           const std::string owner = ctx.session_owner(target_session);
           if (!ctx.may_drive_session(connection->auth_user, owner)) {
-            const bool sees_it =
-                ctx.may_see_session(connection->auth_user_id, connection->auth_user,
-                                    connection->auth_role, owner);
+            const bool sees_it = ctx.may_see_session(
+                connection->auth_user_id, connection->auth_user,
+                connection->auth_role, owner);
             if (sees_it) {
               audit_ssh_attach(ctx, "security.session.drive.denied",
                                connection->auth_user, connection->auth_role,
                                session_id, 0);
             }
-            conn.send_text(sees_it ? kNotYourSession
-                                   : "{\"type\":\"error\",\"message\":\"Session not found\"}");
+            conn.send_text(
+                sees_it
+                    ? kNotYourSession
+                    : "{\"type\":\"error\",\"message\":\"Session not found\"}");
             return;
           }
 
@@ -468,13 +485,15 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
             }
             if (detached->channel)
               libssh2_channel_request_pty_size(detached->channel, cols, rows);
-            conn.send_text("{\"type\":\"status\",\"message\":\"Session resumed\"}");
+            conn.send_text(
+                "{\"type\":\"status\",\"message\":\"Session resumed\"}");
             {
               // Replay the end of the output (before and during the reload),
               // then go live (same lock as the reader, so nothing is lost or
               // reordered in between). Kept for a further reload.
               std::lock_guard<std::mutex> clock(detached->client_mutex);
-              if (!detached->backlog.empty()) conn.send_binary(detached->backlog);
+              if (!detached->backlog.empty())
+                conn.send_binary(detached->backlog);
               detached->client = &conn;
             }
             audit_ssh_attach(ctx, "session.resumed", connection->auth_user,
@@ -493,11 +512,12 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
             }
           }
 
-          // Dynamic secrets (premium): if this session uses an ephemeral account
-          // and the pro/ vault module installed a provisioner, create the account
-          // on the target now and log in as it. Fails closed on error. When no
-          // provisioner is installed (Community, or feature off) we fall through
-          // to the vaulted credential below (existing behaviour).
+          // Dynamic secrets (premium): if this session uses an ephemeral
+          // account and the pro/ vault module installed a provisioner, create
+          // the account on the target now and log in as it. Fails closed on
+          // error. When no provisioner is installed (Community, or feature off)
+          // we fall through to the vaulted credential below (existing
+          // behaviour).
           Session connect_session = target_session;
           if (password.empty() &&
               target_session.credentialSource == "ephemeral_account" &&
@@ -537,153 +557,208 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
           }
           if (password.empty()) {
             conn.send_text(
-                "{\"type\":\"error\",\"message\":\"No SSH credential available for this session\"}");
+                "{\"type\":\"error\",\"message\":\"No SSH credential available "
+                "for this session\"}");
             return;
           }
 
-          std::string error;
-          if (!ssh_connect(*connection, connect_session, password, cols, rows,
-                           error)) {
-            ssh_disconnect(*connection);
-            conn.send_text("{\"type\":\"error\",\"message\":\"" +
-                           json_escape(error) + "\"}");
-            return;
-          }
-          // File transfers of this session log in as the same identity
-          // (dropped again when the session ends, see terminate_session).
-          ctx.remember_ssh_identity(session_id, connect_session.user, password);
-
-          connection->session_id = session_id;
-          {
-            std::lock_guard<std::mutex> clock(connection->client_mutex);
-            connection->client = &conn;
-          }
-          connection->command_guard_enabled = false;
-          {
-            std::lock_guard<std::mutex> rlock(ctx.resource_mutex);
-            for (const auto &entry : ctx.resources) {
-              const Resource &res = entry.second;
-              if (res.protocol == "ssh" && res.target == target_session.target &&
-                  res.port == target_session.port &&
-                  res.enableCommandGuard) {
-                connection->command_guard_enabled = true;
-                break;
+          // A resource bound to a relay (#160) is reached only through it.
+          // The dial waits for the relay, which a Crow I/O thread must not do
+          // (it may be the very thread serving the relay's link), so the
+          // shell is opened in a worker. The browser may leave meanwhile:
+          // its socket is used only while it is still registered
+          // (ws_mutex), and `connecting` leaves the cleanup to the worker.
+          const bool via_relay = has_session_resource &&
+                                 relay_route::bound(ctx, session_resource.id);
+          crow::websocket::connection *client = &conn;
+          auto alive = [&ctx, client, connection] {  // under ctx.ws_mutex
+            auto it = ctx.ws_connections.find(client);
+            return it != ctx.ws_connections.end() && it->second == connection;
+          };
+          auto say = [&ctx, client, alive](const std::string &message) {
+            std::lock_guard<std::mutex> lock(ctx.ws_mutex);
+            if (alive()) client->send_text(message);
+          };
+          auto open_shell = [=, &ctx]() mutable {
+            std::string error;
+            int relay_fd = -1;
+            if (via_relay) {
+              std::string code;
+              relay_fd = relay_route::dial(ctx, session_resource, session_id,
+                                           relay_route::kDialTimeoutMs, code);
+              if (relay_fd < 0) {
+                connection->connecting = false;
+                say("{\"type\":\"error\",\"message\":\"" +
+                    json_escape(relay_route::message(code)) + "\"}");
+                return;
               }
             }
-          }
-
-          // ── Start session recording ──
-          ctx.init_recordings_dir();
-          auto recorder = std::make_shared<SessionRecorder>();
-          int rec_id = ctx.next_recording_id.fetch_add(1);
-          std::string rec_filename = ctx.recordings_dir + "/session_" +
-                                     std::to_string(session_id) + "_" +
-                                     std::to_string(rec_id) + ".cast";
-          std::string rec_title = "Session #" + std::to_string(session_id) +
-                                  " " + target_session.user + "@" +
-                                  target_session.target;
-          if (recorder->open(rec_filename, session_id, cols, rows, rec_title)) {
-            connection->recorder = recorder;
-            SessionRecording rec;
-            rec.id = rec_id;
-            rec.sessionId = session_id;
-            rec.filePath = rec_filename;
-            rec.createdAt = now_utc();
-            {
-              std::lock_guard<std::mutex> rlock(ctx.recording_mutex);
-              ctx.recordings[rec.id] = rec;
+            if (!ssh_connect(*connection, connect_session, password, cols, rows,
+                             error, relay_fd)) {
+              ssh_disconnect(*connection);
+              connection->connecting = false;
+              say("{\"type\":\"error\",\"message\":\"" + json_escape(error) +
+                  "\"}");
+              return;
             }
-            ctx.insert_recording(rec);
-            std::cerr << "[WS] Recording started: " << rec_filename << std::endl;
-          } else {
-            std::cerr << "[WS] Failed to open recording: " << rec_filename << std::endl;
-          }
+            // File transfers of this session log in as the same identity
+            // (dropped again when the session ends, see terminate_session).
+            ctx.remember_ssh_identity(session_id, connect_session.user,
+                                      password);
 
-          connection->reader =
-              std::thread([connection, &ctx]() {
-                std::vector<char> buffer(4096);
-                while (connection->running) {
-                  ssize_t rc = libssh2_channel_read(
-                      connection->channel, buffer.data(), buffer.size());
-                  if (rc == LIBSSH2_ERROR_EAGAIN) {
-                    std::this_thread::sleep_for(std::chrono::milliseconds(12));
-                    continue;
-                  }
-                  if (rc <= 0) break;
-                  std::string output(buffer.data(), static_cast<size_t>(rc));
-                  // Record output
-                  if (connection->recorder && connection->recorder->is_open()) {
-                    connection->recorder->append_output(
-                        output.data(), output.size());
-                  }
-                  deliver_output(*connection, output);
-                  // Broadcast to shadow watchers
-                  {
-                    std::lock_guard<std::mutex> slock(ctx.shadow_mutex);
-                    auto sit = ctx.shadow_connections.find(connection->session_id);
-                    if (sit != ctx.shadow_connections.end()) {
-                      for (auto *shadow : sit->second) {
-                        try { shadow->send_binary(output); } catch (...) {}
+            connection->session_id = session_id;
+            {
+              std::unique_lock<std::mutex> lock(ctx.ws_mutex);
+              connection->connecting = false;
+              if (!alive()) {  // the browser left while the relay connected
+                lock.unlock();
+                ctx.terminate_session(session_id, "system", "system",
+                                      "session.close");
+                ssh_disconnect(*connection);
+                return;
+              }
+              std::lock_guard<std::mutex> clock(connection->client_mutex);
+              connection->client = client;
+            }
+            connection->command_guard_enabled = false;
+            {
+              std::lock_guard<std::mutex> rlock(ctx.resource_mutex);
+              for (const auto &entry : ctx.resources) {
+                const Resource &res = entry.second;
+                if (res.protocol == "ssh" &&
+                    res.target == target_session.target &&
+                    res.port == target_session.port && res.enableCommandGuard) {
+                  connection->command_guard_enabled = true;
+                  break;
+                }
+              }
+            }
+
+            // ── Start session recording ──
+            ctx.init_recordings_dir();
+            auto recorder = std::make_shared<SessionRecorder>();
+            int rec_id = ctx.next_recording_id.fetch_add(1);
+            std::string rec_filename = ctx.recordings_dir + "/session_" +
+                                       std::to_string(session_id) + "_" +
+                                       std::to_string(rec_id) + ".cast";
+            std::string rec_title = "Session #" + std::to_string(session_id) +
+                                    " " + target_session.user + "@" +
+                                    target_session.target;
+            if (recorder->open(rec_filename, session_id, cols, rows,
+                               rec_title)) {
+              connection->recorder = recorder;
+              SessionRecording rec;
+              rec.id = rec_id;
+              rec.sessionId = session_id;
+              rec.filePath = rec_filename;
+              rec.createdAt = now_utc();
+              {
+                std::lock_guard<std::mutex> rlock(ctx.recording_mutex);
+                ctx.recordings[rec.id] = rec;
+              }
+              ctx.insert_recording(rec);
+              std::cerr << "[WS] Recording started: " << rec_filename
+                        << std::endl;
+            } else {
+              std::cerr << "[WS] Failed to open recording: " << rec_filename
+                        << std::endl;
+            }
+
+            connection->reader = std::thread([connection, &ctx]() {
+              std::vector<char> buffer(4096);
+              while (connection->running) {
+                ssize_t rc = libssh2_channel_read(connection->channel,
+                                                  buffer.data(), buffer.size());
+                if (rc == LIBSSH2_ERROR_EAGAIN) {
+                  std::this_thread::sleep_for(std::chrono::milliseconds(12));
+                  continue;
+                }
+                if (rc <= 0) break;
+                std::string output(buffer.data(), static_cast<size_t>(rc));
+                // Record output
+                if (connection->recorder && connection->recorder->is_open()) {
+                  connection->recorder->append_output(output.data(),
+                                                      output.size());
+                }
+                deliver_output(*connection, output);
+                // Broadcast to shadow watchers
+                {
+                  std::lock_guard<std::mutex> slock(ctx.shadow_mutex);
+                  auto sit =
+                      ctx.shadow_connections.find(connection->session_id);
+                  if (sit != ctx.shadow_connections.end()) {
+                    for (auto *shadow : sit->second) {
+                      try {
+                        shadow->send_binary(output);
+                      } catch (...) {
                       }
                     }
                   }
                 }
-                // Close recording
-                if (connection->recorder && connection->recorder->is_open()) {
-                  int64_t dur = connection->recorder->duration_ms();
-                  size_t fsize = connection->recorder->file_size();
-                  connection->recorder->close();
-                  // Update recording in DB
-                  std::lock_guard<std::mutex> rlock(ctx.recording_mutex);
-                  for (auto &entry : ctx.recordings) {
-                    if (entry.second.sessionId == connection->session_id &&
-                        entry.second.closedAt.empty()) {
-                      entry.second.closedAt = now_utc();
-                      entry.second.durationMs = dur;
-                      entry.second.fileSize = fsize;
-                      ctx.update_recording_close(entry.second);
-                      AuditEvent rec_event;
-                      rec_event.id = ctx.next_audit_id.fetch_add(1);
-                      rec_event.type = "recording.watermark";
-                      rec_event.actor = "system";
-                      rec_event.role = "system";
-                      rec_event.createdAt = now_utc();
-                      rec_event.payloadJson =
-                          "{\"sessionId\":" +
-                          std::to_string(connection->session_id) +
-                          ",\"recordingId\":" +
-                          std::to_string(entry.second.id) +
-                          ",\"watermark\":\"wm-" +
-                          std::to_string(connection->session_id) + "-" +
-                          std::to_string(dur) + "-" +
-                          std::to_string(fsize) + "\"}";
-                      rec_event.payloadIsJson = true;
-                      ctx.append_audit(rec_event);
-                      break;
-                    }
+              }
+              // Close recording
+              if (connection->recorder && connection->recorder->is_open()) {
+                int64_t dur = connection->recorder->duration_ms();
+                size_t fsize = connection->recorder->file_size();
+                connection->recorder->close();
+                // Update recording in DB
+                std::lock_guard<std::mutex> rlock(ctx.recording_mutex);
+                for (auto &entry : ctx.recordings) {
+                  if (entry.second.sessionId == connection->session_id &&
+                      entry.second.closedAt.empty()) {
+                    entry.second.closedAt = now_utc();
+                    entry.second.durationMs = dur;
+                    entry.second.fileSize = fsize;
+                    ctx.update_recording_close(entry.second);
+                    AuditEvent rec_event;
+                    rec_event.id = ctx.next_audit_id.fetch_add(1);
+                    rec_event.type = "recording.watermark";
+                    rec_event.actor = "system";
+                    rec_event.role = "system";
+                    rec_event.createdAt = now_utc();
+                    rec_event.payloadJson =
+                        "{\"sessionId\":" +
+                        std::to_string(connection->session_id) +
+                        ",\"recordingId\":" + std::to_string(entry.second.id) +
+                        ",\"watermark\":\"wm-" +
+                        std::to_string(connection->session_id) + "-" +
+                        std::to_string(dur) + "-" + std::to_string(fsize) +
+                        "\"}";
+                    rec_event.payloadIsJson = true;
+                    ctx.append_audit(rec_event);
+                    break;
                   }
                 }
-                const bool was_running = connection->running;
-                connection->running = false;
-                if (connection->session_id > 0) {
-                  // The shell ended on its own (exit, network) while detached.
-                  std::lock_guard<std::mutex> lock(g_detached_mutex);
-                  auto it = g_detached.find(connection->session_id);
-                  if (it != g_detached.end() && it->second == connection) g_detached.erase(it);
-                }
-                if (connection->session_id > 0) {
-                  ctx.terminate_session(connection->session_id, "system",
-                                        "system", "session.close");
-                }
-                std::lock_guard<std::mutex> clock(connection->client_mutex);
-                if (connection->client) {
-                  if (was_running)
-                    connection->client->send_text(
-                        "{\"type\":\"status\",\"message\":\"SSH closed\"}");
-                  connection->client->close("ssh-closed");
-                  connection->client = nullptr;
-                }
-              });
+              }
+              const bool was_running = connection->running;
+              connection->running = false;
+              if (connection->session_id > 0) {
+                // The shell ended on its own (exit, network) while detached.
+                std::lock_guard<std::mutex> lock(g_detached_mutex);
+                auto it = g_detached.find(connection->session_id);
+                if (it != g_detached.end() && it->second == connection)
+                  g_detached.erase(it);
+              }
+              if (connection->session_id > 0) {
+                ctx.terminate_session(connection->session_id, "system",
+                                      "system", "session.close");
+              }
+              std::lock_guard<std::mutex> clock(connection->client_mutex);
+              if (connection->client) {
+                if (was_running)
+                  connection->client->send_text(
+                      "{\"type\":\"status\",\"message\":\"SSH closed\"}");
+                connection->client->close("ssh-closed");
+                connection->client = nullptr;
+              }
+            });
+          };
+          if (via_relay) {
+            connection->connecting = true;
+            std::thread(open_shell).detach();
+          } else {
+            open_shell();
+          }
           return;
         }
 
@@ -702,10 +777,9 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
             // Listing only a few of them meant Ctrl-C and Ctrl-U were reported
             // as hostile input and swallowed, so a guarded session could not
             // even abandon a line.
-            const bool has_control_sequence =
-                std::any_of(input.begin(), input.end(), [](unsigned char c) {
-                  return c < 0x20 || c == 0x7f;
-                });
+            const bool has_control_sequence = std::any_of(
+                input.begin(), input.end(),
+                [](unsigned char c) { return c < 0x20 || c == 0x7f; });
             const bool safe_chars =
                 std::regex_match(input, allowed_chars) || has_control_sequence;
 
@@ -717,13 +791,13 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
               guard_event.role = "system";
               guard_event.createdAt = now_utc();
               guard_event.payloadJson =
-                  "{\"sessionId\":" +
-                  std::to_string(connection->session_id) +
+                  "{\"sessionId\":" + std::to_string(connection->session_id) +
                   ",\"reason\":\"" + json_escape(reason) + "\"}";
               guard_event.payloadIsJson = true;
               ctx.append_audit(guard_event);
               conn.send_text(
-                  "{\"type\":\"warning\",\"message\":\"Command blocked by bastion guard\"}");
+                  "{\"type\":\"warning\",\"message\":\"Command blocked by "
+                  "bastion guard\"}");
             };
 
             if (!safe_chars) {
@@ -796,13 +870,16 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
         auto auth = ctx.find_auth_by_token(*token);
         if (!auth || auth->securitySetupPending) return false;
         // Only admin and auditor can shadow
-        if (!ctx.has_permission(*auth, "ssh.shadow.watch"))
-          return false;
+        if (!ctx.has_permission(*auth, "ssh.shadow.watch")) return false;
 
         const char *sid_param = request.url_params.get("sessionId");
         if (!sid_param) return false;
         int session_id = 0;
-        try { session_id = std::stoi(sid_param); } catch (...) { return false; }
+        try {
+          session_id = std::stoi(sid_param);
+        } catch (...) {
+          return false;
+        }
         if (session_id <= 0) return false;
 
         // Store the session_id in userdata
@@ -816,7 +893,8 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
         event.actor = auth->user;
         event.role = auth->role;
         event.createdAt = now_utc();
-        event.payloadJson = "{\"sessionId\":" + std::to_string(session_id) + "}";
+        event.payloadJson =
+            "{\"sessionId\":" + std::to_string(session_id) + "}";
         event.payloadIsJson = true;
         ctx.append_audit(event);
 
@@ -824,16 +902,21 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
       })
       .onopen([&ctx](crow::websocket::connection &conn) {
         auto *data = static_cast<int *>(conn.userdata());
-        if (!data) { conn.close("no-session"); return; }
+        if (!data) {
+          conn.close("no-session");
+          return;
+        }
         int session_id = *data;
         {
           std::lock_guard<std::mutex> lock(ctx.shadow_mutex);
           ctx.shadow_connections[session_id].push_back(&conn);
         }
-        conn.send_text("{\"type\":\"status\",\"message\":\"Shadow connected to session #" +
-                       std::to_string(session_id) + " (read-only)\"}");
+        conn.send_text(
+            "{\"type\":\"status\",\"message\":\"Shadow connected to session #" +
+            std::to_string(session_id) + " (read-only)\"}");
       })
-      .onclose([&ctx](crow::websocket::connection &conn, const std::string &, uint16_t) {
+      .onclose([&ctx](crow::websocket::connection &conn, const std::string &,
+                      uint16_t) {
         auto *data = static_cast<int *>(conn.userdata());
         if (data) {
           int session_id = *data;
@@ -847,10 +930,12 @@ void register_ssh_routes(CrowApp &app, AppContext &ctx) {
           delete data;
         }
       })
-      .onmessage([](crow::websocket::connection &conn, const std::string &, bool) {
-        // Shadow is read-only — ignore all input
-        conn.send_text("{\"type\":\"info\",\"message\":\"Shadow mode is read-only\"}");
-      });
+      .onmessage(
+          [](crow::websocket::connection &conn, const std::string &, bool) {
+            // Shadow is read-only — ignore all input
+            conn.send_text(
+                "{\"type\":\"info\",\"message\":\"Shadow mode is read-only\"}");
+          });
 
 #else
   // Windows stub

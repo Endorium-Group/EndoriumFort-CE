@@ -1,0 +1,6 @@
+ignored:
+  # Pinning apt package versions breaks rebuilds on Debian point releases.
+  - DL3008
+  # CI runner image only (.github/runner/Dockerfile).
+  - DL3046
+  - DL3066

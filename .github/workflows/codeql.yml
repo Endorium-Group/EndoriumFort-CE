@@ -67,7 +67,7 @@ jobs:
         if: matrix.key == 'go'
         uses: actions/setup-go@v6
         with:
-          go-version: "1.26.10"
+          go-version: '1.26.10'
           cache: ${{ runner.environment == 'github-hosted' }}
           cache-dependency-path: agent/go.sum
 
@@ -80,7 +80,7 @@ jobs:
         if: matrix.key == 'cpp'
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ libsqlite3-dev libssh2-1-dev pkg-config
+          sudo apt-get install -y cmake g++ libsqlite3-dev libssl-dev pkg-config
 
       - name: Build backend (cpp)
         if: matrix.key == 'cpp'
@@ -118,13 +118,13 @@ jobs:
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
         with:
-          category: "/endoriumfort-codeql/${{ github.workflow }}/${{ matrix.key }}"
+          category: '/endoriumfort-codeql/${{ github.workflow }}/${{ matrix.key }}'
           upload: ${{ vars.CODE_SCANNING_ENABLED == 'true' && 'always' || 'never' }}
           output: codeql-results
 
       - name: Upload SARIF
         if: always() && vars.CODE_SCANNING_ENABLED != 'true'
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/store-artifact
         with:
           name: codeql-sarif-${{ matrix.key }}
           path: codeql-results

@@ -31,7 +31,7 @@ FROM debian:trixie-slim AS backend-build
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential cmake git ca-certificates \
-    libsqlite3-dev libpq-dev libssh2-1-dev pkg-config \
+    libsqlite3-dev libpq-dev pkg-config \
   && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build
@@ -40,6 +40,8 @@ WORKDIR /build
 COPY backend/CMakeLists.txt backend/VERSION backend/
 COPY backend/src/ backend/src/
 COPY backend/scripts/ backend/scripts/
+# Vendored third-party sources (libssh2, built statically): no libssh2 package needed
+COPY backend/lib/ backend/lib/
 
 # Generate version.h if missing
 RUN if [ ! -f backend/src/version.h ]; then \
@@ -110,6 +112,7 @@ WORKDIR /opt
 # can drop large transfers, so resume (-C -) with retries until the archive is
 # valid (lbzip2 -t), then extract. lbzip2 is a multi-threaded bzip2: with plain
 # bzip2 the test + extract of this large archive took minutes on one core.
+# hadolint ignore=DL4006
 RUN CEF_ENC="$(printf '%s' "$CEF_VERSION" | sed 's/+/%2B/g')" \
   && URL="https://cef-builds.spotifycdn.com/cef_binary_${CEF_ENC}_linux64_minimal.tar.bz2" \
   && n=0 \
@@ -139,6 +142,7 @@ FROM ${RBI_CEF_IMAGE} AS rbi-cef-prebuilt
 
 # Select which RBI stage feeds the production image (rbi-cdp = empty,
 # rbi-cef / rbi-cef-prebuilt = helper).
+# hadolint ignore=DL3006
 FROM rbi-${RBI_ENGINE} AS rbi-selected
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -155,7 +159,7 @@ ARG RBI_ENGINE=cdp
 # chromium powers the default RBI engine (CDP/MJPEG) — a CORE feature, installed
 # for both editions. fonts-liberation gives pages sane default fonts.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-  nginx libsqlite3-0 libpq5 libssh2-1 ca-certificates curl openssl certbot \
+  nginx libsqlite3-0 libpq5 ca-certificates curl openssl certbot \
   chromium fonts-liberation \
   && rm -rf /var/lib/apt/lists/* \
   && useradd --system --shell /usr/sbin/nologin --home-dir /app endoriumfort
@@ -224,6 +228,6 @@ EXPOSE 80 443
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD curl -sf http://127.0.0.1:8080/api/health || exit 1
+  CMD ["curl", "-sf", "http://127.0.0.1:8080/api/health"]
 
 ENTRYPOINT ["/app/entrypoint.sh"]

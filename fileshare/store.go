@@ -31,7 +31,7 @@ type share struct {
 	Path      string     `json:"path"` // relative to the owner's home, never "."
 	IsDir     bool       `json:"isDir"`
 	Grantee   string     `json:"grantee"`
-	Mode      string     `json:"mode"` // "ro" | "rw"
+	Mode      string     `json:"mode"` // "ro" | "rw" | "view" (document viewer only)
 	CreatedAt time.Time  `json:"createdAt"`
 	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
 }

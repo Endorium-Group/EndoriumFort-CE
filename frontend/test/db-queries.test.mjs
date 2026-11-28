@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { filterQueries, outcomeOf, replayDelays, summarize, toQueries } from '../src/dbQueries.js';
+import { filterQueries, outcomeOf, replayDelays, summarize, toQueries } from '../src/features/db-queries/dbQueries.js';
 
 const row = (type, createdAt, payload, key) => ({
   key: key || createdAt + type,

@@ -70,6 +70,7 @@ ssh user@127.0.0.1 -p 2222
 ```
 
 Security note (agent tunnel hardening):
+
 - The agent no longer sends long-lived auth tokens in WebSocket URL query parameters.
 - Before opening each tunnel WebSocket, the agent requests a short-lived one-time ticket from `POST /api/tunnel/ticket`.
 - The backend consumes this ticket on first use for replay resistance and tighter tunnel traceability.
@@ -102,6 +103,47 @@ Or simply **click a resource tile** with the agent protocol:
 - your browser proposes opening EndoriumFort Agent
 - the agent starts the tunnel and redirects to the local URL automatically
 - the modal still provides a fallback CLI command if protocol handler is not installed
+
+## Published RDP applications (Enterprise)
+
+An RDP resource can open **one application of the server as a local window** instead of the whole remote desktop (RemoteApp), and decide which device redirections the agent asks for. Administration › Resources › *Published application* (RDP resources, or agent resources with the RDP protocol):
+
+- **Application**: a RemoteApp alias published on the server (`||compta`) or the program's path on the server (`C:\Program Files\Compta\compta.exe`). Empty: the full desktop.
+- **Arguments** and **working directory** (optional).
+- **Clipboard**, **printers**, **local drives** (the user's home folder): **off unless ticked**.
+
+When the tunnel is up, the agent reads the profile (`GET /api/tunnel/rdp-profile/<id>`, license feature `rdp.remoteapp`, same access checks as a tunnel ticket) and opens:
+
+- on Windows, `mstsc` with a generated `.rdp` file in RemoteApp mode (`remoteapplicationmode:i:1`, `remoteapplicationprogram`, `alternate shell:s:rdpinit.exe`) and the redirections (`redirectclipboard`, `redirectprinters`, `drivestoredirect`);
+- on macOS and Linux, FreeRDP with `/app:program:…,name:…,cmd:…,workdir:…` (FreeRDP 3) or `/app:… /app-name:… /app-cmd:…` (FreeRDP 2, detected with `--version`), `/clipboard`, `/printer`, `/drive:home,<home>`. Remmina is not used for published applications.
+
+A resource never given a profile, a bastion without the license, or an older bastion: the agent keeps its local settings (`rdp_clipboard`, …), as before.
+
+Server side: the redirections are what the client **asks for**; the RDP server's policy (GPO, RemoteApp allow-list) still decides. A program path (rather than an alias) needs the server to allow unlisted programs (*Allow remote start of unlisted programs*, or `fDisabledAllowList=1` in `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Terminal Server\TSAppAllowList`).
+
+A Workspace tile of such a resource launches the application in one click, through the agent deep link.
+
+## Native drives (Enterprise)
+
+`endoriumfort-agent drive` mounts a file share drive (a `fileshare` resource, local or on an SMB file server) as a native drive:
+
+```bash
+endoriumfort-agent drive --server https://bastion.example --resource 5            # Windows: first free letter
+endoriumfort-agent drive --server https://bastion.example --resource 5 --letter Z
+endoriumfort-agent drive --server https://bastion.example --resource 5 --no-mount # print the local URL only
+```
+
+What it does:
+
+1. Opens a session on the resource (`POST /api/sessions`), through the usual access rules, policies and audit.
+2. Asks the bastion for a WebDAV ticket (`POST /api/fileshare-dav/sessions/<id>/ticket`, Enterprise) and trades it at the file share service for a short bearer token (see [fileshare.md](fileshare.md)).
+3. Serves the drive on a loopback port (`127.0.0.1`), adding the token to each request, since native WebDAV clients cannot. The local server refuses any request carrying an `Origin` header (a web page), any `Host` other than its own loopback address (DNS rebinding), and any path outside the drive.
+4. Mounts it with the system's client: `net use` (Windows, WebClient service), `mount_webdav` into `~/EndoriumFort/<name>` (macOS), `gio mount dav://…` (Linux, GVfs). Without the tool it prints the local URL to mount by hand.
+5. Renews the token before it expires. When the bastion ends the session (terminated by an admin, past its maximum duration, access withdrawn) renewal fails: the agent unmounts and stops. `Ctrl+C` unmounts and ends the bastion session.
+
+No file server credential ever reaches the workstation: the file share service holds them.
+
+Deep link: `endoriumfort://drive?server=<origin>&resource=<id>[&letter=Z]`, confirmed like any deep link.
 
 ## Agent Deep-Link Protocol (`endoriumfort://`)
 
@@ -350,4 +392,3 @@ Continuous installer builds (for visibility on every change) are handled by:
 - publishes installer artifacts in the workflow run (`agent-installers-linux`, `agent-installers-macos`, `agent-installers-windows`)
 
 ---
-

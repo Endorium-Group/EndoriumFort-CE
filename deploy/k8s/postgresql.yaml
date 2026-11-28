@@ -99,13 +99,13 @@ spec:
             # so a socket probe would publish the endpoint before anything can
             # actually connect over the network.
             exec:
-              command: ["pg_isready", "-h", "127.0.0.1", "-U", "endoriumfort", "-d", "endoriumfort"]
+              command: ['pg_isready', '-h', '127.0.0.1', '-U', 'endoriumfort', '-d', 'endoriumfort']
             initialDelaySeconds: 5
             periodSeconds: 5
             timeoutSeconds: 5
           livenessProbe:
             exec:
-              command: ["pg_isready", "-U", "endoriumfort", "-d", "endoriumfort"]
+              command: ['pg_isready', '-U', 'endoriumfort', '-d', 'endoriumfort']
             initialDelaySeconds: 30
             periodSeconds: 15
             timeoutSeconds: 5
@@ -120,7 +120,7 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
-              drop: ["ALL"]
+              drop: ['ALL']
       volumes:
         - name: run
           emptyDir: {}
@@ -130,7 +130,7 @@ spec:
     - metadata:
         name: data
       spec:
-        accessModes: ["ReadWriteOnce"]
+        accessModes: ['ReadWriteOnce']
         # k3s default is local-path; set storageClassName to override.
         resources:
           requests:

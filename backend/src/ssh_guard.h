@@ -1,8 +1,8 @@
-// ─── EndoriumFort — SSH command guard: the blocklist behind enableCommandGuard ─
-// A resource with `enableCommandGuard` runs every keystroke batch through this
-// list before it reaches the remote shell. The five built-in rules ship enabled
-// and can be switched off one at a time, but never deleted: an operator can
-// relax the guard deliberately, not lose a protection by editing a list.
+// ─── EndoriumFort — SSH command guard: the blocklist behind enableCommandGuard
+// ─ A resource with `enableCommandGuard` runs every keystroke batch through
+// this list before it reaches the remote shell. The five built-in rules ship
+// enabled and can be switched off one at a time, but never deleted: an operator
+// can relax the guard deliberately, not lose a protection by editing a list.
 //
 // Administrators add their own entries as plain commands ("shutdown",
 // "rm -rf /"), which are escaped into the same regex shape as the built-ins.

@@ -24,14 +24,21 @@ type auditEvent struct {
 	Root      string `json:"root,omitempty"`
 	Path      string `json:"path,omitempty"`
 	Target    string `json:"target,omitempty"`
-	Bytes     int64  `json:"bytes,omitempty"`
-	Outcome   string `json:"outcome"`
-	Detail    string `json:"detail,omitempty"`
-	RemoteIP  string `json:"ip,omitempty"`
-	Prev      string `json:"prev"`
+	// Where the item lives, whatever root it was reached through (own drive
+	// or a share): the drive owner ("" on a common drive) and the path in
+	// that drive. Filled in by server.record; trace.go searches on them.
+	Owner      string `json:"owner,omitempty"`
+	File       string `json:"file,omitempty"`
+	FileTarget string `json:"fileTarget,omitempty"`
+	Bytes      int64  `json:"bytes,omitempty"`
+	Outcome    string `json:"outcome"`
+	Detail     string `json:"detail,omitempty"`
+	RemoteIP   string `json:"ip,omitempty"`
+	Prev       string `json:"prev"`
 }
 
 type auditLog struct {
+	path string
 	mu   sync.Mutex
 	file *os.File
 	out  io.Writer
@@ -43,7 +50,7 @@ func openAudit(pathname string, out io.Writer) (*auditLog, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &auditLog{file: f, out: out}
+	a := &auditLog{path: pathname, file: f, out: out}
 	// Resume the chain from the last line.
 	if _, err := f.Seek(0, io.SeekStart); err == nil {
 		scanner := bufio.NewScanner(f)

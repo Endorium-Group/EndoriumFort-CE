@@ -1,19 +1,19 @@
 #pragma once
 // ─── EndoriumFort — shared route helpers ─────────────────────────────────────
 
-// Small helpers used by both the core route groups (routes.cc) and the premium
-// route groups extracted into the pro/ overlay. Kept in a dedicated TU (external
-// linkage) so pro/*.cc can link them — routes.cc's own helpers live in an
-// anonymous namespace and are not visible across translation units.
-
-#include "crow.h"
-
-#include "models.h"
+// Small helpers used by both the core route groups (routes/*.cc) and the
+// premium route groups extracted into the pro/ overlay. Kept in a dedicated TU
+// (external linkage) so pro/*.cc can link them — the helpers private to one
+// route file live in its anonymous namespace, and those shared between route
+// files in routes/routes_internal.h; neither is visible to pro/.
 
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
+
+#include "crow.h"
+#include "models.h"
 
 struct AppContext;
 struct AuthSession;
@@ -38,20 +38,24 @@ bool env_flag_enabled(const char *name, bool fallback);
 std::string env_string_value(const char *name, const std::string &fallback);
 int env_int_value(const char *name, int fallback, int min_value, int max_value);
 
-// Generic JSON response helpers (named scim_* for historical reasons but used by
-// many route groups). Add hardened security headers + JSON content type.
+// Generic JSON response helpers (named scim_* for historical reasons but used
+// by many route groups). Add hardened security headers + JSON content type.
 void add_scim_security_headers(crow::response &response);
-crow::response scim_json_response(crow::json::wvalue payload, int status_code = 200);
+crow::response scim_json_response(crow::json::wvalue payload,
+                                  int status_code = 200);
 
-// Appends a behavior/anomaly audit event (shared by core + pro security center).
-void append_behavior_anomaly_event(AppContext &ctx, const std::string &event_type,
+// Appends a behavior/anomaly audit event (shared by core + pro security
+// center).
+void append_behavior_anomaly_event(AppContext &ctx,
+                                   const std::string &event_type,
                                    const std::string &actor,
                                    const std::string &payload_json);
 
 // Access policy/profile read helpers (shared by core session resolution + pro).
 int next_table_numeric_id(AppContext &ctx, const char *table_name);
 std::vector<AccessPolicy> query_access_policies(AppContext &ctx);
-std::optional<AccessPolicy> query_access_policy_by_id(AppContext &ctx, int policy_id);
+std::optional<AccessPolicy> query_access_policy_by_id(AppContext &ctx,
+                                                      int policy_id);
 std::vector<AccessProfile> query_access_profiles(AppContext &ctx);
 
 // ── URL parsing ────────────────────────────────────────────────────────────

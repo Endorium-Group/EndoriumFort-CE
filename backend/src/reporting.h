@@ -15,9 +15,9 @@
 #include <vector>
 
 struct ReportQuery {
-  std::string period = "day";   // "day" | "month" | "quarter" | "year"
-  std::string anchor;           // YYYY-MM-DD inside the period (default: today)
-  int top = 10;                 // length of the "top ..." lists, 1..50
+  std::string period = "day";  // "day" | "month" | "quarter" | "year"
+  std::string anchor;          // YYYY-MM-DD inside the period (default: today)
+  int top = 10;                // length of the "top ..." lists, 1..50
 };
 
 // The calendar span of a period. `from`/`to` are inclusive ISO date-times in
@@ -32,24 +32,24 @@ struct ReportWindow {
 // What every report counts, for the period and for the one before it.
 struct ReportTotals {
   int events = 0;
-  int failures = 0;         // audit_type_is_failure()
-  int adminActions = 0;     // audit_type_is_admin()
-  int signIns = 0;          // local, LDAP and SSO sign-ins that succeeded
-  int signInFailures = 0;   // wrong password, failed 2FA, rate limiting
+  int failures = 0;        // audit_type_is_failure()
+  int adminActions = 0;    // audit_type_is_admin()
+  int signIns = 0;         // local, LDAP and SSO sign-ins that succeeded
+  int signInFailures = 0;  // wrong password, failed 2FA, rate limiting
   int sessionsOpened = 0;
   int sessionsClosed = 0;
   int sessionsBlocked = 0;  // containment, missing justification, time window
   int accessRequests = 0;
   int accessApproved = 0;
   int accessDenied = 0;
-  int commandBlocks = 0;    // SSH command guard
-  int incidents = 0;        // security incidents opened
+  int commandBlocks = 0;  // SSH command guard
+  int incidents = 0;      // security incidents opened
   int uniqueActors = 0;
   int uniqueTargets = 0;
 };
 
 struct ReportBucket {
-  std::string label;   // "14:00" | "2026-10-07" | "2026-10"
+  std::string label;  // "14:00" | "2026-10-07" | "2026-10"
   int events = 0;
   int sessions = 0;
   int failures = 0;
@@ -69,10 +69,10 @@ struct Report {
   std::vector<ReportBucket> buckets;
   std::vector<ReportCount> topActors;
   std::vector<ReportCount> topTargets;
-  std::vector<ReportCount> topEvents;    // by event type
-  std::vector<ReportCount> families;     // every family seen, busiest first
-  std::string firstEventAt;              // oldest event inside the period
-  std::string lastEventAt;               // newest event inside the period
+  std::vector<ReportCount> topEvents;  // by event type
+  std::vector<ReportCount> families;   // every family seen, busiest first
+  std::string firstEventAt;            // oldest event inside the period
+  std::string lastEventAt;             // newest event inside the period
   int scannedLines = 0;
   int scannedFiles = 0;
   bool truncated = false;  // the scan limit was reached: totals are partial

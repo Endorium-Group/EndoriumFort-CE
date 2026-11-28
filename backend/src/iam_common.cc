@@ -1,17 +1,17 @@
 // ─── EndoriumFort — LDAP/AD auth helpers (implementation) ────────────────────
-// Shared by core login (routes.cc) and pro/ enterprise diagnostics. Extracted
-// from routes.cc. Structs live in iam_common.h.
+// Shared by core login (routes/auth_routes.cc) and pro/ enterprise diagnostics.
+// Extracted from routes.cc. Structs live in iam_common.h.
 #include "iam_common.h"
-
-#include "app_context.h"
-#include "route_common.h"  // env_flag_enabled / env_string_value / env_int_value
-#include "utils.h"         // trim_copy, to_lower, now_utc, split_csv_compact
 
 #include <cstdlib>
 #include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
+
+#include "app_context.h"
+#include "route_common.h"  // env_flag_enabled / env_string_value / env_int_value
+#include "utils.h"         // trim_copy, to_lower, now_utc, split_csv_compact
 
 bool env_has_non_empty_value(const char *name) {
   if (!name || !*name) return false;
@@ -52,8 +52,9 @@ void apply_ldap_host_overrides(LdapRuntimeConfig &cfg,
       if (closing + 1 < host.size() && host[closing + 1] == ':') {
         const std::string port_part = trim_copy(host.substr(closing + 2));
         if (!port_part.empty() &&
-            std::all_of(port_part.begin(), port_part.end(),
-                        [](unsigned char ch) { return std::isdigit(ch) != 0; })) {
+            std::all_of(
+                port_part.begin(), port_part.end(),
+                [](unsigned char ch) { return std::isdigit(ch) != 0; })) {
           parsed_port = std::stoi(port_part);
         }
       }
@@ -73,8 +74,7 @@ void apply_ldap_host_overrides(LdapRuntimeConfig &cfg,
   }
 
   cfg.host = trim_copy(host_only);
-  if (parsed_port > 0 &&
-      !env_has_non_empty_value("ENDORIUMFORT_LDAP_PORT")) {
+  if (parsed_port > 0 && !env_has_non_empty_value("ENDORIUMFORT_LDAP_PORT")) {
     cfg.port = std::clamp(parsed_port, 1, 65535);
   }
 }
@@ -86,9 +86,8 @@ std::vector<std::pair<std::string, std::string>> parse_ldap_role_map(
     const std::string trimmed = trim_copy(raw_rules);
     if (trimmed.empty()) return rules;
 
-    const bool explicit_separator =
-        trimmed.find(';') != std::string::npos ||
-        trimmed.find('\n') != std::string::npos;
+    const bool explicit_separator = trimmed.find(';') != std::string::npos ||
+                                    trimmed.find('\n') != std::string::npos;
     if (!explicit_separator) {
       const std::string lowered = to_lower(trimmed);
       const bool dn_like = lowered.find(",ou=") != std::string::npos ||
@@ -126,9 +125,9 @@ std::vector<std::pair<std::string, std::string>> parse_ldap_role_map(
     if (separator == std::string::npos) continue;
 
     std::string key = to_lower(trim_copy(entry.substr(0, separator)));
-    std::string role = normalize_user_role(trim_copy(entry.substr(separator + 1)));
-    if (key.empty() ||
-        !is_allowed_user_role(role, {"operator", "admin", "auditor"})) {
+    std::string role =
+        normalize_user_role(trim_copy(entry.substr(separator + 1)));
+    if (key.empty() || !is_allowed_user_role(role, assignable_user_roles())) {
       continue;
     }
     role_map.emplace_back(key, role);
@@ -182,12 +181,13 @@ LdapRoleResolution resolve_ldap_role(const LdapRuntimeConfig &cfg,
                                      const std::string &directory_identity) {
   LdapRoleResolution resolution;
   resolution.role =
-      is_allowed_user_role(cfg.defaultRole, {"operator", "admin", "auditor"})
+      is_allowed_user_role(cfg.defaultRole, assignable_user_roles())
           ? normalize_user_role(cfg.defaultRole)
           : "operator";
 
   const std::string normalized_username = to_lower(trim_copy(username));
-  const std::string normalized_identity = to_lower(trim_copy(directory_identity));
+  const std::string normalized_identity =
+      to_lower(trim_copy(directory_identity));
 
   const auto role_map = parse_ldap_role_map(cfg.roleMap);
   for (const auto &entry : role_map) {
@@ -212,7 +212,8 @@ LdapRoleResolution resolve_ldap_role(const LdapRuntimeConfig &cfg,
     resolution.matchedRule = *token;
     return resolution;
   }
-  if (auto token = first_matching_csv_token(cfg.roleAuditorMatchers, haystack)) {
+  if (auto token =
+          first_matching_csv_token(cfg.roleAuditorMatchers, haystack)) {
     resolution.role = "auditor";
     resolution.strategy = "matcher_auditor";
     resolution.matchedRule = *token;
@@ -263,22 +264,22 @@ LdapRuntimeConfig load_ldap_runtime_config() {
   cfg.startTls = env_flag_enabled("ENDORIUMFORT_LDAP_STARTTLS", false);
   cfg.requireCert = env_flag_enabled("ENDORIUMFORT_LDAP_REQUIRE_CERT", true);
   cfg.host = env_string_value("ENDORIUMFORT_LDAP_HOST", "");
-  cfg.port = env_int_value("ENDORIUMFORT_LDAP_PORT", cfg.useTls ? 636 : 389,
-                           1, 65535);
+  cfg.port =
+      env_int_value("ENDORIUMFORT_LDAP_PORT", cfg.useTls ? 636 : 389, 1, 65535);
   apply_ldap_host_overrides(cfg, cfg.host);
   cfg.baseDn = env_string_value("ENDORIUMFORT_LDAP_BASE_DN", "");
-  cfg.userAttribute = env_string_value("ENDORIUMFORT_LDAP_USER_ATTRIBUTE",
-                                       "sAMAccountName");
+  cfg.userAttribute =
+      env_string_value("ENDORIUMFORT_LDAP_USER_ATTRIBUTE", "sAMAccountName");
   cfg.bindDnTemplate =
       env_string_value("ENDORIUMFORT_LDAP_BIND_DN_TEMPLATE", "");
   if (cfg.bindDnTemplate.empty()) {
-    cfg.bindDnTemplate = env_string_value("ENDORIUMFORT_LDAP_USER_TEMPLATE", "");
+    cfg.bindDnTemplate =
+        env_string_value("ENDORIUMFORT_LDAP_USER_TEMPLATE", "");
   }
   cfg.domain = env_string_value("ENDORIUMFORT_LDAP_AD_DOMAIN", "");
   cfg.defaultRole = normalize_user_role(
       env_string_value("ENDORIUMFORT_LDAP_DEFAULT_ROLE", "operator"));
-  if (!is_allowed_user_role(cfg.defaultRole,
-                            {"operator", "admin", "auditor"})) {
+  if (!is_allowed_user_role(cfg.defaultRole, assignable_user_roles())) {
     cfg.defaultRole = "operator";
   }
   cfg.syncRole = env_flag_enabled("ENDORIUMFORT_LDAP_SYNC_ROLE", false);
@@ -296,8 +297,8 @@ std::string ldap_bind_identity_for_user(const LdapRuntimeConfig &cfg,
   if (normalized_user.empty()) return "";
 
   if (!cfg.bindDnTemplate.empty()) {
-    std::string identity = replace_all_copy(cfg.bindDnTemplate, "{user}",
-                                            normalized_user);
+    std::string identity =
+        replace_all_copy(cfg.bindDnTemplate, "{user}", normalized_user);
     identity = replace_all_copy(identity, "{username}", normalized_user);
     return identity;
   }
@@ -325,8 +326,7 @@ bool run_ldap_bind_command(const LdapRuntimeConfig &cfg,
                            std::string &directory_identity,
                            std::string &error_message) {
   std::vector<std::string> command = {
-      "ldapwhoami", "-x", "-o", "nettimeout=5", "-H",
-      ldap_endpoint_uri(cfg)};
+      "ldapwhoami", "-x", "-o", "nettimeout=5", "-H", ldap_endpoint_uri(cfg)};
   if (cfg.startTls && !cfg.useTls) {
     command.push_back("-ZZ");
   }
@@ -360,8 +360,8 @@ bool run_ldap_bind_command(const LdapRuntimeConfig &cfg,
 
   directory_identity = trim_copy(output);
   if (rc != 0) {
-    error_message = directory_identity.empty() ? "LDAP bind failed"
-                                               : directory_identity;
+    error_message =
+        directory_identity.empty() ? "LDAP bind failed" : directory_identity;
     return false;
   }
 
@@ -408,9 +408,9 @@ bool is_ldap_shadow_password(const std::string &password_hash) {
 }
 
 std::optional<UserAccount> provision_ldap_shadow_user(
-  AppContext &ctx, const std::string &username, const LdapRuntimeConfig &cfg,
-  const std::string &resolved_role, bool &created, bool &updated,
-  std::string &error_message) {
+    AppContext &ctx, const std::string &username, const LdapRuntimeConfig &cfg,
+    const std::string &resolved_role, bool &created, bool &updated,
+    std::string &error_message) {
   created = false;
   updated = false;
 
@@ -423,11 +423,11 @@ std::optional<UserAccount> provision_ldap_shadow_user(
 
   const std::string wanted = to_lower(normalized_username);
   const std::string default_role =
-      is_allowed_user_role(cfg.defaultRole, {"operator", "admin", "auditor"})
+      is_allowed_user_role(cfg.defaultRole, assignable_user_roles())
           ? normalize_user_role(cfg.defaultRole)
           : "operator";
   std::string provision_role = normalize_user_role(trim_copy(resolved_role));
-  if (!is_allowed_user_role(provision_role, {"operator", "admin", "auditor"})) {
+  if (!is_allowed_user_role(provision_role, assignable_user_roles())) {
     provision_role = default_role;
   }
 

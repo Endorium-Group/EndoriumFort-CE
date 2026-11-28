@@ -1,13 +1,13 @@
 #include "ssh_guard.h"
 
-#include "app_context.h"
-#include "utils.h"
-
 #include <algorithm>
 #include <mutex>
 #include <regex>
 #include <shared_mutex>
 #include <sstream>
+
+#include "app_context.h"
+#include "utils.h"
 
 namespace ssh_guard {
 namespace {
@@ -25,7 +25,8 @@ struct Builtin {
 // Start of the line or just after a shell separator, an optional sudo, and an
 // optional directory so /bin/rm reads as rm. One optional run, not a nested
 // quantifier: this is matched against every submitted line.
-constexpr const char *kCommandPrefix = R"((^|[;&|]\s*)(sudo\s+)?(?:[A-Za-z0-9_./-]*/)?)";
+constexpr const char *kCommandPrefix =
+    R"((^|[;&|]\s*)(sudo\s+)?(?:[A-Za-z0-9_./-]*/)?)";
 
 const std::vector<Builtin> &builtins() {
   static const std::vector<Builtin> all = {
@@ -281,7 +282,8 @@ bool track_line(const std::string &input, std::string &line) {
       default:
         // Printable only, and bounded: a paste of a megabyte must not grow
         // the mirror without limit.
-        if (static_cast<unsigned char>(c) >= 0x20 && line.size() < kMaxTrackedLine)
+        if (static_cast<unsigned char>(c) >= 0x20 &&
+            line.size() < kMaxTrackedLine)
           line.push_back(c);
     }
   }
@@ -302,8 +304,14 @@ std::string unquote(const std::string &line) {
       out.push_back(line[++i]);  // drop the backslash, keep what it escaped
       continue;
     }
-    if (c == '\'' && !in_double) { in_single = !in_single; continue; }
-    if (c == '"' && !in_single) { in_double = !in_double; continue; }
+    if (c == '\'' && !in_double) {
+      in_single = !in_single;
+      continue;
+    }
+    if (c == '"' && !in_single) {
+      in_double = !in_double;
+      continue;
+    }
     out.push_back(c);
   }
   return out;

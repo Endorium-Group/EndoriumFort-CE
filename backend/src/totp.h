@@ -37,8 +37,7 @@ inline std::array<uint8_t, 20> sha1(const uint8_t *data, size_t len) {
   // Pad message
   std::vector<uint8_t> msg(data, data + len);
   msg.push_back(0x80);
-  while ((msg.size() % 64) != 56)
-    msg.push_back(0x00);
+  while ((msg.size() % 64) != 56) msg.push_back(0x00);
   for (int i = 7; i >= 0; --i)
     msg.push_back(static_cast<uint8_t>((bit_len >> (i * 8)) & 0xFF));
 
@@ -100,7 +99,7 @@ inline std::array<uint8_t, 20> sha1(const uint8_t *data, size_t len) {
 // ═══════════════════════════════════════════════════════════════════════
 
 inline std::array<uint8_t, 20> hmac_sha1(const uint8_t *key, size_t key_len,
-                                          const uint8_t *msg, size_t msg_len) {
+                                         const uint8_t *msg, size_t msg_len) {
   const size_t block_size = 64;
   std::vector<uint8_t> k(block_size, 0);
 
@@ -126,7 +125,7 @@ inline std::array<uint8_t, 20> hmac_sha1(const uint8_t *key, size_t key_len,
   return sha1(o_pad.data(), o_pad.size());
 }
 
-} // namespace detail
+}  // namespace detail
 
 // ═══════════════════════════════════════════════════════════════════════
 //  Base32 encode / decode (RFC 4648)
@@ -147,12 +146,10 @@ inline std::string base32_encode(const uint8_t *data, size_t len) {
       bits_left -= 5;
     }
   }
-  if (bits_left > 0)
-    result += alphabet[(buffer << (5 - bits_left)) & 0x1F];
+  if (bits_left > 0) result += alphabet[(buffer << (5 - bits_left)) & 0x1F];
 
   // Pad to multiple of 8
-  while (result.size() % 8 != 0)
-    result += '=';
+  while (result.size() % 8 != 0) result += '=';
 
   return result;
 }
@@ -175,7 +172,8 @@ inline std::vector<uint8_t> base32_decode(const std::string &input) {
     buffer = (buffer << 5) | static_cast<uint32_t>(val);
     bits_left += 5;
     if (bits_left >= 8) {
-      result.push_back(static_cast<uint8_t>((buffer >> (bits_left - 8)) & 0xFF));
+      result.push_back(
+          static_cast<uint8_t>((buffer >> (bits_left - 8)) & 0xFF));
       bits_left -= 8;
     }
   }
@@ -191,12 +189,12 @@ inline std::string generate_secret(int byte_count = 20) {
   std::mt19937 gen(rd());
   std::uniform_int_distribution<int> dist(0, 255);
   std::vector<uint8_t> secret(byte_count);
-  for (auto &b : secret)
-    b = static_cast<uint8_t>(dist(gen));
+  for (auto &b : secret) b = static_cast<uint8_t>(dist(gen));
   return base32_encode(secret.data(), secret.size());
 }
 
-inline uint32_t compute_totp(const std::string &base32_secret, uint64_t time_step) {
+inline uint32_t compute_totp(const std::string &base32_secret,
+                             uint64_t time_step) {
   auto key = base32_decode(base32_secret);
 
   uint8_t msg[8];
@@ -217,7 +215,7 @@ inline uint32_t compute_totp(const std::string &base32_secret, uint64_t time_ste
 }
 
 inline std::string generate_code(const std::string &base32_secret,
-                                  int period = 30) {
+                                 int period = 30) {
   uint64_t time_step = static_cast<uint64_t>(std::time(nullptr)) / period;
   uint32_t code = compute_totp(base32_secret, time_step);
   std::ostringstream oss;
@@ -226,29 +224,27 @@ inline std::string generate_code(const std::string &base32_secret,
 }
 
 inline bool verify_code(const std::string &base32_secret,
-                        const std::string &user_code,
-                        int period = 30, int window = 1) {
+                        const std::string &user_code, int period = 30,
+                        int window = 1) {
   uint64_t current = static_cast<uint64_t>(std::time(nullptr)) / period;
   for (int i = -window; i <= window; ++i) {
     uint32_t expected = compute_totp(base32_secret, current + i);
     std::ostringstream oss;
     oss << std::setw(6) << std::setfill('0') << expected;
-    if (user_code == oss.str())
-      return true;
+    if (user_code == oss.str()) return true;
   }
   return false;
 }
 
 inline std::string build_otpauth_uri(const std::string &issuer,
-                                      const std::string &account,
-                                      const std::string &base32_secret) {
+                                     const std::string &account,
+                                     const std::string &base32_secret) {
   // otpauth://totp/Issuer:account?secret=XXX&issuer=Issuer&digits=6&period=30
   std::ostringstream oss;
   oss << "otpauth://totp/" << issuer << ":" << account
-      << "?secret=" << base32_secret
-      << "&issuer=" << issuer
+      << "?secret=" << base32_secret << "&issuer=" << issuer
       << "&digits=6&period=30&algorithm=SHA1";
   return oss.str();
 }
 
-} // namespace totp
+}  // namespace totp

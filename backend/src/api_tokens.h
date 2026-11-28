@@ -35,11 +35,11 @@ inline bool looks_like_api_token(const std::string &token) {
 // interactive session, or reviews four-eyes requests, is deliberately absent.
 inline const std::vector<std::string> &grantable_scopes() {
   static const std::vector<std::string> scopes = {
-      "users.read",        "users.manage",    "resources.read",
-      "resources.manage",  "resources.assign", "sessions.read",
-      "sessions.terminate", "audit.read",     "recordings.read",
-      "stats.read",        "access_requests.read", "cluster.read",
-      "cluster.manage",    "settings.manage", "metrics.read"};
+      "users.read",         "users.manage",         "resources.read",
+      "resources.manage",   "resources.assign",     "sessions.read",
+      "sessions.terminate", "audit.read",           "recordings.read",
+      "stats.read",         "access_requests.read", "cluster.read",
+      "cluster.manage",     "settings.manage",      "metrics.read"};
   return scopes;
 }
 
@@ -106,7 +106,8 @@ inline bool is_number(const std::string &value) {
 // Whether a token-authenticated request may reach this endpoint at all. The
 // permission check inside the handler still applies on top. An allowlist, so
 // an endpoint added later stays out of reach until someone decides otherwise.
-inline bool path_allowed(const std::string &method, const std::string &raw_path) {
+inline bool path_allowed(const std::string &method,
+                         const std::string &raw_path) {
   std::string path = raw_path.substr(0, raw_path.find('?'));
   while (path.size() > 1 && path.back() == '/') path.pop_back();
   using detail::under;
@@ -119,7 +120,8 @@ inline bool path_allowed(const std::string &method, const std::string &raw_path)
   if (under(path, "/api/sessions")) {
     const auto parts = detail::segments(path);  // api, sessions, <id>, <verb>
     if (parts.size() == 2) return method == "GET";
-    if (parts.size() == 3 && detail::is_number(parts[2])) return method == "GET";
+    if (parts.size() == 3 && detail::is_number(parts[2]))
+      return method == "GET";
     if (parts.size() == 4 && detail::is_number(parts[2])) {
       if (parts[3] == "terminate") return method == "POST";
       if (parts[3] == "dna") return method == "GET";
@@ -141,14 +143,25 @@ inline bool path_allowed(const std::string &method, const std::string &raw_path)
   // stays a human decision.
   if (under(path, "/api/access-requests")) return method == "GET";
 
-  static const char *const kAllowed[] = {
-      "/api/users",           "/api/access-policies", "/api/access-profiles",
-      "/api/access-grants",   "/api/audit",           "/api/reports",
-      "/api/stats",           "/api/recordings",      "/api/ssh-guard",
-      "/api/vault",           "/api/automation",      "/api/itdr",
-      "/api/db-guard",        "/api/db-proxy",
-      "/api/security",        "/api/k8s/resources",   "/api/integrations/siem",
-      "/api/evidence-packs",  "/api/cluster/status"};
+  static const char *const kAllowed[] = {"/api/users",
+                                         "/api/access-policies",
+                                         "/api/access-profiles",
+                                         "/api/access-grants",
+                                         "/api/audit",
+                                         "/api/reports",
+                                         "/api/stats",
+                                         "/api/recordings",
+                                         "/api/ssh-guard",
+                                         "/api/vault",
+                                         "/api/automation",
+                                         "/api/itdr",
+                                         "/api/db-guard",
+                                         "/api/db-proxy",
+                                         "/api/security",
+                                         "/api/k8s/resources",
+                                         "/api/integrations/siem",
+                                         "/api/evidence-packs",
+                                         "/api/cluster/status"};
   for (const char *prefix : kAllowed)
     if (under(path, prefix)) return true;
   return false;
@@ -164,7 +177,8 @@ inline std::optional<uint32_t> parse_ipv4(const std::string &text) {
     size_t end = text.find('.', i);
     if (end == std::string::npos) end = text.size();
     const std::string part = text.substr(i, end - i);
-    if (part.empty() || part.size() > 3 || !detail::is_number(part)) return std::nullopt;
+    if (part.empty() || part.size() > 3 || !detail::is_number(part))
+      return std::nullopt;
     const int octet = std::stoi(part);
     if (octet > 255) return std::nullopt;
     value = (value << 8) | static_cast<uint32_t>(octet);
@@ -177,13 +191,15 @@ inline std::optional<uint32_t> parse_ipv4(const std::string &text) {
 }
 
 // Accepts "a.b.c.d" or "a.b.c.d/n" (IPv4), or a literal IPv6 address matched
-// exactly. Returns false for anything else so bad input is refused, not ignored.
+// exactly. Returns false for anything else so bad input is refused, not
+// ignored.
 inline bool is_valid_cidr(const std::string &cidr) {
   const size_t slash = cidr.find('/');
   if (slash == std::string::npos) {
     if (parse_ipv4(cidr)) return true;
     return cidr.find(':') != std::string::npos && cidr.size() <= 45 &&
-           cidr.find_first_not_of("0123456789abcdefABCDEF:.") == std::string::npos;
+           cidr.find_first_not_of("0123456789abcdefABCDEF:.") ==
+               std::string::npos;
   }
   if (!parse_ipv4(cidr.substr(0, slash))) return false;
   const std::string bits = cidr.substr(slash + 1);

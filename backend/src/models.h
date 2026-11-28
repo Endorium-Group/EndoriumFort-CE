@@ -26,6 +26,53 @@ struct Session {
   int maxDurationSeconds = 0;
 };
 
+// Transfer rules for a web application in direct access (#135). Downloads
+// and uploads: "allow", "block", or "types" (only the listed extensions);
+// maxMb 0 = no size limit. readOnly lets only GET/HEAD/OPTIONS through.
+struct WebDlpTransfer {
+  std::string mode = "allow";
+  std::vector<std::string> types;  // lower-case extensions, no dot
+  int maxMb = 0;
+};
+struct WebDlpPolicy {
+  bool readOnly = false;
+  WebDlpTransfer download;
+  WebDlpTransfer upload;
+  bool noCache = false;  // Cache-Control: no-store on every response
+  std::string csp;       // Content-Security-Policy imposed on pages
+  bool empty() const {
+    return !readOnly && download.mode == "allow" && download.maxMb == 0 &&
+           upload.mode == "allow" && upload.maxMb == 0 && !noCache &&
+           csp.empty();
+  }
+};
+
+// RDP resources (#112): a published application (RemoteApp) and the device
+// redirections the agent asks for, off by default. `program` is a RemoteApp
+// alias ("||compta") or a path on the server; empty = the full desktop.
+// `set` tells a resource saved with these settings from an older one (whose
+// agent keeps its local settings).
+struct RdpProfile {
+  bool set = false;
+  std::string program;
+  std::string args;
+  std::string workdir;
+  bool clipboard = false;
+  bool printers = false;
+  bool drives = false;
+  // Browser RDP (#147, EE): the console opens the resource in its RDP viewer
+  // through the RDP gateway (rdpgate/) instead of the agent, and the
+  // server's certificate is checked: "strict" (system roots + host name),
+  // "sha256:<hex>" (pinned) or "ignore".
+  bool browser = false;
+  std::string certPolicy = "strict";
+  // Image settings of browser RDP (#149): JPEG quality 30-95 and frames per
+  // second 1-30; 0 = the gateway's (RDPGATE_JPEG_QUALITY, RDPGATE_FPS, the
+  // latter also a ceiling).
+  int jpegQuality = 0;
+  int maxFps = 0;
+};
+
 struct Resource {
   int id = 0;
   std::string name;
@@ -35,7 +82,7 @@ struct Resource {
   int tunnelTicketRateLimitMaxAttempts = 0;
   std::string description;
   std::string imageUrl;
-  std::string imageData; // base64
+  std::string imageData;  // base64
   std::string tagsCsv;
   std::string credentialSource = "vaulted";
   std::string httpUsername;
@@ -43,12 +90,15 @@ struct Resource {
   std::string sshUsername;
   std::string sshPassword;
   // For "agent" resources: the protocol the agent tunnel actually carries (ssh,
-  // rdp, vnc, http, https, tcp). Empty for non-agent resources. Injected into the
-  // agent deep link as &protocol so the native client launches correctly.
+  // rdp, vnc, http, https, tcp). Empty for non-agent resources. Injected into
+  // the agent deep link as &protocol so the native client launches correctly.
   std::string agentProtocol;
   // For "postgres" resources: TLS towards the database — disable, prefer,
   // require (encrypted, unverified) or verify-full (CA + host name checked).
   std::string dbTlsMode;
+  // For "jumphost" resources: the hosts the desktop browser may reach, one
+  // entry per line (canonical form, see jumphost.h). Empty = home page only.
+  std::string jumphostAllowlist;
   bool requireAccessJustification = false;
   bool requireDualApproval = false;
   bool enableCommandGuard = false;
@@ -57,6 +107,35 @@ struct Resource {
   // direction. Off by default.
   bool allowFileDownload = false;
   bool allowFileUpload = false;
+  // Workspace portal (frontend/src/features/workspace): a published resource
+  // is a tile there, under its section (empty = grouped by kind), in
+  // ascending order then by name.
+  bool workspacePublished = false;
+  // "standard", or "office": no reason, ticket or second approval, a session
+  // for a working day, only during office hours (office_hours.h).
+  std::string accessProfile = "standard";
+  // Web resources (#132): "rbi" (isolated browser) or "direct" (application
+  // access gate, appgate/), and the subdomain the application gets under
+  // ENDORIUMFORT_APPS_DOMAIN in direct mode.
+  std::string webAccessMode = "rbi";
+  std::string appSubdomain;
+  // Server-side sign-in (#134, the credential is delivered by the Enterprise
+  // module): "none", "basic" (HTTP authentication) or "form" (a sign-in form),
+  // with the resource's vaulted HTTP credential. The path of the sign-in page
+  // ("" = the start page) and CSS selectors ("" = guessed: the visible
+  // password field, the text field before it, the form's submit button).
+  std::string webLoginMode = "none";
+  std::string webLoginUrl;
+  std::string webLoginUserSelector;
+  std::string webLoginPasswordSelector;
+  std::string webLoginSubmitSelector;
+  // Transfer rules of direct access (#135, enforced by appgate/ when the
+  // Enterprise module hands them over): see WebDlpPolicy.
+  WebDlpPolicy webDlp;
+  // Published application and redirections (#112, RDP only).
+  RdpProfile rdpProfile;
+  std::string workspaceGroup;
+  int workspaceOrder = 0;
   std::string riskLevel = "low";
   std::string createdAt;
   std::string updatedAt;
@@ -165,7 +244,8 @@ struct UserAccount {
   int webauthnCredentialCount = 0;
   std::string preferredMfaMethod = "any";
   // Non-interactive account for automation: it never signs in, has no first-
-  // login setup, and acts only through API tokens an administrator mints for it.
+  // login setup, and acts only through API tokens an administrator mints for
+  // it.
   bool serviceAccount = false;
 };
 
@@ -198,6 +278,8 @@ struct AuthSession {
   // api_tokens.h): the permissions it may exercise are narrowed to apiScopes.
   int apiTokenId = 0;
   std::vector<std::string> apiScopes;
+  // Last MFA re-check completed for a device (#122), epoch seconds; 0 = none.
+  int64_t deviceCheckEpoch = 0;
 };
 
 // A personal API token. Only its SHA-256 is stored; the clear value is shown
@@ -236,9 +318,23 @@ struct UserDevice {
   std::string label;         // user-friendly name ("Alice's iPhone")
   std::string pushProvider;  // "fcm" | "apns" | "unifiedpush" | "none"
   std::string pushToken;     // provider token, or UnifiedPush endpoint URL
-  std::string publicKey;     // device public key (SPKI, base64url) for signed approvals
+  std::string
+      publicKey;  // device public key (SPKI, base64url) for signed approvals
   std::string createdAt;
   std::string lastSeenAt;
+};
+
+// A browser trusted by its user (#122): registered after a completed MFA
+// check, recognised by a long-lived HttpOnly cookie whose SHA-256 only is
+// stored. Office resources open without friction only from one of these.
+struct KnownDevice {
+  int id = 0;
+  int userId = 0;
+  std::string label;  // browser / platform summary from the User-Agent
+  std::string createdAt;
+  std::string lastSeenAt;
+  std::string lastIp;
+  std::string revokedAt;
 };
 
 struct SessionEvent {
@@ -276,12 +372,25 @@ struct HttpProxyResponse {
   std::vector<std::string> set_cookie_headers;
 };
 
+// What a server-side sign-in needs (#134): built by the Enterprise module
+// from a resource and its vaulted credential, carried out by the core.
+struct WebLoginPlan {
+  std::string mode;  // "basic" | "form"
+  std::string url;   // sign-in page path on the resource ("" = start page)
+  std::string userSelector, passwordSelector, submitSelector;  // CSS
+  std::string username, password;
+};
+
 class SessionRecorder;
 
 #ifdef ENDORIUMFORT_SSH_ENABLED
 #ifndef _WIN32
 #include <libssh2.h>
-namespace crow { namespace websocket { struct connection; } }
+namespace crow {
+namespace websocket {
+struct connection;
+}
+}  // namespace crow
 struct SshConnection {
   int socket_fd = -1;
   // Browser terminal currently attached. Null while detached: the page was
@@ -294,6 +403,9 @@ struct SshConnection {
   LIBSSH2_CHANNEL *channel = nullptr;
   std::thread reader;
   std::atomic<bool> running{false};
+  // Opening through a relay (#160) runs in a worker thread: until it ends,
+  // closing the browser leaves the cleanup to that worker.
+  std::atomic<bool> connecting{false};
   std::mutex write_mutex;
   int session_id = 0;
   // Who opened this websocket (set when it is accepted).
@@ -375,7 +487,7 @@ struct ClusterPeerNode {
 // Tunnel-agent inventory entry (populated from X-EndoriumFort-Agent-* headers
 // seen on agent requests). Keyed by user@sourceIp.
 struct AgentInfo {
-  std::string agentKey;   // "user@sourceIp"
+  std::string agentKey;  // "user@sourceIp"
   std::string user;
   std::string os;
   std::string arch;

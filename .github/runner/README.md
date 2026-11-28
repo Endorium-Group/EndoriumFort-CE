@@ -64,8 +64,19 @@ enabled, Docker (and so the runner) starts with it.
 - **`HOME` is the runner directory**, three levels above the workspace as on
   hosted runners: `actions/cache` stores paths relative to the workspace, so a
   cache saved on GitHub restores where the action looks for it.
+- **Own Docker client config** (`DOCKER_CONFIG=<runner dir>/.docker-runner`,
+  created empty by `runner.sh start`): Docker Desktop sets `credsStore` to
+  `desktop.exe`, which the container cannot run, and every image pull
+  (builds, Trivy's database) then fails with `error getting credentials`.
+- **CI files stay here** (`.github/actions/store-artifact`, #215): on this
+  runner the workflows copy their packages, logs and SBOMs to
+  `<runner dir>/_work/<repository>/_artifacts/<workflow>/<run>-<attempt>/<name>/`
+  instead of uploading GitHub artifacts (no storage quota). The job summary
+  shows the folder; folders older than 14 days are removed.
 - **Same uid as the host user**, so the workspace stays the user's. A job hook
   hands back the files that root-run job containers leave behind.
+- **Rust** in `/opt/rust` (`rustup-init` pinned by SHA-256): mise builds
+  some linters with `cargo install` (`dockerfile-roast`).
 - **Tool cache** (`setup-node`, `setup-go`, `setup-ruby`, CodeQL…) in the
   `gh-runner-toolcache` volume at `/opt/hostedtoolcache`, where prebuilt
   toolchains expect it.

@@ -31,6 +31,10 @@ func viewOf(sh share, now time.Time, owner bool) shareView {
 }
 
 func (s *server) handleListShares(w http.ResponseWriter, r *http.Request, sess *fileSession) {
+	if sess.storage.Shared() {
+		writeJSON(w, http.StatusOK, map[string]any{"outgoing": []shareView{}, "incoming": []shareView{}})
+		return
+	}
 	list, err := s.store.listShares(sess.resource)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "Shares unavailable")
@@ -63,6 +67,12 @@ func (s *server) handleCreateShare(w http.ResponseWriter, r *http.Request, sess 
 		writeError(w, http.StatusBadRequest, "Invalid JSON body")
 		return
 	}
+	if sess.storage.Shared() {
+		ev.Path, ev.Outcome, ev.Detail = req.Path, "denied", "common drive"
+		s.record(r, sess, ev)
+		writeError(w, http.StatusBadRequest, "Sharing is not available on a common drive")
+		return
+	}
 	req.Grantee = strings.TrimSpace(req.Grantee)
 	ev.Path, ev.Target = req.Path, req.Grantee
 	if req.Grantee == "" || len(req.Grantee) > 255 || req.Grantee == sess.user ||
@@ -70,8 +80,8 @@ func (s *server) handleCreateShare(w http.ResponseWriter, r *http.Request, sess 
 		s.fail(w, r, sess, ev, errBadPath)
 		return
 	}
-	if req.Mode != "ro" && req.Mode != "rw" {
-		writeError(w, http.StatusBadRequest, "mode must be ro or rw")
+	if req.Mode != "ro" && req.Mode != "rw" && req.Mode != "view" {
+		writeError(w, http.StatusBadRequest, "mode must be ro, rw or view")
 		return
 	}
 	if req.ExpiresInDays < 0 || req.ExpiresInDays > maxShareDays {
@@ -93,7 +103,7 @@ func (s *server) handleCreateShare(w http.ResponseWriter, r *http.Request, sess 
 		s.fail(w, r, sess, ev, err)
 		return
 	}
-	info, err := view.root.Lstat(rel)
+	info, err := view.fs.Lstat(rel)
 	if err != nil {
 		s.fail(w, r, sess, ev, err)
 		return
@@ -105,8 +115,8 @@ func (s *server) handleCreateShare(w http.ResponseWriter, r *http.Request, sess 
 	now := s.now().UTC()
 	sh := share{Owner: sess.user, Path: rel, IsDir: info.IsDir(), Grantee: req.Grantee,
 		Mode: req.Mode, CreatedAt: now}
-	if !sh.IsDir {
-		sh.Mode = "ro" // a single file is shared read-only
+	if !sh.IsDir && sh.Mode == "rw" {
+		sh.Mode = "ro" // a single file is shared read-only (or view-only)
 	}
 	if req.ExpiresInDays > 0 {
 		exp := now.Add(time.Duration(req.ExpiresInDays) * 24 * time.Hour)

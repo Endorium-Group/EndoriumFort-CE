@@ -63,9 +63,8 @@ std::optional<ScimFilterExpression> parse_scim_filter_expression(
 
   ScimFilterExpression expression;
   expression.attribute = to_lower(trim_copy(filter.substr(0, first_space)));
-  expression.op =
-      to_lower(trim_copy(filter.substr(first_space + 1,
-                                       second_space - first_space - 1)));
+  expression.op = to_lower(trim_copy(
+      filter.substr(first_space + 1, second_space - first_space - 1)));
   expression.value = trim_copy(filter.substr(second_space + 1));
 
   if (expression.attribute.empty() || expression.value.empty()) {
@@ -101,12 +100,10 @@ bool scim_match_string_expr(const std::string &raw,
 }
 
 bool scim_user_filter_supported_attribute(const std::string &attribute) {
-  return is_allowed_role(attribute,
-                         {"id", "username", "user.name", "displayname",
-                          "role", "roles", "active"});
+  return is_allowed_role(attribute, {"id", "username", "user.name",
+                                     "displayname", "role", "roles", "active"});
 }
 
 bool scim_group_filter_supported_attribute(const std::string &attribute) {
-  return is_allowed_role(attribute,
-                         {"id", "displayname", "members", "member"});
+  return is_allowed_role(attribute, {"id", "displayname", "members", "member"});
 }

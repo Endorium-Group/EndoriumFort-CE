@@ -58,6 +58,10 @@ Use these backend runtime variables to control login sessions, passkeys, and loc
 
 - `ENDORIUMFORT_PORT`: backend listen port (default `8080`)
 - `ENDORIUMFORT_TOKEN_TTL_SECONDS`: auth session TTL in seconds (default `3600`)
+- `ENDORIUMFORT_WORKDAY_HOURS`: length of a working day, 1 to 24 hours (default `10`). Users with the Workspace role stay signed in that long (or `ENDORIUMFORT_TOKEN_TTL_SECONDS` if longer), and a session on a resource with the **office** access profile lasts that long unless an access policy sets a shorter one.
+- `ENDORIUMFORT_OFFICE_HOURS`: when office resources can be opened, `HH:MM-HH:MM` in the server's local time (set `TZ`), `any` for any time (default `07:00-20:00`).
+- `ENDORIUMFORT_OFFICE_DAYS`: the days office resources can be opened: a range (`mon-fri`, wrapping ranges such as `sat-mon` work), a list (`mon,wed,fri`) or `any` (default `mon-sat`). A malformed hours or days value falls back to "any time" and is reported in the access decision factors (`office_hours.malformed`).
+- `ENDORIUMFORT_DEVICE_CHECK_MINUTES`: how long a device MFA check counts as fresh (default `10`, 1 to 1440). Office resources open without friction only from a **known device**, a browser trusted by its user: ticked "Trust this browser" at an MFA sign-in, or remembered after a device check. From an unknown browser the first opening answers `428 Device verification required`; the console asks for a TOTP code or a passkey (`POST /api/auth/devices/verify`) and retries. The device is an `HttpOnly`, `SameSite=Strict` cookie (`endoriumfort_device`, path `/api`, 400 days) of which only the SHA-256 is stored; users list and revoke theirs on **My account › Trusted browsers** (`/api/auth/devices`), admins on the user's **Access** tab (`/api/users/<id>/known-devices`). A token minted for the agent (`/api/auth/agent-token`) from a known device inherits that trust for its few minutes. Enterprise (`office.anomaly`): from a known device, an unusual context (another country, another network than the device's last one, an hour outside the user's usual office span) asks for the same check instead of a refusal, journals `access.mfa_recheck.anomaly` and raises a security center alert. Audit: `policy.decision.challenge`, `auth.device.verify` / `.failure`, `auth.device.register`, `auth.device.revoke`.
 - `ENDORIUMFORT_DB_DSN`: storage backend. Empty/omitted or a path = embedded SQLite file (default); a `postgresql://...` URI uses PostgreSQL. Selected at runtime, no image change needed.
 - `ENDORIUMFORT_TUNNEL_CREDENTIAL_TTL_SECONDS`: TTL of the resource-scoped tunnel credential an agent exchanges its bootstrap token for (default `43200`, i.e. 12h)
 - `ENDORIUMFORT_WEBAUTHN_CHALLENGE_TTL_SECONDS`: passkey challenge TTL in seconds (default `180`)
@@ -126,11 +130,11 @@ This dual approach protects against both single-source targeted attacks and dist
 
 After reaching rate limits, progressive delays are applied:
 
-| Failed Attempts | Lockout Duration | Use Case |
-|-----------------|------------------|----------|
-| 10 attempts | 30 seconds | Normal typos/user errors |
-| 20 attempts | 5 minutes | Coordinated single-source attack |
-| 30+ attempts | 30 minutes | Distributed or persistent brute-force |
+| Failed Attempts | Lockout Duration | Use Case                              |
+| --------------- | ---------------- | ------------------------------------- |
+| 10 attempts     | 30 seconds       | Normal typos/user errors              |
+| 20 attempts     | 5 minutes        | Coordinated single-source attack      |
+| 30+ attempts    | 30 minutes       | Distributed or persistent brute-force |
 
 **Configuration:**
 
@@ -227,7 +231,6 @@ ENDORIUMFORT_ALERT_STALE_SESSION_COOLDOWN_SECONDS=900
   - emission of `behavior.anomaly.stale_session` for long-running active sessions
 - Added CTest target: `backend_security_alerts_test`.
 
-
 ---
 
 ## Remote Browser Isolation
@@ -244,13 +247,15 @@ enforced in **every edition**:
 - `ENDORIUMFORT_RBI_CHROMIUM`, `ENDORIUMFORT_RBI_HELPER`, `ENDORIUMFORT_RBI_FLAGS`: browser binary, helper and extra flags
 
 > **Edition boundary.** File transfer and clipboard paste inside the isolated
-> browser are relayed by the core, so they work in Community Edition. *Governing*
+> browser are relayed by the core, so they work in Community Edition. _Governing_
 > them is an Enterprise feature: the variables below are read by
 > `pro/rbi_transfer.cc` and have **no effect in a Community build**, where the
 > policy seam stays unset and every transfer is therefore allowed.
 >
-> - `ENDORIUMFORT_RBI_ALLOW_PASTE`, `ENDORIUMFORT_RBI_ALLOW_UPLOAD`, `ENDORIUMFORT_RBI_ALLOW_DOWNLOAD`
+> - `ENDORIUMFORT_RBI_ALLOW_PASTE`, `ENDORIUMFORT_RBI_ALLOW_COPY` (page → operator clipboard), `ENDORIUMFORT_RBI_ALLOW_UPLOAD`, `ENDORIUMFORT_RBI_ALLOW_DOWNLOAD`
 > - `ENDORIUMFORT_RBI_BLOCKED_EXTENSIONS`
+>
+> Jump host (core): `ENDORIUMFORT_JUMPHOST_DRIVE_MAX_MB` caps a file copied between the Files window's session folder and a file share drive (default 256).
 > - `ENDORIUMFORT_RBI_MAX_TRANSFER_MB`
 
 ---
@@ -261,17 +266,17 @@ A `fileshare` resource opens a web drive served by a **separate container**
 (`endoriumfort-files`). The bastion only signs short single-use tickets; it never
 stores or serves the bytes.
 
-| Variable | Side | Default | Role |
-|---|---|---|---|
-| `ENDORIUMFORT_FILESHARE_SECRET` (or `_FILE`) | both | — | Ticket signing key, 32 characters minimum. Must match on both sides; unset means `/files/` answers `503` |
-| `ENDORIUMFORT_FILESHARE_UPSTREAM` | bastion (nginx) | — | Service URL, e.g. `http://endoriumfort-files:8090`. Unset means `/files/` answers `503` |
-| `ENDORIUMFORT_FILESHARE_MAX_BODY` | bastion (nginx) | `2g` | Maximum request size towards `/files/` |
-| `EF_FS_QUOTA_MB` | service | `10240` | Quota per user drive (0 = unlimited) |
-| `EF_FS_MAX_UPLOAD_MB` | service | `2048` | Maximum size of a single file |
-| `EF_FS_SESSION_TTL_SECONDS` | service | `900` | Drive cookie lifetime between renewals |
-| `EF_FS_MAX_ZIP_ENTRIES` | service | `20000` | Entry ceiling when downloading a folder as `.zip` |
-| `EF_FS_LISTEN`, `EF_FS_DATA_DIR` | service | `:8090`, `/data` | Listen address and storage path |
-| `EF_FS_COOKIE_SECURE` | service | `auto` | `auto` follows `X-Forwarded-Proto` |
+| Variable                                     | Side            | Default          | Role                                                                                                     |
+| -------------------------------------------- | --------------- | ---------------- | -------------------------------------------------------------------------------------------------------- |
+| `ENDORIUMFORT_FILESHARE_SECRET` (or `_FILE`) | both            | —                | Ticket signing key, 32 characters minimum. Must match on both sides; unset means `/files/` answers `503` |
+| `ENDORIUMFORT_FILESHARE_UPSTREAM`            | bastion (nginx) | —                | Service URL, e.g. `http://endoriumfort-files:8090`. Unset means `/files/` answers `503`                  |
+| `ENDORIUMFORT_FILESHARE_MAX_BODY`            | bastion (nginx) | `2g`             | Maximum request size towards `/files/`                                                                   |
+| `EF_FS_QUOTA_MB`                             | service         | `10240`          | Quota per user drive (0 = unlimited)                                                                     |
+| `EF_FS_MAX_UPLOAD_MB`                        | service         | `2048`           | Maximum size of a single file                                                                            |
+| `EF_FS_SESSION_TTL_SECONDS`                  | service         | `900`            | Drive cookie lifetime between renewals                                                                   |
+| `EF_FS_MAX_ZIP_ENTRIES`                      | service         | `20000`          | Entry ceiling when downloading a folder as `.zip`                                                        |
+| `EF_FS_LISTEN`, `EF_FS_DATA_DIR`             | service         | `:8090`, `/data` | Listen address and storage path                                                                          |
+| `EF_FS_COOKIE_SECURE`                        | service         | `auto`           | `auto` follows `X-Forwarded-Proto`                                                                       |
 
 The service volume is **separate from the bastion's** — back it up too. Full
 guide, including Helm and Debian packaging: [fileshare.md](./fileshare.md).
@@ -283,9 +288,9 @@ guide, including Helm and Debian packaging: [fileshare.md](./fileshare.md).
 PostgreSQL resources (Enterprise, `database.proxy`) are configured per resource;
 see [database-proxy.md](./database-proxy.md). One variable:
 
-| Variable | Default | Role |
-|---|---|---|
-| `ENDORIUMFORT_DB_CA_FILE` | — | Extra CA bundle (PEM) trusted for `dbTlsMode: verify-full`, on top of the system CAs |
+| Variable                  | Default | Role                                                                                 |
+| ------------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `ENDORIUMFORT_DB_CA_FILE` | —       | Extra CA bundle (PEM) trusted for `dbTlsMode: verify-full`, on top of the system CAs |
 
 ---
 
@@ -308,37 +313,37 @@ scrape_configs:
     metrics_path: /api/metrics
     authorization:
       type: Bearer
-      credentials_file: /etc/prometheus/endoriumfort.token   # efapi_…
+      credentials_file: /etc/prometheus/endoriumfort.token # efapi_…
     tls_config:
-      insecure_skip_verify: true   # the image's self-signed cert; prefer ca_file
+      insecure_skip_verify: true # the image's self-signed cert; prefer ca_file
     static_configs:
-      - targets: ["bastion.example.com:443"]
+      - targets: ['bastion.example.com:443']
 ```
 
 **Metrics.** Labels only take values from fixed lists (no user names, targets or
 request IDs), and each family is capped at 256 series.
 
-| Metric | Type | Labels | Meaning |
-|---|---|---|---|
-| `endoriumfort_sessions_active` | gauge | `protocol` | Sessions open now |
-| `endoriumfort_sessions_total` | counter | `protocol`, `outcome` | `started`, `denied` (policy or request refused), `failed` (server error), `ended` |
-| `endoriumfort_logins_total` | counter | `method`, `result` | `method`: `password`, `ldap`, `sso`, `mfa`; `result`: `success`, `failure`, `rate_limited` |
-| `endoriumfort_ssh_guard_blocked_total` | counter | — | Commands blocked by the SSH command guard |
-| `endoriumfort_http_requests_total` | counter | `route_group`, `status` | `route_group` is the first segment after `/api/` (or `proxy`, `ws`, `static`, `other`); `status` is the class (`2xx`…) |
-| `endoriumfort_http_request_duration_seconds` | histogram | `route_group` | Buckets from 5 ms to 30 s |
-| `endoriumfort_proxy_upstream_errors_total` | counter | — | Web proxy requests that could not reach the upstream |
-| `endoriumfort_license_valid` | gauge | — | 1 when a license is installed and valid |
-| `endoriumfort_license_expiry_timestamp_seconds` | gauge | — | License `notAfter`; absent without a license |
-| `endoriumfort_build_info` | gauge | `version`, `edition` | Always 1; `edition` is `ce` or `ee` |
-| `endoriumfort_process_start_time_seconds` | gauge | — | Start time of the process |
-| `endoriumfort_metrics_dropped_series_total` | counter | — | Series refused by the cardinality cap (should stay 0) |
-| `endoriumfort_access_requests_pending` | gauge | — | **EE.** Access requests waiting for review |
-| `endoriumfort_relay_up` | gauge | `relay` | **EE.** 1 while the relay's heartbeat is fresh |
-| `endoriumfort_cluster_peers` | gauge | `state` | **EE.** Peers `online` / `offline` |
-| `endoriumfort_scheduler_job_last_success_timestamp_seconds` | gauge | `job` | **EE.** Last successful run of an automation job |
-| `endoriumfort_db_queries_total` | counter | `result` | **EE.** Database proxy queries: `ok`, `error`, `blocked` |
-| `endoriumfort_db_query_duration_seconds` | histogram | — | **EE.** Database proxy query duration |
-| `endoriumfort_db_connections_active` | gauge | — | **EE.** Open database proxy connections |
+| Metric                                                      | Type      | Labels                  | Meaning                                                                                                                |
+| ----------------------------------------------------------- | --------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `endoriumfort_sessions_active`                              | gauge     | `protocol`              | Sessions open now                                                                                                      |
+| `endoriumfort_sessions_total`                               | counter   | `protocol`, `outcome`   | `started`, `denied` (policy or request refused), `failed` (server error), `ended`                                      |
+| `endoriumfort_logins_total`                                 | counter   | `method`, `result`      | `method`: `password`, `ldap`, `sso`, `mfa`; `result`: `success`, `failure`, `rate_limited`                             |
+| `endoriumfort_ssh_guard_blocked_total`                      | counter   | —                       | Commands blocked by the SSH command guard                                                                              |
+| `endoriumfort_http_requests_total`                          | counter   | `route_group`, `status` | `route_group` is the first segment after `/api/` (or `proxy`, `ws`, `static`, `other`); `status` is the class (`2xx`…) |
+| `endoriumfort_http_request_duration_seconds`                | histogram | `route_group`           | Buckets from 5 ms to 30 s                                                                                              |
+| `endoriumfort_proxy_upstream_errors_total`                  | counter   | —                       | Web proxy requests that could not reach the upstream                                                                   |
+| `endoriumfort_license_valid`                                | gauge     | —                       | 1 when a license is installed and valid                                                                                |
+| `endoriumfort_license_expiry_timestamp_seconds`             | gauge     | —                       | License `notAfter`; absent without a license                                                                           |
+| `endoriumfort_build_info`                                   | gauge     | `version`, `edition`    | Always 1; `edition` is `ce` or `ee`                                                                                    |
+| `endoriumfort_process_start_time_seconds`                   | gauge     | —                       | Start time of the process                                                                                              |
+| `endoriumfort_metrics_dropped_series_total`                 | counter   | —                       | Series refused by the cardinality cap (should stay 0)                                                                  |
+| `endoriumfort_access_requests_pending`                      | gauge     | —                       | **EE.** Access requests waiting for review                                                                             |
+| `endoriumfort_relay_up`                                     | gauge     | `relay`                 | **EE.** 1 while the relay's heartbeat is fresh                                                                         |
+| `endoriumfort_cluster_peers`                                | gauge     | `state`                 | **EE.** Peers `online` / `offline`                                                                                     |
+| `endoriumfort_scheduler_job_last_success_timestamp_seconds` | gauge     | `job`                   | **EE.** Last successful run of an automation job                                                                       |
+| `endoriumfort_db_queries_total`                             | counter   | `result`                | **EE.** Database proxy queries: `ok`, `error`, `blocked`                                                               |
+| `endoriumfort_db_query_duration_seconds`                    | histogram | —                       | **EE.** Database proxy query duration                                                                                  |
+| `endoriumfort_db_connections_active`                        | gauge     | —                       | **EE.** Open database proxy connections                                                                                |
 
 Counters live in memory and restart from zero with the process, as Prometheus
 expects. EE metrics are only present in the Enterprise build.
@@ -355,64 +360,64 @@ README).
 
 ## Environment Variables
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `DOCKER_IMAGE` | `nergyr/endoriumfort` | Docker Hub image name |
-| `DOCKER_TAG` | `latest` | Image tag |
-| `EF_HTTP_PORT` | `80` | Host HTTP port mapping |
-| `EF_HTTPS_PORT` | `443` | Host HTTPS port mapping |
-| `TZ` | `Europe/Paris` | Container timezone |
-| `ACME_ENABLED` | `0` | Enable Let's Encrypt provisioning (`1` to enable) |
-| `ACME_DOMAIN` | _(empty)_ | Public DNS name for certificate issuance |
-| `ACME_EMAIL` | _(empty)_ | Contact email used by Let's Encrypt |
-| `ENDORIUMFORT_PORT` | `8080` | Internal backend listen port used by the container |
-| `ENDORIUMFORT_TOKEN_TTL_SECONDS` | `3600` | Auth session TTL in seconds |
-| `ENDORIUMFORT_DB_DSN` | _(empty)_ | `postgresql://...` for PostgreSQL; otherwise a SQLite file path |
-| `ENDORIUMFORT_TUNNEL_CREDENTIAL_TTL_SECONDS` | `43200` | Tunnel credential TTL in seconds (agent tunnels outlive the deep-link token) |
-| `ENDORIUMFORT_WEBAUTHN_CHALLENGE_TTL_SECONDS` | `180` | WebAuthn challenge TTL in seconds |
-| `ENDORIUMFORT_WEBAUTHN_RP_ID` | _(empty)_ | Explicit WebAuthn RP ID override |
-| `ENDORIUMFORT_WEBAUTHN_ORIGIN` | _(empty)_ | Explicit WebAuthn origin override |
-| `ENDORIUMFORT_RELAY_ENROLL_SECRET` | _(empty)_ | Shared secret for relay enrollment |
-| `ENDORIUMFORT_RELAY_CERT_REQUIRED` | `true` | Require relay certificate on enroll/heartbeat |
-| `ENDORIUMFORT_RELAY_CERT_TTL_SECONDS` | `2592000` | Relay certificate TTL in seconds |
-| `ENDORIUMFORT_RELAY_ENROLL_TOKEN_TTL_SECONDS` | `600` | Relay enrollment token TTL in seconds |
-| `ENDORIUMFORT_RELAY_TOKEN_TTL_SECONDS` | `86400` | Relay auth token TTL in seconds |
-| `ENDORIUMFORT_RELAY_HEARTBEAT_STALE_SECONDS` | `90` | Relay stale threshold in seconds |
-| `ENDORIUMFORT_CLUSTER_ENABLED` | `false` | Enable Cluster/HA mode |
-| `ENDORIUMFORT_CLUSTER_NODE_ID` | _(empty)_ | Stable local node identifier |
-| `ENDORIUMFORT_CLUSTER_NODE_LABEL` | _(empty)_ | Local node display label |
-| `ENDORIUMFORT_CLUSTER_ADVERTISE_ADDR` | _(empty)_ | Advertised local node endpoint |
-| `ENDORIUMFORT_CLUSTER_ROLE` | `standalone` | Local cluster role (`leader`, `follower`, `standalone`) |
-| `ENDORIUMFORT_CLUSTER_SHARED_SECRET` | _(empty)_ | Shared secret required for peer heartbeat updates |
-| `ENDORIUMFORT_CLUSTER_HEARTBEAT_STALE_SECONDS` | `45` | Cluster peer stale threshold in seconds |
-| `ENDORIUMFORT_SIEM_HOSTNAME` | _(system hostname)_ | Value stamped on every exported event as `host` |
-| `ENDORIUMFORT_SIEM_QUEUE_LIMIT` | `20000` | Export queue depth; past it the oldest events are dropped |
-| `ENDORIUMFORT_SIEM_BATCH_MAX` | `50` | Events grouped per delivery |
-| `ENDORIUMFORT_SIEM_RETRY_ATTEMPTS` | `4` | Delivery attempts per batch (exponential backoff) |
-| `ENDORIUMFORT_SIEM_RETRY_BASE_MS` / `_MAX_MS` | `1000` / `30000` | First backoff delay and its cap |
-| `ENDORIUMFORT_SIEM_HEARTBEAT_SECONDS` | `300` | `integration.siem.heartbeat` interval; `0` disables it |
-| `ENDORIUMFORT_SIEM_DRAIN_SECONDS` | `5` | Time spent flushing the queue on shutdown |
-| `ENDORIUMFORT_SIEM_SYSLOG_ENABLED` | `0` | Enable the syslog channel |
-| `ENDORIUMFORT_SIEM_SYSLOG_HOST` / `_PORT` | _(empty)_ / `514` | Syslog collector address |
-| `ENDORIUMFORT_SIEM_SYSLOG_PROTOCOL` | `udp` | `udp`, `tcp` or `tls` |
-| `ENDORIUMFORT_SIEM_SYSLOG_FORMAT` | `rfc5424` | `rfc5424` or `rfc3164` |
-| `ENDORIUMFORT_SIEM_SYSLOG_MESSAGE` | `cee` | `cee` (JSON behind an `@cee:` cookie), `json` or `text` |
-| `ENDORIUMFORT_SIEM_SYSLOG_FRAMING` | `octet` | TCP/TLS framing: `octet` (RFC 6587) or `lf` |
-| `ENDORIUMFORT_SIEM_SYSLOG_FACILITY` | `13` | RFC 5424 facility (`13` = log audit) |
-| `ENDORIUMFORT_SIEM_SYSLOG_APP_NAME` | `endoriumfort` | Syslog APP-NAME |
-| `ENDORIUMFORT_SIEM_SYSLOG_TLS_VERIFY` | `1` | Verify the collector's certificate chain **and** hostname |
-| `ENDORIUMFORT_SIEM_SYSLOG_CA_FILE` | _(system CAs)_ | CA bundle for the collector certificate |
-| `ENDORIUMFORT_SIEM_SYSLOG_SERVER_NAME` | _(host)_ | Expected certificate name / SNI |
-| `ENDORIUMFORT_SIEM_SYSLOG_MAX_BYTES` | `8192` / `65000` | Line truncation (UDP / stream) |
-| `ENDORIUMFORT_SIEM_SYSLOG_CONNECT_TIMEOUT_MS` | `5000` | Bounded connect, so an unreachable collector cannot stall the worker |
-| `ENDORIUMFORT_SIEM_SYSLOG_WRITE_TIMEOUT_MS` | `10000` | Socket write timeout |
-| `ENDORIUMFORT_SIEM_WEBHOOK_ENABLED` | `0` | Enable the JSON webhook channel |
-| `ENDORIUMFORT_SIEM_WEBHOOK_URL` | _(empty)_ | Full URL, query string included |
-| `ENDORIUMFORT_SIEM_WEBHOOK_TOKEN` | _(empty)_ | Sent as `Authorization: Bearer` |
-| `ENDORIUMFORT_SIEM_WEBHOOK_NDJSON` | `0` | One request per batch, one JSON object per line |
-| `ENDORIUMFORT_SIEM_SPLUNK_ENABLED` | `0` | Enable the Splunk HEC channel |
-| `ENDORIUMFORT_SIEM_SPLUNK_URL` / `_TOKEN` | _(empty)_ | HEC collector endpoint and token |
-| `ENDORIUMFORT_SIEM_SPLUNK_INDEX` | _(empty)_ | Target index, optional |
+| Variable                                       | Default               | Description                                                                  |
+| ---------------------------------------------- | --------------------- | ---------------------------------------------------------------------------- |
+| `DOCKER_IMAGE`                                 | `nergyr/endoriumfort` | Docker Hub image name                                                        |
+| `DOCKER_TAG`                                   | `latest`              | Image tag                                                                    |
+| `EF_HTTP_PORT`                                 | `80`                  | Host HTTP port mapping                                                       |
+| `EF_HTTPS_PORT`                                | `443`                 | Host HTTPS port mapping                                                      |
+| `TZ`                                           | `Europe/Paris`        | Container timezone                                                           |
+| `ACME_ENABLED`                                 | `0`                   | Enable Let's Encrypt provisioning (`1` to enable)                            |
+| `ACME_DOMAIN`                                  | _(empty)_             | Public DNS name for certificate issuance                                     |
+| `ACME_EMAIL`                                   | _(empty)_             | Contact email used by Let's Encrypt                                          |
+| `ENDORIUMFORT_PORT`                            | `8080`                | Internal backend listen port used by the container                           |
+| `ENDORIUMFORT_TOKEN_TTL_SECONDS`               | `3600`                | Auth session TTL in seconds                                                  |
+| `ENDORIUMFORT_DB_DSN`                          | _(empty)_             | `postgresql://...` for PostgreSQL; otherwise a SQLite file path              |
+| `ENDORIUMFORT_TUNNEL_CREDENTIAL_TTL_SECONDS`   | `43200`               | Tunnel credential TTL in seconds (agent tunnels outlive the deep-link token) |
+| `ENDORIUMFORT_WEBAUTHN_CHALLENGE_TTL_SECONDS`  | `180`                 | WebAuthn challenge TTL in seconds                                            |
+| `ENDORIUMFORT_WEBAUTHN_RP_ID`                  | _(empty)_             | Explicit WebAuthn RP ID override                                             |
+| `ENDORIUMFORT_WEBAUTHN_ORIGIN`                 | _(empty)_             | Explicit WebAuthn origin override                                            |
+| `ENDORIUMFORT_RELAY_ENROLL_SECRET`             | _(empty)_             | Shared secret for relay enrollment                                           |
+| `ENDORIUMFORT_RELAY_CERT_REQUIRED`             | `true`                | Require relay certificate on enroll/heartbeat                                |
+| `ENDORIUMFORT_RELAY_CERT_TTL_SECONDS`          | `2592000`             | Relay certificate TTL in seconds                                             |
+| `ENDORIUMFORT_RELAY_ENROLL_TOKEN_TTL_SECONDS`  | `600`                 | Relay enrollment token TTL in seconds                                        |
+| `ENDORIUMFORT_RELAY_TOKEN_TTL_SECONDS`         | `86400`               | Relay auth token TTL in seconds                                              |
+| `ENDORIUMFORT_RELAY_HEARTBEAT_STALE_SECONDS`   | `90`                  | Relay stale threshold in seconds                                             |
+| `ENDORIUMFORT_CLUSTER_ENABLED`                 | `false`               | Enable Cluster/HA mode                                                       |
+| `ENDORIUMFORT_CLUSTER_NODE_ID`                 | _(empty)_             | Stable local node identifier                                                 |
+| `ENDORIUMFORT_CLUSTER_NODE_LABEL`              | _(empty)_             | Local node display label                                                     |
+| `ENDORIUMFORT_CLUSTER_ADVERTISE_ADDR`          | _(empty)_             | Advertised local node endpoint                                               |
+| `ENDORIUMFORT_CLUSTER_ROLE`                    | `standalone`          | Local cluster role (`leader`, `follower`, `standalone`)                      |
+| `ENDORIUMFORT_CLUSTER_SHARED_SECRET`           | _(empty)_             | Shared secret required for peer heartbeat updates                            |
+| `ENDORIUMFORT_CLUSTER_HEARTBEAT_STALE_SECONDS` | `45`                  | Cluster peer stale threshold in seconds                                      |
+| `ENDORIUMFORT_SIEM_HOSTNAME`                   | _(system hostname)_   | Value stamped on every exported event as `host`                              |
+| `ENDORIUMFORT_SIEM_QUEUE_LIMIT`                | `20000`               | Export queue depth; past it the oldest events are dropped                    |
+| `ENDORIUMFORT_SIEM_BATCH_MAX`                  | `50`                  | Events grouped per delivery                                                  |
+| `ENDORIUMFORT_SIEM_RETRY_ATTEMPTS`             | `4`                   | Delivery attempts per batch (exponential backoff)                            |
+| `ENDORIUMFORT_SIEM_RETRY_BASE_MS` / `_MAX_MS`  | `1000` / `30000`      | First backoff delay and its cap                                              |
+| `ENDORIUMFORT_SIEM_HEARTBEAT_SECONDS`          | `300`                 | `integration.siem.heartbeat` interval; `0` disables it                       |
+| `ENDORIUMFORT_SIEM_DRAIN_SECONDS`              | `5`                   | Time spent flushing the queue on shutdown                                    |
+| `ENDORIUMFORT_SIEM_SYSLOG_ENABLED`             | `0`                   | Enable the syslog channel                                                    |
+| `ENDORIUMFORT_SIEM_SYSLOG_HOST` / `_PORT`      | _(empty)_ / `514`     | Syslog collector address                                                     |
+| `ENDORIUMFORT_SIEM_SYSLOG_PROTOCOL`            | `udp`                 | `udp`, `tcp` or `tls`                                                        |
+| `ENDORIUMFORT_SIEM_SYSLOG_FORMAT`              | `rfc5424`             | `rfc5424` or `rfc3164`                                                       |
+| `ENDORIUMFORT_SIEM_SYSLOG_MESSAGE`             | `cee`                 | `cee` (JSON behind an `@cee:` cookie), `json` or `text`                      |
+| `ENDORIUMFORT_SIEM_SYSLOG_FRAMING`             | `octet`               | TCP/TLS framing: `octet` (RFC 6587) or `lf`                                  |
+| `ENDORIUMFORT_SIEM_SYSLOG_FACILITY`            | `13`                  | RFC 5424 facility (`13` = log audit)                                         |
+| `ENDORIUMFORT_SIEM_SYSLOG_APP_NAME`            | `endoriumfort`        | Syslog APP-NAME                                                              |
+| `ENDORIUMFORT_SIEM_SYSLOG_TLS_VERIFY`          | `1`                   | Verify the collector's certificate chain **and** hostname                    |
+| `ENDORIUMFORT_SIEM_SYSLOG_CA_FILE`             | _(system CAs)_        | CA bundle for the collector certificate                                      |
+| `ENDORIUMFORT_SIEM_SYSLOG_SERVER_NAME`         | _(host)_              | Expected certificate name / SNI                                              |
+| `ENDORIUMFORT_SIEM_SYSLOG_MAX_BYTES`           | `8192` / `65000`      | Line truncation (UDP / stream)                                               |
+| `ENDORIUMFORT_SIEM_SYSLOG_CONNECT_TIMEOUT_MS`  | `5000`                | Bounded connect, so an unreachable collector cannot stall the worker         |
+| `ENDORIUMFORT_SIEM_SYSLOG_WRITE_TIMEOUT_MS`    | `10000`               | Socket write timeout                                                         |
+| `ENDORIUMFORT_SIEM_WEBHOOK_ENABLED`            | `0`                   | Enable the JSON webhook channel                                              |
+| `ENDORIUMFORT_SIEM_WEBHOOK_URL`                | _(empty)_             | Full URL, query string included                                              |
+| `ENDORIUMFORT_SIEM_WEBHOOK_TOKEN`              | _(empty)_             | Sent as `Authorization: Bearer`                                              |
+| `ENDORIUMFORT_SIEM_WEBHOOK_NDJSON`             | `0`                   | One request per batch, one JSON object per line                              |
+| `ENDORIUMFORT_SIEM_SPLUNK_ENABLED`             | `0`                   | Enable the Splunk HEC channel                                                |
+| `ENDORIUMFORT_SIEM_SPLUNK_URL` / `_TOKEN`      | _(empty)_             | HEC collector endpoint and token                                             |
+| `ENDORIUMFORT_SIEM_SPLUNK_INDEX`               | _(empty)_             | Target index, optional                                                       |
 
 > Audit-event export is an Enterprise feature. The field model, the VictoriaLogs
 > recipes and the LogsQL queries are in [docs/siem-logging.md](docs/siem-logging.md).
@@ -426,8 +431,7 @@ README).
 
 ## Persistent Volumes
 
-| Volume | Mount Point | Description |
-|--------|-------------|-------------|
-| `ef-data` | `/app/data` | SQLite database, configuration |
-| `ef-recordings` | `/app/recordings` | Session recordings (.cast) |
-
+| Volume          | Mount Point       | Description                    |
+| --------------- | ----------------- | ------------------------------ |
+| `ef-data`       | `/app/data`       | SQLite database, configuration |
+| `ef-recordings` | `/app/recordings` | Session recordings (.cast)     |

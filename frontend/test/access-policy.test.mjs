@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { describeAccessOutcome, describeResourcePolicy, normalizeRiskLevel } from '../src/accessPolicy.js';
+import { describeAccessOutcome, describeResourcePolicy, normalizeRiskLevel } from '../src/features/access/accessPolicy.js';
 
 test('normalizeRiskLevel falls back to low for unknown values', () => {
   assert.equal(normalizeRiskLevel('CRITICAL'), 'critical');

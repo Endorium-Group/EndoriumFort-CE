@@ -1,12 +1,12 @@
 // Unit tests for the vault credential generators (pro/vault.h). These are the
 // pure, dependency-free helpers behind dynamic secrets + rotation.
 
-#include "pro/vault.h"
-
 #include <cctype>
 #include <iostream>
 #include <set>
 #include <string>
+
+#include "pro/vault.h"
 
 namespace {
 
@@ -24,9 +24,7 @@ bool has_class(const std::string &s, int (*pred)(int)) {
   return false;
 }
 
-int is_symbol(int c) {
-  return std::ispunct(c) ? 1 : 0;
-}
+int is_symbol(int c) { return std::ispunct(c) ? 1 : 0; }
 
 }  // namespace
 
@@ -62,7 +60,8 @@ int main() {
   // Ephemeral username format: ef_ + 8 lowercase hex chars.
   const std::string u = vault::generate_ephemeral_username();
   ok &= expect(u.size() == 11, "ephemeral username length should be 11");
-  ok &= expect(u.rfind("ef_", 0) == 0, "ephemeral username should start with ef_");
+  ok &= expect(u.rfind("ef_", 0) == 0,
+               "ephemeral username should start with ef_");
   bool hex_ok = true;
   for (size_t i = 3; i < u.size(); ++i) {
     const char c = u[i];

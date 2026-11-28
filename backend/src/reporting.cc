@@ -1,8 +1,5 @@
 #include "reporting.h"
 
-#include "audit_query.h"
-#include "crow.h"
-
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
@@ -13,6 +10,9 @@
 #include <sstream>
 #include <unordered_map>
 #include <unordered_set>
+
+#include "audit_query.h"
+#include "crow.h"
 
 namespace {
 
@@ -48,7 +48,8 @@ Civil previous_day(Civil c) {
     --c.d;
     return c;
   }
-  if (c.m > 1) --c.m;
+  if (c.m > 1)
+    --c.m;
   else {
     c.m = 12;
     --c.y;
@@ -63,7 +64,8 @@ Civil next_day(Civil c) {
     return c;
   }
   c.d = 1;
-  if (c.m < 12) ++c.m;
+  if (c.m < 12)
+    ++c.m;
   else {
     c.m = 1;
     ++c.y;
@@ -72,8 +74,8 @@ Civil next_day(Civil c) {
 }
 
 std::string today_utc() {
-  const std::time_t now = std::chrono::system_clock::to_time_t(
-      std::chrono::system_clock::now());
+  const std::time_t now =
+      std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
   std::tm utc{};
 #ifdef _WIN32
   gmtime_s(&utc, &now);
@@ -150,7 +152,8 @@ std::vector<std::string> bucket_labels(const std::string &period,
   }
   if (period == "year") {
     const std::string year = w.from.substr(0, 4);
-    for (int month = 1; month <= 12; ++month) labels.push_back(year + "-" + pad2(month));
+    for (int month = 1; month <= 12; ++month)
+      labels.push_back(year + "-" + pad2(month));
     return labels;
   }
   Civil day{};
@@ -164,7 +167,8 @@ std::vector<std::string> bucket_labels(const std::string &period,
 }
 
 // Which bucket an event belongs to, from its createdAt.
-std::string bucket_key(const std::string &period, const std::string &created_at) {
+std::string bucket_key(const std::string &period,
+                       const std::string &created_at) {
   if (created_at.size() < 13) return std::string();
   if (period == "day") return created_at.substr(11, 2) + ":00";
   if (period == "year") return created_at.substr(0, 7);
@@ -178,8 +182,8 @@ bool is_sign_in(const std::string &type) {
 
 bool is_sign_in_failure(const std::string &type) {
   return type == "auth.login.failure" || type == "auth.login.2fa_failure" ||
-         type == "auth.login.ldap.failure" || type == "auth.login.sso.failure" ||
-         type == "auth.login.rate_limited";
+         type == "auth.login.ldap.failure" ||
+         type == "auth.login.sso.failure" || type == "auth.login.rate_limited";
 }
 
 bool is_session_close(const std::string &type) {
@@ -202,7 +206,8 @@ std::string family_of(const std::string &type) {
 std::string target_of(const std::string &payload_raw) {
   auto json = crow::json::load(payload_raw);
   if (!json || json.t() != crow::json::type::Object) return std::string();
-  for (const char *key : {"resourceName", "target", "subject", "username", "requester"}) {
+  for (const char *key :
+       {"resourceName", "target", "subject", "username", "requester"}) {
     if (json.has(key) && json[key].t() == crow::json::type::String) {
       std::string value = json[key].s();
       if (!value.empty()) return value;
@@ -233,16 +238,18 @@ void count_event(ReportTotals &totals, const std::string &type) {
 }
 
 // The `top` busiest entries, ties broken by name so the output is stable.
-std::vector<ReportCount> top_of(const std::unordered_map<std::string, int> &tally,
-                                int top) {
+std::vector<ReportCount> top_of(
+    const std::unordered_map<std::string, int> &tally, int top) {
   std::vector<ReportCount> items;
   items.reserve(tally.size());
   for (const auto &entry : tally) items.push_back({entry.first, entry.second});
-  std::sort(items.begin(), items.end(), [](const ReportCount &a, const ReportCount &b) {
-    if (a.count != b.count) return a.count > b.count;
-    return a.name < b.name;
-  });
-  if (top > 0 && static_cast<int>(items.size()) > top) items.resize(static_cast<size_t>(top));
+  std::sort(items.begin(), items.end(),
+            [](const ReportCount &a, const ReportCount &b) {
+              if (a.count != b.count) return a.count > b.count;
+              return a.name < b.name;
+            });
+  if (top > 0 && static_cast<int>(items.size()) > top)
+    items.resize(static_cast<size_t>(top));
   return items;
 }
 
@@ -255,7 +262,7 @@ void for_each_line(const std::string &path, std::optional<uint64_t> cap,
   uint64_t read = 0;
   std::string line;
   while (std::getline(in, line)) {
-    read += line.size() + 1;  // the newline std::getline consumed
+    read += line.size() + 1;         // the newline std::getline consumed
     if (cap && read > *cap) return;  // a line being appended: leave it out
     if (!line.empty() && line.back() == '\r') line.pop_back();
     if (!visit(line)) return;
@@ -273,19 +280,23 @@ std::string first_line_of(const std::string &path) {
 // Excel and Sheets read a leading = + - @ as a formula, even inside quotes.
 std::string csv_cell(const std::string &value) {
   std::string raw = value;
-  if (!raw.empty() && std::string("=+-@\t\r").find(raw.front()) != std::string::npos)
+  if (!raw.empty() &&
+      std::string("=+-@\t\r").find(raw.front()) != std::string::npos)
     raw.insert(raw.begin(), '\'');
   std::string out = "\"";
   for (const char c : raw) {
-    if (c == '"') out += "\"\"";
-    else out += c;
+    if (c == '"')
+      out += "\"\"";
+    else
+      out += c;
   }
   return out + "\"";
 }
 
 void csv_row(std::ostringstream &out, const std::string &section,
              const std::string &label, const std::string &value) {
-  out << csv_cell(section) << ',' << csv_cell(label) << ',' << csv_cell(value) << "\r\n";
+  out << csv_cell(section) << ',' << csv_cell(label) << ',' << csv_cell(value)
+      << "\r\n";
 }
 
 void csv_totals(std::ostringstream &out, const std::string &section,
@@ -306,7 +317,8 @@ void csv_totals(std::ostringstream &out, const std::string &section,
       {"incidents", t.incidents},
       {"uniqueActors", t.uniqueActors},
       {"uniqueTargets", t.uniqueTargets}};
-  for (const auto &row : rows) csv_row(out, section, row.first, std::to_string(row.second));
+  for (const auto &row : rows)
+    csv_row(out, section, row.first, std::to_string(row.second));
 }
 
 }  // namespace
@@ -317,11 +329,10 @@ bool parse_report_query(const char *period, const char *date, const char *top,
   std::string wanted = period && *period ? period : "day";
   // The UI speaks of daily/monthly/quarterly/annual reports; accept both forms.
   static const std::unordered_map<std::string, std::string> aliases = {
-      {"day", "day"},         {"daily", "day"},
-      {"month", "month"},     {"monthly", "month"},
-      {"quarter", "quarter"}, {"quarterly", "quarter"},
-      {"year", "year"},       {"yearly", "year"},
-      {"annual", "year"},     {"annually", "year"}};
+      {"day", "day"},       {"daily", "day"},       {"month", "month"},
+      {"monthly", "month"}, {"quarter", "quarter"}, {"quarterly", "quarter"},
+      {"year", "year"},     {"yearly", "year"},     {"annual", "year"},
+      {"annually", "year"}};
   const auto found = aliases.find(wanted);
   if (found == aliases.end()) {
     error = "period must be day, month, quarter or year";
@@ -391,48 +402,55 @@ Report build_report(const std::vector<std::string> &files,
     const bool head_ok = parse_audit_line(oldest, head);
     // Lines inside one file run oldest to newest, and audit_log_files() hands
     // them over newest file first.
-    if (head_ok && head.createdAt > scan_to) continue;  // wholly after the window
+    if (head_ok && head.createdAt > scan_to)
+      continue;  // wholly after the window
     ++report.scannedFiles;
-    for_each_line(files[i], i == 0 ? active_size : std::nullopt,
-                  [&](const std::string &line) {
-      if (report.scannedLines >= kMaxScanLines) {
-        report.truncated = true;
-        return false;
-      }
-      ++report.scannedLines;
-      if (!parse_audit_line(line, row)) return true;
-      if (row.createdAt < scan_from || row.createdAt > scan_to) return true;
+    for_each_line(
+        files[i], i == 0 ? active_size : std::nullopt,
+        [&](const std::string &line) {
+          if (report.scannedLines >= kMaxScanLines) {
+            report.truncated = true;
+            return false;
+          }
+          ++report.scannedLines;
+          if (!parse_audit_line(line, row)) return true;
+          if (row.createdAt < scan_from || row.createdAt > scan_to) return true;
 
-      const bool current = row.createdAt >= report.window.from;
-      if (!current) {
-        count_event(report.previousTotals, row.type);
-        if (!row.actor.empty()) previous_actors.insert(row.actor);
-        const std::string target = row.payloadIsJson ? target_of(row.payloadRaw) : std::string();
-        if (!target.empty()) previous_targets.insert(target);
-        return true;
-      }
+          const bool current = row.createdAt >= report.window.from;
+          if (!current) {
+            count_event(report.previousTotals, row.type);
+            if (!row.actor.empty()) previous_actors.insert(row.actor);
+            const std::string target =
+                row.payloadIsJson ? target_of(row.payloadRaw) : std::string();
+            if (!target.empty()) previous_targets.insert(target);
+            return true;
+          }
 
-      count_event(report.totals, row.type);
-      if (report.firstEventAt.empty() || row.createdAt < report.firstEventAt)
-        report.firstEventAt = row.createdAt;
-      if (row.createdAt > report.lastEventAt) report.lastEventAt = row.createdAt;
-      if (!row.actor.empty()) ++actors[row.actor];
-      if (!row.type.empty()) {
-        ++types[row.type];
-        ++families[family_of(row.type)];
-      }
-      const std::string target = row.payloadIsJson ? target_of(row.payloadRaw) : std::string();
-      if (!target.empty()) ++targets[target];
+          count_event(report.totals, row.type);
+          if (report.firstEventAt.empty() ||
+              row.createdAt < report.firstEventAt)
+            report.firstEventAt = row.createdAt;
+          if (row.createdAt > report.lastEventAt)
+            report.lastEventAt = row.createdAt;
+          if (!row.actor.empty()) ++actors[row.actor];
+          if (!row.type.empty()) {
+            ++types[row.type];
+            ++families[family_of(row.type)];
+          }
+          const std::string target =
+              row.payloadIsJson ? target_of(row.payloadRaw) : std::string();
+          if (!target.empty()) ++targets[target];
 
-      const auto bucket = bucket_index.find(bucket_key(query.period, row.createdAt));
-      if (bucket != bucket_index.end()) {
-        auto &slot = report.buckets[bucket->second];
-        ++slot.events;
-        if (row.type == "session.create") ++slot.sessions;
-        if (audit_type_is_failure(row.type)) ++slot.failures;
-      }
-      return true;
-    });
+          const auto bucket =
+              bucket_index.find(bucket_key(query.period, row.createdAt));
+          if (bucket != bucket_index.end()) {
+            auto &slot = report.buckets[bucket->second];
+            ++slot.events;
+            if (row.type == "session.create") ++slot.sessions;
+            if (audit_type_is_failure(row.type)) ++slot.failures;
+          }
+          return true;
+        });
     if (report.truncated) break;
     // This file reaches back before the window: every older archive is too.
     if (head_ok && head.createdAt < scan_from) break;
@@ -441,7 +459,8 @@ Report build_report(const std::vector<std::string> &files,
   report.totals.uniqueActors = static_cast<int>(actors.size());
   report.totals.uniqueTargets = static_cast<int>(targets.size());
   report.previousTotals.uniqueActors = static_cast<int>(previous_actors.size());
-  report.previousTotals.uniqueTargets = static_cast<int>(previous_targets.size());
+  report.previousTotals.uniqueTargets =
+      static_cast<int>(previous_targets.size());
   report.topActors = top_of(actors, query.top);
   report.topTargets = top_of(targets, query.top);
   report.topEvents = top_of(types, query.top);
@@ -463,13 +482,20 @@ std::string report_to_csv(const Report &report) {
   csv_totals(out, "total", report.totals);
   csv_totals(out, "previousTotal", report.previousTotals);
   for (const auto &bucket : report.buckets) {
-    csv_row(out, report.bucketUnit, bucket.label, std::to_string(bucket.events));
-    csv_row(out, report.bucketUnit + ".sessions", bucket.label, std::to_string(bucket.sessions));
-    csv_row(out, report.bucketUnit + ".failures", bucket.label, std::to_string(bucket.failures));
+    csv_row(out, report.bucketUnit, bucket.label,
+            std::to_string(bucket.events));
+    csv_row(out, report.bucketUnit + ".sessions", bucket.label,
+            std::to_string(bucket.sessions));
+    csv_row(out, report.bucketUnit + ".failures", bucket.label,
+            std::to_string(bucket.failures));
   }
-  for (const auto &item : report.topActors) csv_row(out, "topActor", item.name, std::to_string(item.count));
-  for (const auto &item : report.topTargets) csv_row(out, "topTarget", item.name, std::to_string(item.count));
-  for (const auto &item : report.topEvents) csv_row(out, "topEvent", item.name, std::to_string(item.count));
-  for (const auto &item : report.families) csv_row(out, "family", item.name, std::to_string(item.count));
+  for (const auto &item : report.topActors)
+    csv_row(out, "topActor", item.name, std::to_string(item.count));
+  for (const auto &item : report.topTargets)
+    csv_row(out, "topTarget", item.name, std::to_string(item.count));
+  for (const auto &item : report.topEvents)
+    csv_row(out, "topEvent", item.name, std::to_string(item.count));
+  for (const auto &item : report.families)
+    csv_row(out, "family", item.name, std::to_string(item.count));
   return out.str();
 }

@@ -1,11 +1,12 @@
 // Unit tests for personal API tokens: the pure policy in api_tokens.h and the
 // storage / resolution in AppContext.
 #include "api_tokens.h"
-#include "app_context.h"
-#include "utils.h"
 
 #include <iostream>
 #include <string>
+
+#include "app_context.h"
+#include "utils.h"
 
 namespace {
 int failures = 0;
@@ -24,7 +25,8 @@ void test_policy() {
 
   expect(is_grantable_scope("resources.manage"), "resources.manage grantable");
   expect(!is_grantable_scope("ssh.connect"), "ssh.connect not grantable");
-  expect(!is_grantable_scope("sessions.create"), "sessions.create not grantable");
+  expect(!is_grantable_scope("sessions.create"),
+         "sessions.create not grantable");
   expect(!is_grantable_scope("access_requests.review"), "review not grantable");
   expect(!is_grantable_scope("*"), "wildcard not grantable");
 
@@ -37,20 +39,26 @@ void test_policy() {
   expect(path_allowed("GET", "/api/health"), "health");
   expect(path_allowed("GET", "/api/sessions"), "list sessions");
   expect(!path_allowed("POST", "/api/sessions"), "cannot open a session");
-  expect(path_allowed("POST", "/api/sessions/7/terminate"), "terminate session");
+  expect(path_allowed("POST", "/api/sessions/7/terminate"),
+         "terminate session");
   expect(!path_allowed("GET", "/api/sessions/stream"), "no session stream");
-  expect(!path_allowed("POST", "/api/sessions/7/files/upload"), "no file upload");
-  expect(!path_allowed("POST", "/api/sessions/7/fileshare-ticket"), "no drive ticket");
+  expect(!path_allowed("POST", "/api/sessions/7/files/upload"),
+         "no file upload");
+  expect(!path_allowed("POST", "/api/sessions/7/fileshare-ticket"),
+         "no drive ticket");
   expect(!path_allowed("POST", "/api/resources/3/ephemeral-credentials"),
          "no ephemeral credentials");
   expect(path_allowed("GET", "/api/access-requests"), "list access requests");
-  expect(!path_allowed("POST", "/api/access-requests/2/approve"), "cannot approve");
+  expect(!path_allowed("POST", "/api/access-requests/2/approve"),
+         "cannot approve");
   expect(!path_allowed("POST", "/api/tokens"), "cannot mint tokens");
-  expect(!path_allowed("POST", "/api/auth/change-password"), "cannot change password");
+  expect(!path_allowed("POST", "/api/auth/change-password"),
+         "cannot change password");
   expect(!path_allowed("POST", "/api/auth/setup-2fa"), "cannot touch MFA");
   expect(!path_allowed("GET", "/api/ws/ssh"), "no websocket");
   expect(!path_allowed("GET", "/proxy/3"), "no web proxy");
-  expect(!path_allowed("GET", "/api/usersX"), "prefix needs a segment boundary");
+  expect(!path_allowed("GET", "/api/usersX"),
+         "prefix needs a segment boundary");
   expect(path_allowed("GET", "/api/users/"), "trailing slash tolerated");
   expect(!path_allowed("GET", "/api/devices"), "unlisted endpoint refused");
 
@@ -66,7 +74,8 @@ void test_policy() {
   expect(ip_matches("::ffff:10.2.3.4", "10.0.0.0/8"), "IPv4-mapped peer");
   expect(ip_matches("1.2.3.4", "0.0.0.0/0"), "/0 matches all");
   expect(ip_allowed("8.8.8.8", {}), "no restriction allows all");
-  expect(!ip_allowed("8.8.8.8", {"10.0.0.0/8", "192.168.0.0/16"}), "restricted");
+  expect(!ip_allowed("8.8.8.8", {"10.0.0.0/8", "192.168.0.0/16"}),
+         "restricted");
 }
 
 void test_storage() {
@@ -74,10 +83,13 @@ void test_storage() {
   std::string err;
   if (!expect(ctx.sqlite.open(":memory:", err), "open in-memory db")) return;
   ctx.sqlite.exec(
-      "CREATE TABLE api_tokens (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL,"
-      "name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, token_prefix TEXT NOT NULL,"
+      "CREATE TABLE api_tokens (id INTEGER PRIMARY KEY, user_id INTEGER NOT "
+      "NULL,"
+      "name TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, token_prefix TEXT "
+      "NOT NULL,"
       "scopes TEXT NOT NULL, allowed_cidrs TEXT, created_at TEXT NOT NULL,"
-      "expires_at TEXT NOT NULL, last_used_at TEXT, last_used_ip TEXT, revoked_at TEXT);",
+      "expires_at TEXT NOT NULL, last_used_at TEXT, last_used_ip TEXT, "
+      "revoked_at TEXT);",
       err);
   ctx.audit_path = "";  // keep the test from writing a journal
 
@@ -95,13 +107,16 @@ void test_storage() {
   std::string clear;
   expect(ctx.create_api_token(t, clear), "create token");
   expect(t.id > 0, "token id assigned");
-  expect(clear.rfind("efapi_", 0) == 0 && clear.size() == 6 + 64, "token format");
+  expect(clear.rfind("efapi_", 0) == 0 && clear.size() == 6 + 64,
+         "token format");
   expect(t.tokenPrefix == clear.substr(0, 14), "display prefix");
 
   auto auth = ctx.resolve_api_token(clear, "203.0.113.5");
   if (expect(auth.has_value(), "token resolves")) {
-    expect(auth->user == "alice" && auth->apiTokenId == t.id, "identity of owner");
-    expect(ctx.has_permission(*auth, "resources.read"), "scoped permission allowed");
+    expect(auth->user == "alice" && auth->apiTokenId == t.id,
+           "identity of owner");
+    expect(ctx.has_permission(*auth, "resources.read"),
+           "scoped permission allowed");
     expect(!ctx.has_permission(*auth, "resources.manage"),
            "admin owner, but resources.manage outside scope");
   }
@@ -112,8 +127,10 @@ void test_storage() {
   uses = 0;
   for (const auto &e : ctx.audit_events) uses += e.type == "apitoken.use";
   expect(uses == 1, "repeated use within the hour not journaled again");
-  expect(!ctx.resolve_api_token(clear + "0", "203.0.113.5"), "wrong token refused");
-  expect(!ctx.resolve_api_token("efapi_", "203.0.113.5"), "empty token refused");
+  expect(!ctx.resolve_api_token(clear + "0", "203.0.113.5"),
+         "wrong token refused");
+  expect(!ctx.resolve_api_token("efapi_", "203.0.113.5"),
+         "empty token refused");
 
   // Scope never exceeds the owner's role.
   ctx.users[1].role = "auditor";
@@ -133,15 +150,18 @@ void test_storage() {
   pinned.allowedCidrs = {"10.0.0.0/8"};
   std::string clear_pinned;
   ctx.create_api_token(pinned, clear_pinned);
-  expect(ctx.resolve_api_token(clear_pinned, "10.1.2.3").has_value(), "inside CIDR");
-  expect(!ctx.resolve_api_token(clear_pinned, "203.0.113.5"), "outside CIDR refused");
+  expect(ctx.resolve_api_token(clear_pinned, "10.1.2.3").has_value(),
+         "inside CIDR");
+  expect(!ctx.resolve_api_token(clear_pinned, "203.0.113.5"),
+         "outside CIDR refused");
 
   // Expiry.
   ApiToken old = t;
   old.expiresAt = utc_from_epoch_seconds(now_epoch_seconds() - 10);
   std::string clear_old;
   ctx.create_api_token(old, clear_old);
-  expect(!ctx.resolve_api_token(clear_old, "203.0.113.5"), "expired token refused");
+  expect(!ctx.resolve_api_token(clear_old, "203.0.113.5"),
+         "expired token refused");
 
   // Listing and ownership.
   expect(ctx.list_api_tokens(1).size() == 4, "owner sees 4 tokens");
@@ -159,22 +179,26 @@ void test_storage() {
 
   // Owner gone, or still in first-login setup.
   ctx.users[1].bootstrapMfaRequired = true;
-  expect(!ctx.resolve_api_token(clear_pinned, "10.1.2.3"), "setup pending refused");
+  expect(!ctx.resolve_api_token(clear_pinned, "10.1.2.3"),
+         "setup pending refused");
   ctx.users.erase(1);
-  expect(!ctx.resolve_api_token(clear_pinned, "10.1.2.3"), "deleted owner refused");
+  expect(!ctx.resolve_api_token(clear_pinned, "10.1.2.3"),
+         "deleted owner refused");
 
   // Session tokens keep their own path: an AuthSession without a token id
   // is not narrowed.
   AuthSession human;
   human.userId = 3;
   human.role = "admin";
-  expect(ctx.has_permission(human, "resources.manage"), "human admin unaffected");
+  expect(ctx.has_permission(human, "resources.manage"),
+         "human admin unaffected");
 }
 }  // namespace
 
 int main() {
   test_policy();
   test_storage();
-  if (failures == 0) std::cout << "api_tokens_test: all checks passed" << std::endl;
+  if (failures == 0)
+    std::cout << "api_tokens_test: all checks passed" << std::endl;
   return failures == 0 ? 0 : 1;
 }

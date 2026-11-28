@@ -1,0 +1,85 @@
+# Store CI files without depending on the account's artifact storage (#215).
+#
+# Self-hosted runner: the files are copied on the runner's machine, under
+#   <runner work>/<repository>/_artifacts/<workflow>/<run>-<attempt>/<name>/
+# (no quota; folders older than 14 days are removed). GitHub-hosted runners:
+# actions/upload-artifact with a short retention, never fatal, so a full
+# storage quota cannot fail a green job or stop a release from attaching its
+# files to the GitHub Release.
+name: Store artifact
+description: Keep CI files on the self-hosted runner, or upload them (non-fatal) on GitHub runners.
+inputs:
+  name:
+    description: Artifact name.
+    required: true
+  path:
+    description: Files, directories or globs, one per line, relative to the workspace.
+    required: true
+  retention-days:
+    description: Retention on GitHub-hosted runners.
+    required: false
+    default: '3'
+  if-no-files-found:
+    description: warn, error or ignore.
+    required: false
+    default: warn
+  compression-level:
+    description: Zip compression level on GitHub-hosted runners.
+    required: false
+    default: '6'
+runs:
+  using: composite
+  steps:
+    - name: Keep on the self-hosted runner
+      if: ${{ runner.environment == 'self-hosted' }}
+      shell: bash
+      env:
+        INPUT_NAME: ${{ inputs.name }}
+        INPUT_PATH: ${{ inputs.path }}
+        IF_NO_FILES: ${{ inputs.if-no-files-found }}
+        WORKFLOW: ${{ github.workflow }}
+        RUN_DIR: ${{ github.run_id }}-${{ github.run_attempt }}
+      run: |
+        set -euo pipefail
+        shopt -s nullglob globstar
+        # <runner work>/<repository>, the parent of the checkout.
+        STORE_ROOT="$(dirname "$GITHUB_WORKSPACE")/_artifacts"
+        safe() { printf '%s' "$1" | tr -c 'A-Za-z0-9._-' '_'; }
+        dest="$STORE_ROOT/$(safe "$WORKFLOW")/$RUN_DIR/$(safe "$INPUT_NAME")"
+        mkdir -p "$dest"
+        count=0
+        while IFS= read -r pattern; do
+          pattern="${pattern#"${pattern%%[![:space:]]*}"}"
+          pattern="${pattern%"${pattern##*[![:space:]]}"}"
+          [ -n "$pattern" ] || continue
+          # shellcheck disable=SC2206 # the pattern is a glob on purpose
+          matches=($pattern)
+          for f in "${matches[@]}"; do
+            # nullglob leaves a pattern without wildcard as is: skip it when absent.
+            [ -e "$f" ] || continue
+            cp -a --parents -- "${f%/}" "$dest/"
+            count=$((count + 1))
+          done
+        done <<<"$INPUT_PATH"
+        if [ "$count" -eq 0 ]; then
+          rmdir "$dest" 2>/dev/null || true
+          case "$IF_NO_FILES" in
+          error) echo "::error::No files found for artifact $INPUT_NAME" && exit 1 ;;
+          warn) echo "::warning::No files found for artifact $INPUT_NAME" ;;
+          esac
+        else
+          echo "Stored $count path(s) in $dest"
+          echo "### Artifact \`$INPUT_NAME\`: kept on the runner in \`$dest\`" >>"$GITHUB_STEP_SUMMARY"
+        fi
+        find "$STORE_ROOT" -mindepth 2 -maxdepth 2 -type d -mtime +14 -exec rm -rf {} + 2>/dev/null || true
+
+    - name: Upload (GitHub-hosted)
+      if: ${{ runner.environment != 'self-hosted' }}
+      continue-on-error: true
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+        retention-days: ${{ inputs.retention-days }}
+        if-no-files-found: ${{ inputs.if-no-files-found }}
+        compression-level: ${{ inputs.compression-level }}

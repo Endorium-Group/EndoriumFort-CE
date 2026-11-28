@@ -4,9 +4,9 @@
 // single-writer engine, which is why a deployment that needs several app
 // nodes must use the PostgreSQL backend instead.
 
-#include "db_backend.h"
-
 #include <sqlite3.h>
+
+#include "db_backend.h"
 
 namespace db::detail {
 namespace {
@@ -74,7 +74,8 @@ class SqliteConnection final : public ConnectionImpl {
 
   bool exec(const std::string &sql, std::string &error) override {
     char *errmsg = nullptr;
-    if (sqlite3_exec(db_, sql.c_str(), nullptr, nullptr, &errmsg) != SQLITE_OK) {
+    if (sqlite3_exec(db_, sql.c_str(), nullptr, nullptr, &errmsg) !=
+        SQLITE_OK) {
       if (errmsg) {
         error = errmsg;
         sqlite3_free(errmsg);

@@ -4,14 +4,13 @@
 // it from the Community edition too. The Enterprise threat-detection page
 // renders the same list through these endpoints.
 
-#include "routes.h"
+#include <string>
 
 #include "app_context.h"
 #include "route_common.h"
+#include "routes.h"
 #include "ssh_guard.h"
 #include "utils.h"
-
-#include <string>
 
 namespace {
 
@@ -33,8 +32,8 @@ void audit_rule(AppContext &ctx, const AuthSession &auth, const char *type,
   e.actor = auth.user;
   e.role = auth.role;
   e.createdAt = now_utc();
-  e.payloadJson = std::string("{\"rule\":\"") + json_escape(name) + "\"" +
-                  detail + "}";
+  e.payloadJson =
+      std::string("{\"rule\":\"") + json_escape(name) + "\"" + detail + "}";
   e.payloadIsJson = true;
   ctx.append_audit(e);
 }
@@ -60,34 +59,32 @@ void register_ssh_guard_routes(CrowApp &app, AppContext &ctx) {
 
   // PUT /api/ssh-guard/rules/<name> — add or update a rule, or toggle one.
   CROW_ROUTE(app, "/api/ssh-guard/rules/<string>")
-      .methods(crow::HTTPMethod::Put)(
-          [&ctx](const crow::request &request, const std::string &name) {
-            auto auth = ctx.find_auth(request);
-            if (!auth) return crow::response(401, "Unauthorized");
-            if (!has_permission(ctx, *auth, "resources.manage"))
-              return crow::response(403, "Forbidden");
+      .methods(crow::HTTPMethod::Put)([&ctx](const crow::request &request,
+                                             const std::string &name) {
+        auto auth = ctx.find_auth(request);
+        if (!auth) return crow::response(401, "Unauthorized");
+        if (!has_permission(ctx, *auth, "resources.manage"))
+          return crow::response(403, "Forbidden");
 
-            const auto body = crow::json::load(request.body);
-            if (!body) return crow::response(400, "Invalid JSON");
-            const bool enabled =
-                body.has("enabled") ? body["enabled"].b() : true;
-            std::string command;
-            if (body.has("command") &&
-                body["command"].t() == crow::json::type::String)
-              command = std::string(body["command"].s());
+        const auto body = crow::json::load(request.body);
+        if (!body) return crow::response(400, "Invalid JSON");
+        const bool enabled = body.has("enabled") ? body["enabled"].b() : true;
+        std::string command;
+        if (body.has("command") &&
+            body["command"].t() == crow::json::type::String)
+          command = std::string(body["command"].s());
 
-            std::string error;
-            if (!ssh_guard::save(ctx, name, command, enabled, error))
-              return crow::response(400, error);
+        std::string error;
+        if (!ssh_guard::save(ctx, name, command, enabled, error))
+          return crow::response(400, error);
 
-            audit_rule(ctx, *auth, "ssh_guard.rule.configured", name,
-                       std::string(",\"enabled\":") +
-                           (enabled ? "true" : "false") + ",\"command\":\"" +
-                           json_escape(command) + "\"");
-            crow::json::wvalue payload;
-            payload["status"] = "ok";
-            return crow::response(payload);
-          });
+        audit_rule(ctx, *auth, "ssh_guard.rule.configured", name,
+                   std::string(",\"enabled\":") + (enabled ? "true" : "false") +
+                       ",\"command\":\"" + json_escape(command) + "\"");
+        crow::json::wvalue payload;
+        payload["status"] = "ok";
+        return crow::response(payload);
+      });
 
   // DELETE /api/ssh-guard/rules/<name> — custom rules only.
   CROW_ROUTE(app, "/api/ssh-guard/rules/<string>")

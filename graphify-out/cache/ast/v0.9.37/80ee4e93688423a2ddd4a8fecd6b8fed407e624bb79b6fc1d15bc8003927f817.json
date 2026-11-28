@@ -1,0 +1,1743 @@
+{
+  "nodes": [
+    {
+      "id": "$graphify-root$_fileshare_server_go",
+      "label": "server.go",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L1"
+    },
+    {
+      "id": "fileshare_filesession",
+      "label": "fileSession",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L23"
+    },
+    {
+      "id": "time",
+      "label": "Time",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/fileshare/server.go"
+    },
+    {
+      "id": "fileshare_server",
+      "label": "server",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L32"
+    },
+    {
+      "id": "config",
+      "label": "config",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/fileshare/server.go"
+    },
+    {
+      "id": "store",
+      "label": "store",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/fileshare/server.go"
+    },
+    {
+      "id": "auditlog",
+      "label": "auditLog",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/fileshare/server.go"
+    },
+    {
+      "id": "replayguard",
+      "label": "replayGuard",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/fileshare/server.go"
+    },
+    {
+      "id": "mutex",
+      "label": "Mutex",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/fileshare/server.go"
+    },
+    {
+      "id": "usageentry",
+      "label": "usageEntry",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/fileshare/server.go"
+    },
+    {
+      "id": "$graphify-root$_fileshare_server_newserver",
+      "label": "newServer()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L46"
+    },
+    {
+      "id": "fileshare_server_routes",
+      "label": ".routes()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L58"
+    },
+    {
+      "id": "handler",
+      "label": "Handler",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/fileshare/server.go"
+    },
+    {
+      "id": "$graphify-root$_fileshare_server_securityheaders",
+      "label": "securityHeaders()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L78"
+    },
+    {
+      "id": "fileshare_server_reaploop",
+      "label": ".reapLoop()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L91"
+    },
+    {
+      "id": "context",
+      "label": "Context",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/fileshare/server.go"
+    },
+    {
+      "id": "$graphify-root$_fileshare_server_writejson",
+      "label": "writeJSON()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L113"
+    },
+    {
+      "id": "responsewriter",
+      "label": "ResponseWriter",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/fileshare/server.go"
+    },
+    {
+      "id": "$graphify-root$_fileshare_server_writeerror",
+      "label": "writeError()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L119"
+    },
+    {
+      "id": "$graphify-root$_fileshare_server_readjson",
+      "label": "readJSON()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L123"
+    },
+    {
+      "id": "request",
+      "label": "Request",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/fileshare/server.go"
+    },
+    {
+      "id": "$graphify-root$_fileshare_server_clientip",
+      "label": "clientIP()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L129"
+    },
+    {
+      "id": "$graphify-root$_fileshare_server_resourceid",
+      "label": "resourceID()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L140"
+    },
+    {
+      "id": "fileshare_server_securecookie",
+      "label": ".secureCookie()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L145"
+    },
+    {
+      "id": "$graphify-root$_fileshare_server_cookiepath",
+      "label": "cookiePath()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L155"
+    },
+    {
+      "id": "fileshare_server_authed",
+      "label": ".authed()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L159"
+    },
+    {
+      "id": "handlerfunc",
+      "label": "HandlerFunc",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/fileshare/server.go"
+    },
+    {
+      "id": "fileshare_server_record",
+      "label": ".record()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L190"
+    },
+    {
+      "id": "auditevent",
+      "label": "auditEvent",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/fileshare/server.go"
+    },
+    {
+      "id": "fileshare_server_handlehealth",
+      "label": ".handleHealth()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L205"
+    },
+    {
+      "id": "fileshare_server_handleopensession",
+      "label": ".handleOpenSession()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L209"
+    },
+    {
+      "id": "fileshare_server_handleclosesession",
+      "label": ".handleCloseSession()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L286"
+    },
+    {
+      "id": "fileshare_server_handleme",
+      "label": ".handleMe()",
+      "file_type": "code",
+      "source_file": "fileshare/server.go",
+      "source_location": "L298"
+    }
+  ],
+  "edges": [
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "go_pkg_context",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L4",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "go_pkg_encoding_json",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L5",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "go_pkg_errors",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L6",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "go_pkg_io",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L7",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "go_pkg_net",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L8",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "go_pkg_net_http",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L9",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "go_pkg_strconv",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L10",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "go_pkg_strings",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L11",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "go_pkg_sync",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L12",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "go_pkg_time",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L13",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "fileshare_filesession",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L23",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_filesession",
+      "target": "time",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L29",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "fileshare_server",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L32",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server",
+      "target": "config",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L33",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "store",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L34",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "auditlog",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L35",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "replayguard",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L36",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "time",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L37",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "mutex",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L39",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "fileshare_filesession",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L40",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "mutex",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L42",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "usageentry",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L43",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "$graphify-root$_fileshare_server_newserver",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L46",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_newserver",
+      "target": "config",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L46",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_newserver",
+      "target": "store",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L46",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_newserver",
+      "target": "auditlog",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L46",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_newserver",
+      "target": "fileshare_server",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L46",
+      "weight": 1.0,
+      "context": "return_type"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "fileshare_server_routes",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L58",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_routes",
+      "target": "handler",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L58",
+      "weight": 1.0,
+      "context": "return_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "$graphify-root$_fileshare_server_securityheaders",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L78",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_securityheaders",
+      "target": "handler",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L78",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_securityheaders",
+      "target": "handler",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L78",
+      "weight": 1.0,
+      "context": "return_type"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "fileshare_server_reaploop",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L91",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_reaploop",
+      "target": "context",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L91",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "$graphify-root$_fileshare_server_writejson",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L113",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_writejson",
+      "target": "responsewriter",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L113",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "$graphify-root$_fileshare_server_writeerror",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L119",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_writeerror",
+      "target": "responsewriter",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L119",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "$graphify-root$_fileshare_server_readjson",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L123",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_readjson",
+      "target": "request",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L123",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "$graphify-root$_fileshare_server_clientip",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L129",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_clientip",
+      "target": "request",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L129",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "$graphify-root$_fileshare_server_resourceid",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L140",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_resourceid",
+      "target": "request",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L140",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "fileshare_server_securecookie",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L145",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_securecookie",
+      "target": "request",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L145",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_go",
+      "target": "$graphify-root$_fileshare_server_cookiepath",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L155",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server",
+      "target": "fileshare_server_authed",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L159",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_authed",
+      "target": "responsewriter",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L159",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server_authed",
+      "target": "request",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L159",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server_authed",
+      "target": "fileshare_filesession",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L159",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server_authed",
+      "target": "handlerfunc",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L159",
+      "weight": 1.0,
+      "context": "return_type"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "fileshare_server_record",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L190",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_record",
+      "target": "request",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L190",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server_record",
+      "target": "fileshare_filesession",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L190",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server_record",
+      "target": "auditevent",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L190",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "fileshare_server_handlehealth",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L205",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handlehealth",
+      "target": "responsewriter",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L205",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server_handlehealth",
+      "target": "request",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L205",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "fileshare_server_handleopensession",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L209",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleopensession",
+      "target": "responsewriter",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L209",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server_handleopensession",
+      "target": "request",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L209",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "fileshare_server_handleclosesession",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L286",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleclosesession",
+      "target": "responsewriter",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L286",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server_handleclosesession",
+      "target": "request",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L286",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server_handleclosesession",
+      "target": "fileshare_filesession",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L286",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server",
+      "target": "fileshare_server_handleme",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L298",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleme",
+      "target": "responsewriter",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L298",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server_handleme",
+      "target": "request",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L298",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server_handleme",
+      "target": "fileshare_filesession",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L298",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_server_routes",
+      "target": "fileshare_server_authed",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L63",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_routes",
+      "target": "$graphify-root$_fileshare_server_securityheaders",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L74",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_securityheaders",
+      "target": "handlerfunc",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L79",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_server_writeerror",
+      "target": "$graphify-root$_fileshare_server_writejson",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L120",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_authed",
+      "target": "$graphify-root$_fileshare_server_writeerror",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L162",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_authed",
+      "target": "$graphify-root$_fileshare_server_resourceid",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L165",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_record",
+      "target": "$graphify-root$_fileshare_server_clientip",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L196",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handlehealth",
+      "target": "$graphify-root$_fileshare_server_writejson",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L206",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleopensession",
+      "target": "$graphify-root$_fileshare_server_writeerror",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L211",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleopensession",
+      "target": "$graphify-root$_fileshare_server_resourceid",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L214",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleopensession",
+      "target": "$graphify-root$_fileshare_server_readjson",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L226",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleopensession",
+      "target": "fileshare_server_record",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L239",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleopensession",
+      "target": "$graphify-root$_fileshare_server_cookiepath",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L270",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleopensession",
+      "target": "fileshare_server_securecookie",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L274",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleopensession",
+      "target": "$graphify-root$_fileshare_server_writejson",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L278",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleclosesession",
+      "target": "$graphify-root$_fileshare_server_cookiepath",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L291",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleclosesession",
+      "target": "fileshare_server_securecookie",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L292",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleclosesession",
+      "target": "fileshare_server_record",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L294",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleclosesession",
+      "target": "$graphify-root$_fileshare_server_writejson",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L295",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleme",
+      "target": "$graphify-root$_fileshare_server_writeerror",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L301",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_server_handleme",
+      "target": "$graphify-root$_fileshare_server_writejson",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/server.go",
+      "source_location": "L304",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_newserver",
+      "callee": "newReplayGuard",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L51"
+    },
+    {
+      "caller_nid": "fileshare_server_routes",
+      "callee": "NewServeMux",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L59"
+    },
+    {
+      "caller_nid": "fileshare_server_routes",
+      "callee": "HandleFunc",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "fileshare_server_routes",
+      "callee": "HandleFunc",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L61"
+    },
+    {
+      "caller_nid": "fileshare_server_routes",
+      "callee": "HandleFunc",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L62"
+    },
+    {
+      "caller_nid": "fileshare_server_routes",
+      "callee": "HandleFunc",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L63"
+    },
+    {
+      "caller_nid": "fileshare_server_routes",
+      "callee": "HandleFunc",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L64"
+    },
+    {
+      "caller_nid": "fileshare_server_routes",
+      "callee": "HandleFunc",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L65"
+    },
+    {
+      "caller_nid": "fileshare_server_routes",
+      "callee": "HandleFunc",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L66"
+    },
+    {
+      "caller_nid": "fileshare_server_routes",
+      "callee": "HandleFunc",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L67"
+    },
+    {
+      "caller_nid": "fileshare_server_routes",
+      "callee": "HandleFunc",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L68"
+    },
+    {
+      "caller_nid": "fileshare_server_routes",
+      "callee": "HandleFunc",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L69"
+    },
+    {
+      "caller_nid": "fileshare_server_routes",
+      "callee": "HandleFunc",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L70"
+    },
+    {
+      "caller_nid": "fileshare_server_routes",
+      "callee": "HandleFunc",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L71"
+    },
+    {
+      "caller_nid": "fileshare_server_routes",
+      "callee": "HandleFunc",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L72"
+    },
+    {
+      "caller_nid": "fileshare_server_routes",
+      "callee": "HandleFunc",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L73"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_securityheaders",
+      "callee": "Header",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L80"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_securityheaders",
+      "callee": "ServeHTTP",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L87"
+    },
+    {
+      "caller_nid": "fileshare_server_reaploop",
+      "callee": "NewTicker",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L92"
+    },
+    {
+      "caller_nid": "fileshare_server_reaploop",
+      "callee": "Stop",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L93"
+    },
+    {
+      "caller_nid": "fileshare_server_reaploop",
+      "callee": "Done",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L96"
+    },
+    {
+      "caller_nid": "fileshare_server_reaploop",
+      "callee": "now",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L99"
+    },
+    {
+      "caller_nid": "fileshare_server_reaploop",
+      "callee": "Lock",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L100"
+    },
+    {
+      "caller_nid": "fileshare_server_reaploop",
+      "callee": "Before",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L102"
+    },
+    {
+      "caller_nid": "fileshare_server_reaploop",
+      "callee": "Unlock",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L106"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_writejson",
+      "callee": "Header",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L114"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_writejson",
+      "callee": "WriteHeader",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L115"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_writejson",
+      "callee": "Encode",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L116"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_writejson",
+      "callee": "NewEncoder",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L116"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_readjson",
+      "callee": "NewDecoder",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L124"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_readjson",
+      "callee": "LimitReader",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L124"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_readjson",
+      "callee": "DisallowUnknownFields",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L125"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_readjson",
+      "callee": "Decode",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L126"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_clientip",
+      "callee": "TrimSpace",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L130"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_clientip",
+      "callee": "Get",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L130"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_clientip",
+      "callee": "SplitHostPort",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L133"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_resourceid",
+      "callee": "Atoi",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L141"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_resourceid",
+      "callee": "PathValue",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L141"
+    },
+    {
+      "caller_nid": "fileshare_server_securecookie",
+      "callee": "EqualFold",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L152"
+    },
+    {
+      "caller_nid": "fileshare_server_securecookie",
+      "callee": "Get",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L152"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_server_cookiepath",
+      "callee": "Itoa",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L155"
+    },
+    {
+      "caller_nid": "fileshare_server_authed",
+      "callee": "Get",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L170"
+    },
+    {
+      "caller_nid": "fileshare_server_authed",
+      "callee": "Cookie",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L174"
+    },
+    {
+      "caller_nid": "fileshare_server_authed",
+      "callee": "Lock",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L179"
+    },
+    {
+      "caller_nid": "fileshare_server_authed",
+      "callee": "Unlock",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L181"
+    },
+    {
+      "caller_nid": "fileshare_server_authed",
+      "callee": "Before",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L182"
+    },
+    {
+      "caller_nid": "fileshare_server_authed",
+      "callee": "now",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L182"
+    },
+    {
+      "caller_nid": "fileshare_server_record",
+      "callee": "write",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L200"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "Get",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L219"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "now",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L230"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "verifyTicket",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L231"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "New",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L233"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "use",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L235"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "Unix",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L235"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "Add",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L245"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "Unix",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L246"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "Before",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L246"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "randomHex",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L250"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "Lock",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L257"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "Cookie",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L259"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "Unlock",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L265"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "SetCookie",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L267"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "Seconds",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L272"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "Until",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L272"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "Format",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L281"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "UTC",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L281"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "Seconds",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L282"
+    },
+    {
+      "caller_nid": "fileshare_server_handleopensession",
+      "callee": "Until",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L282"
+    },
+    {
+      "caller_nid": "fileshare_server_handleclosesession",
+      "callee": "Lock",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L287"
+    },
+    {
+      "caller_nid": "fileshare_server_handleclosesession",
+      "callee": "Unlock",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L289"
+    },
+    {
+      "caller_nid": "fileshare_server_handleclosesession",
+      "callee": "SetCookie",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L290"
+    },
+    {
+      "caller_nid": "fileshare_server_handleme",
+      "callee": "homeDir",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L299"
+    },
+    {
+      "caller_nid": "fileshare_server_handleme",
+      "callee": "Format",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L307"
+    },
+    {
+      "caller_nid": "fileshare_server_handleme",
+      "callee": "UTC",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L307"
+    },
+    {
+      "caller_nid": "fileshare_server_handleme",
+      "callee": "usageOf",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/server.go",
+      "source_location": "L308"
+    }
+  ]
+}

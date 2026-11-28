@@ -1,0 +1,11 @@
+# Extends the default ruleset. Only paths that cannot hold real secrets are
+# allowlisted: vendored third-party source (test vectors / key-format code in
+# libssh2) and the generated knowledge-graph cache.
+title = "EndoriumFort gitleaks"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Vendored libssh2 and generated graphify output"
+paths = ['''^backend/lib/vendor/''', '''^graphify-out/''']

@@ -1,17 +1,16 @@
 // ─── EndoriumFort — shared route helpers (implementation) ────────────────────
 #include "route_common.h"
 
-#include "app_context.h"
-#include "routes.h"  // g_license_ctx
-#include "settings.h"
-
-#include "utils.h"  // to_lower, trim_copy
-
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <stdexcept>
 #include <string>
+
+#include "app_context.h"
+#include "routes.h"  // g_license_ctx
+#include "settings.h"
+#include "utils.h"  // to_lower, trim_copy
 
 bool has_permission(AppContext &ctx, const AuthSession &auth,
                     const std::string &permission) {
@@ -88,19 +87,20 @@ void add_scim_security_headers(crow::response &response) {
   response.add_header("Cross-Origin-Opener-Policy", "same-origin");
   response.add_header("Cross-Origin-Resource-Policy", "same-origin");
   response.add_header("X-Permitted-Cross-Domain-Policies", "none");
-  response.add_header("Content-Security-Policy",
-                      "default-src 'self'; "
-                      "base-uri 'self'; "
-                      "object-src 'none'; "
-                      "frame-ancestors 'self'; "
-                      "script-src 'self' 'unsafe-inline'; "
-                      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-                      "font-src 'self' https://fonts.gstatic.com; "
-                      "img-src 'self' data: https:; "
-                      "connect-src 'self' ws: wss:; "
-                      "frame-src 'self'; "
-                      "form-action 'self'; "
-                      "worker-src 'self' blob:");
+  response.add_header(
+      "Content-Security-Policy",
+      "default-src 'self'; "
+      "base-uri 'self'; "
+      "object-src 'none'; "
+      "frame-ancestors 'self'; "
+      "script-src 'self' 'unsafe-inline'; "
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+      "font-src 'self' https://fonts.gstatic.com; "
+      "img-src 'self' data: https:; "
+      "connect-src 'self' ws: wss:; "
+      "frame-src 'self'; "
+      "form-action 'self'; "
+      "worker-src 'self' blob:");
   response.add_header(
       "Permissions-Policy",
       "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
@@ -123,7 +123,8 @@ bool has_any_permission(AppContext &ctx, const AuthSession &auth,
   return false;
 }
 
-void append_behavior_anomaly_event(AppContext &ctx, const std::string &event_type,
+void append_behavior_anomaly_event(AppContext &ctx,
+                                   const std::string &event_type,
                                    const std::string &actor,
                                    const std::string &payload_json) {
   AuditEvent anomaly;
@@ -184,7 +185,8 @@ std::vector<AccessPolicy> query_access_policies(AppContext &ctx) {
   return items;
 }
 
-std::optional<AccessPolicy> query_access_policy_by_id(AppContext &ctx, int policy_id) {
+std::optional<AccessPolicy> query_access_policy_by_id(AppContext &ctx,
+                                                      int policy_id) {
   if (policy_id <= 0) return std::nullopt;
   for (const auto &policy : query_access_policies(ctx)) {
     if (policy.id == policy_id) return policy;
@@ -215,7 +217,8 @@ std::vector<AccessProfile> query_access_profiles(AppContext &ctx) {
   return items;
 }
 
-std::optional<ParsedEndpointUrl> parse_endpoint_url(const std::string &raw_url) {
+std::optional<ParsedEndpointUrl> parse_endpoint_url(
+    const std::string &raw_url) {
   const std::string url = trim_copy(raw_url);
   if (url.empty()) return std::nullopt;
 
@@ -247,8 +250,8 @@ std::optional<ParsedEndpointUrl> parse_endpoint_url(const std::string &raw_url) 
   const std::string authority = remainder.substr(0, authority_end);
   if (authority.empty()) return std::nullopt;
 
-  parsed.target = authority_end < remainder.size() ? remainder.substr(authority_end)
-                                                    : "/";
+  parsed.target =
+      authority_end < remainder.size() ? remainder.substr(authority_end) : "/";
   if (parsed.target.empty()) parsed.target = "/";
   if (!parsed.target.empty() && parsed.target[0] != '/') {
     parsed.target = "/" + parsed.target;
@@ -309,7 +312,8 @@ bool gate_before(const crow::request &req, crow::response &res) {
   if (!starts_with("/api/") && !starts_with("/ws/") && !starts_with("/proxy/"))
     return false;
   // What the first-login dialog itself needs: sign-in/out, password rotation,
-  // MFA enrolment and the page chrome. Minting an agent token is not part of it.
+  // MFA enrolment and the page chrome. Minting an agent token is not part of
+  // it.
   if ((starts_with("/api/auth/") && !starts_with("/api/auth/agent-token")) ||
       path == "/api/health" || starts_with("/api/branding") ||
       path == "/api/license/status")
@@ -335,9 +339,8 @@ void handle_route_exception(crow::response &res) {
   } catch (const std::runtime_error &e) {
     // The messages crow::json::rvalue throws on a bad access (json.h).
     static const char *const kJsonAccessErrors[] = {
-        "cannot find key",        "value is not",
-        "expected number, got",   "list out of bound",
-        "invalid json object",    "json type container"};
+        "cannot find key",   "value is not",        "expected number, got",
+        "list out of bound", "invalid json object", "json type container"};
     const std::string what = e.what();
     for (const char *prefix : kJsonAccessErrors) {
       if (what.rfind(prefix, 0) == 0) {

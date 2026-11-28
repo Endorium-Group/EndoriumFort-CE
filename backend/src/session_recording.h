@@ -8,7 +8,7 @@
 #include <string>
 
 class SessionRecorder {
-public:
+ public:
   // Open a recording file in Asciinema v2 format.
   bool open(const std::string &path, int session_id, int cols, int rows,
             const std::string &title = "");
@@ -27,7 +27,7 @@ public:
   int64_t duration_ms() const;
   size_t file_size() const { return bytes_written_; }
 
-private:
+ private:
   void append_event(const char *event_type, const char *data, size_t len);
   std::string json_escape_cast(const char *data, size_t len);
 

@@ -20,16 +20,6 @@ services:
   endoriumfort:
     image: ${DOCKER_IMAGE:-nergyr/endoriumfort}:${DOCKER_TAG:-1.0.3}
     container_name: endoriumfort
-    restart: unless-stopped
-
-    networks:
-      - default
-      - edge
-      - files
-
-    ports:
-      - "${EF_HTTP_PORT:-80}:80"
-      - "${EF_HTTPS_PORT:-443}:443"
 
     volumes:
       - ef-data:/app/data
@@ -73,33 +63,49 @@ services:
       # (openssl rand -hex 32). Unset → file share drives answer 503.
       - ENDORIUMFORT_FILESHARE_SECRET=${ENDORIUMFORT_FILESHARE_SECRET:-}
       - ENDORIUMFORT_FILESHARE_UPSTREAM=http://endoriumfort-files:8090
+      # Direct web access (#132): applications on <sub>.ENDORIUMFORT_APPS_DOMAIN,
+      # relayed by endoriumfort-appgate. Unset domain → direct access is off.
+      - ENDORIUMFORT_APPS_DOMAIN=${ENDORIUMFORT_APPS_DOMAIN:-}
+      - ENDORIUMFORT_APPGATE_SECRET=${ENDORIUMFORT_APPGATE_SECRET:-}
+      - ENDORIUMFORT_APPGATE_UPSTREAM=http://endoriumfort-appgate:8091
       - ENDORIUMFORT_FILESHARE_MAX_BODY=${ENDORIUMFORT_FILESHARE_MAX_BODY:-2g}
+
+    ports:
+      - '${EF_HTTP_PORT:-80}:80'
+      - '${EF_HTTPS_PORT:-443}:443'
+
+    networks:
+      - default
+      - edge
+      - files
+      - apps
+    restart: unless-stopped
+
+    healthcheck:
+      test: ['CMD', 'curl', '-sf', 'http://127.0.0.1:8080/api/health']
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
+    cpus: 1.50
+    mem_limit: 1g
+
+    pids_limit: 256
 
     security_opt:
       - no-new-privileges:true
-
-    pids_limit: 256
-    mem_limit: 1g
-    cpus: 1.50
     stop_grace_period: 30s
 
     ulimits:
       nofile:
         soft: 65535
         hard: 65535
-
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "5"
-
-    healthcheck:
-      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8080/api/health"]
-      interval: 30s
-      timeout: 5s
-      start_period: 20s
-      retries: 5
 
   # File share drives ("fileshare" resources), kept outside the bastion: own
   # image and volume, non-root, read-only filesystem, no capabilities, and an
@@ -108,10 +114,6 @@ services:
   endoriumfort-files:
     image: ${DOCKER_IMAGE_FILES:-nergyr/endoriumfort-files}:${DOCKER_TAG:-1.0.3}
     container_name: endoriumfort-files
-    restart: unless-stopped
-
-    networks:
-      - files
 
     volumes:
       - ef-files:/data
@@ -123,33 +125,35 @@ services:
       - EF_FS_MAX_UPLOAD_MB=${EF_FS_MAX_UPLOAD_MB:-2048}
       - EF_FS_SESSION_TTL_SECONDS=${EF_FS_SESSION_TTL_SECONDS:-900}
 
-    read_only: true
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-
-    pids_limit: 128
-    mem_limit: 512m
-    cpus: 1.00
-    stop_grace_period: 20s
+    networks:
+      - files
+    restart: unless-stopped
 
     logging:
       driver: json-file
       options:
-        max-size: "10m"
-        max-file: "5"
+        max-size: '10m'
+        max-file: '5'
+    cap_drop:
+      - ALL
+    cpus: 1.00
+    mem_limit: 512m
+
+    pids_limit: 128
+
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
 
   # Bundled PostgreSQL. Only started with `--profile postgres`; an external
   # cluster is the better choice when you already run one.
   postgres:
     image: ${POSTGRES_IMAGE:-postgres:17-alpine}
     container_name: endoriumfort-postgres
-    restart: unless-stopped
-    profiles: ["postgres"]
 
-    networks:
-      - default
+    volumes:
+      - ef-postgres:/var/lib/postgresql/data
 
     environment:
       - POSTGRES_DB=${POSTGRES_DB:-endoriumfort}
@@ -159,30 +163,70 @@ services:
       # Keeps indexes deterministic across base-image upgrades.
       - POSTGRES_INITDB_ARGS=--data-checksums
 
-    volumes:
-      - ef-postgres:/var/lib/postgresql/data
+    networks:
+      - default
+    restart: unless-stopped
+
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-endoriumfort} -d ${POSTGRES_DB:-endoriumfort}']
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 10
+
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
 
     # Not published: only the bastion talks to it, over the compose network.
     expose:
-      - "5432"
+      - '5432'
+    profiles: ['postgres']
 
     security_opt:
       - no-new-privileges:true
 
     stop_grace_period: 30s
 
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "5"
+  # Direct web access (#132): published web applications, one subdomain each.
+  # The bastion signs who may open what; this service relays the application
+  # (streamed, WebSockets included) while the bastion session is active. It
+  # reaches the applications (apps-egress) and the bastion (apps) only.
+  endoriumfort-appgate:
+    image: ${DOCKER_IMAGE_APPGATE:-nergyr/endoriumfort-appgate}:${DOCKER_TAG:-1.0.3}
+    container_name: endoriumfort-appgate
+    # Opt-in: COMPOSE_PROFILES=apps (with ENDORIUMFORT_APPS_DOMAIN set).
+    profiles: ['apps']
+    volumes:
+      - ef-appgate:/data
+    environment:
+      - TZ=${TZ:-Europe/Paris}
+      - ENDORIUMFORT_APPGATE_SECRET=${ENDORIUMFORT_APPGATE_SECRET:-}
+      - EF_APP_DOMAIN=${ENDORIUMFORT_APPS_DOMAIN:-}
+      - EF_APP_BASTION_URL=http://endoriumfort:8080
+      - EF_APP_TLS_SKIP_VERIFY=${EF_APP_TLS_SKIP_VERIFY:-0}
+    networks:
+      - apps
+      - apps-egress
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    mem_limit: 256m
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
 
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-endoriumfort} -d ${POSTGRES_DB:-endoriumfort}"]
-      interval: 10s
-      timeout: 5s
-      start_period: 20s
-      retries: 10
+networks:
+  edge:
+    name: edge
+    external: true
+  files:
+    internal: true
+  apps:
+    internal: true
+  apps-egress: {}
 
 volumes:
   ef-data:
@@ -197,10 +241,5 @@ volumes:
     driver: local
   ef-files:
     driver: local
-
-networks:
-  edge:
-    name: edge
-    external: true
-  files:
-    internal: true
+  ef-appgate:
+    driver: local

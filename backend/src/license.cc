@@ -1,25 +1,26 @@
 // ─── EndoriumFort — License runtime wiring & routes ──────────────────────────
 // Loads the license (env/file), verifies the hybrid Ed25519+ML-DSA-65 signature
-// once, caches the claims, persists a monotonic clock watermark (anti-rollback),
-// loads the signed revocation list, exposes /api/license/status + /reload, and
-// provides the global premium gate used by the security middleware.
+// once, caches the claims, persists a monotonic clock watermark
+// (anti-rollback), loads the signed revocation list, exposes
+// /api/license/status + /reload, and provides the global premium gate used by
+// the security middleware.
 
-#include "app_context.h"
 #include "license.h"
-#include "routes.h"
-#include "utils.h"
-
 
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
 #include <ctime>
 #include <filesystem>
-#include <system_error>
 #include <fstream>
 #include <mutex>
 #include <string>
+#include <system_error>
 #include <unordered_set>
+
+#include "app_context.h"
+#include "routes.h"
+#include "utils.h"
 
 // Set once in main.cc before the server starts; read by the middleware gate.
 AppContext *g_license_ctx = nullptr;
@@ -32,23 +33,26 @@ std::string read_file_trimmed(const std::string &path) {
   if (!f) return {};
   std::string s((std::istreambuf_iterator<char>(f)),
                 std::istreambuf_iterator<char>());
-  while (!s.empty() && (s.back() == '\n' || s.back() == '\r' || s.back() == ' '))
+  while (!s.empty() &&
+         (s.back() == '\n' || s.back() == '\r' || s.back() == ' '))
     s.pop_back();
   size_t start = 0;
   while (start < s.size() && (s[start] == ' ' || s[start] == '\n' ||
-                             s[start] == '\r' || s[start] == '\t'))
+                              s[start] == '\r' || s[start] == '\t'))
     ++start;
   return s.substr(start);
 }
 
-// Local env-flag reader (license.cc must not depend on routes.cc internals).
+// Local env-flag reader (license.cc must not depend on the route sources'
+// internals).
 bool env_flag_local(const char *name, bool fallback) {
   if (!name || !*name) return fallback;
   const char *raw = std::getenv(name);
   if (!raw || !*raw) return fallback;
   std::string v(raw);
-  std::transform(v.begin(), v.end(), v.begin(),
-                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  std::transform(v.begin(), v.end(), v.begin(), [](unsigned char c) {
+    return static_cast<char>(std::tolower(c));
+  });
   if (v == "1" || v == "true" || v == "yes" || v == "on") return true;
   if (v == "0" || v == "false" || v == "no" || v == "off") return false;
   return fallback;
@@ -175,22 +179,20 @@ void AppContext::reload_license() {
   event.actor = "system";
   event.role = "system";
   event.createdAt = now_utc();
-  event.payloadJson = std::string("{\"state\":\"") +
-                      json_escape(license::to_string(st.state)) +
-                      "\",\"tier\":\"" + json_escape(st.claims.tier) +
-                      "\",\"kind\":\"" + json_escape(st.claims.kind) +
-                      "\",\"daysRemaining\":" +
-                      std::to_string(st.daysRemaining) +
-                      (refused ? ",\"reason\":\"" + json_escape(st.reason) + "\""
-                               : std::string()) +
-                      "}";
+  event.payloadJson =
+      std::string("{\"state\":\"") + json_escape(license::to_string(st.state)) +
+      "\",\"tier\":\"" + json_escape(st.claims.tier) + "\",\"kind\":\"" +
+      json_escape(st.claims.kind) +
+      "\",\"daysRemaining\":" + std::to_string(st.daysRemaining) +
+      (refused ? ",\"reason\":\"" + json_escape(st.reason) + "\""
+               : std::string()) +
+      "}";
   event.payloadIsJson = true;
   append_audit(event);
 
-  std::cerr << "[license] state=" << license::to_string(st.state)
-            << " tier=" << (st.state == license::LicenseState::Valid
-                                ? st.claims.tier
-                                : std::string("free"))
+  std::cerr << "[license] state=" << license::to_string(st.state) << " tier="
+            << (st.state == license::LicenseState::Valid ? st.claims.tier
+                                                         : std::string("free"))
             << " kind=" << st.claims.kind
             << " daysRemaining=" << st.daysRemaining << '\n';
 }
@@ -234,7 +236,8 @@ bool AppContext::feature_active(const std::string &feature) {
   return license_allows_feature(feature) && env_ok;
 }
 
-// ─── Global premium gate (called from SecurityHeadersMiddleware::before_handle) ─
+// ─── Global premium gate (called from
+// SecurityHeadersMiddleware::before_handle) ─
 namespace license {
 
 namespace {
@@ -274,7 +277,7 @@ bool gate_before(const crow::request &req, crow::response &res) {
   } else if (path_has_prefix(path, "/api/auth/sso")) {
     feature = "sso.oidc";  // OIDC/SAML SSO login + diagnostics (enterprise)
   } else if (path_has_prefix(path, "/api/auth/directory")) {
-    feature = "ldap";      // LDAP/AD directory + bind (enterprise)
+    feature = "ldap";  // LDAP/AD directory + bind (enterprise)
   } else if (path_has_prefix(path, "/api/access-requests") ||
              path_has_prefix(path, "/api/access-policies") ||
              path_has_prefix(path, "/api/access-profiles") ||
@@ -284,7 +287,14 @@ bool gate_before(const crow::request &req, crow::response &res) {
   } else if (path_has_prefix(path, "/api/evidence-packs")) {
     feature = "evidence.packs";  // signed forensic evidence (enterprise)
   } else if (path_has_prefix(path, "/api/security")) {
-    feature = "security.center";  // incidents / containment / alerts (enterprise)
+    feature =
+        "security.center";  // incidents / containment / alerts (enterprise)
+  } else if (path_has_prefix(path, "/api/fileshare-dav")) {
+    feature = "fileshare.dav";  // WebDAV drive mount (enterprise)
+  } else if (path_has_prefix(path, "/api/fileshare-view")) {
+    feature = "fileshare.view";  // view-only documents (enterprise)
+  } else if (path_has_prefix(path, "/api/app-access-acme")) {
+    feature = "apps.acme";  // ACME DNS-01 certificates for applications
   } else if (path_has_prefix(path, "/api/db-guard") ||
              path_has_prefix(path, "/api/db-proxy")) {
     feature = "database.proxy";  // SQL guard of the database proxy (enterprise)
@@ -325,7 +335,8 @@ bool gate_before(const crow::request &req, crow::response &res) {
 
 // Per-route license denial (couche a): premium handlers that share a core URL
 // prefix call this to return a machine-readable 403 when unlicensed.
-crow::response license_denied_response(AppContext &ctx, const std::string &feature) {
+crow::response license_denied_response(AppContext &ctx,
+                                       const std::string &feature) {
   const license::FeatureEntitlement *entry = license::find_feature(feature);
   const auto st = ctx.current_license_status();
   crow::json::wvalue body;
@@ -353,7 +364,7 @@ void register_license_routes(CrowApp &app, AppContext &ctx) {
 #ifdef ENDORIUMFORT_PRO
         payload["edition"] = "enterprise";  // EE build: premium modules present
 #else
-        payload["edition"] = "community";   // CE build: premium modules absent
+        payload["edition"] = "community";  // CE build: premium modules absent
 #endif
         payload["state"] = license::to_string(st.state);
         payload["tier"] = is_valid ? st.claims.tier : std::string("free");
@@ -399,7 +410,8 @@ void register_license_routes(CrowApp &app, AppContext &ctx) {
       });
 
   // Admin: upload a license token from the UI. Verifies it BEFORE persisting to
-  // the configured license file, then hot-reloads. Air-gap friendly (no server).
+  // the configured license file, then hot-reloads. Air-gap friendly (no
+  // server).
   CROW_ROUTE(app, "/api/license/apply")
       .methods(crow::HTTPMethod::Post)([&ctx](const crow::request &request) {
         auto auth = ctx.find_auth(request);
@@ -416,8 +428,9 @@ void register_license_routes(CrowApp &app, AppContext &ctx) {
         auto not_space = [](unsigned char c) { return !std::isspace(c); };
         token.erase(token.begin(),
                     std::find_if(token.begin(), token.end(), not_space));
-        token.erase(std::find_if(token.rbegin(), token.rend(), not_space).base(),
-                    token.end());
+        token.erase(
+            std::find_if(token.rbegin(), token.rend(), not_space).base(),
+            token.end());
         if (token.empty()) return crow::response(400, "Empty license token");
 
         // Verify signature/claims BEFORE writing anything to disk.
@@ -439,8 +452,7 @@ void register_license_routes(CrowApp &app, AppContext &ctx) {
           rejected.actor = auth->user;
           rejected.role = auth->role;
           rejected.createdAt = now_utc();
-          rejected.payloadJson =
-              "{\"reason\":\"" + json_escape(reason) + "\"}";
+          rejected.payloadJson = "{\"reason\":\"" + json_escape(reason) + "\"}";
           rejected.payloadIsJson = true;
           ctx.append_audit(rejected);
           return crow::response(400, "Invalid license: " + reason);
@@ -448,9 +460,9 @@ void register_license_routes(CrowApp &app, AppContext &ctx) {
 
         std::string path = ctx.license_file_path;
         if (path.empty()) {
-          return crow::response(
-              400,
-              "No license file path configured (set ENDORIUMFORT_LICENSE_FILE).");
+          return crow::response(400,
+                                "No license file path configured (set "
+                                "ENDORIUMFORT_LICENSE_FILE).");
         }
         // Ensure the parent directory exists (e.g. /app/data on first run).
         std::error_code dir_ec;
@@ -468,7 +480,8 @@ void register_license_routes(CrowApp &app, AppContext &ctx) {
           }
           out << token;
         }
-        // A configured inline env token would otherwise shadow the file on reload.
+        // A configured inline env token would otherwise shadow the file on
+        // reload.
         ctx.license_inline.clear();
         ctx.reload_license();
 

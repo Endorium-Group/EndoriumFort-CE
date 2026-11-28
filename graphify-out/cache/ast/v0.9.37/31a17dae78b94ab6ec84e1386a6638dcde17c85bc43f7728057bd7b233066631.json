@@ -1,0 +1,595 @@
+{
+  "nodes": [
+    {
+      "id": "$graphify-root$_fileshare_ticket_go",
+      "label": "ticket.go",
+      "file_type": "code",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L1"
+    },
+    {
+      "id": "fileshare_ticketclaims",
+      "label": "ticketClaims",
+      "file_type": "code",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L30"
+    },
+    {
+      "id": "$graphify-root$_fileshare_ticket_signticket",
+      "label": "signTicket()",
+      "file_type": "code",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L55"
+    },
+    {
+      "id": "$graphify-root$_fileshare_ticket_verifyticket",
+      "label": "verifyTicket()",
+      "file_type": "code",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L66"
+    },
+    {
+      "id": "time",
+      "label": "Time",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/fileshare/ticket.go"
+    },
+    {
+      "id": "$graphify-root$_fileshare_ticket_decodesigned",
+      "label": "decodeSigned()",
+      "file_type": "code",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L84"
+    },
+    {
+      "id": "$graphify-root$_fileshare_ticket_verifypurge",
+      "label": "verifyPurge()",
+      "file_type": "code",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L113"
+    },
+    {
+      "id": "fileshare_replayguard",
+      "label": "replayGuard",
+      "file_type": "code",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L131"
+    },
+    {
+      "id": "mutex",
+      "label": "Mutex",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/fileshare/ticket.go"
+    },
+    {
+      "id": "$graphify-root$_fileshare_ticket_newreplayguard",
+      "label": "newReplayGuard()",
+      "file_type": "code",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L136"
+    },
+    {
+      "id": "fileshare_replayguard_use",
+      "label": ".use()",
+      "file_type": "code",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L140"
+    }
+  ],
+  "edges": [
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "go_pkg_crypto_hmac",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L11",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "go_pkg_crypto_sha256",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L12",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "go_pkg_encoding_base64",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L13",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "go_pkg_encoding_hex",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L14",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "go_pkg_encoding_json",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L15",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "go_pkg_errors",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L16",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "go_pkg_strings",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L17",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "go_pkg_sync",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L18",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "go_pkg_time",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L19",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "fileshare_ticketclaims",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L30",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "$graphify-root$_fileshare_ticket_signticket",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L55",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_signticket",
+      "target": "fileshare_ticketclaims",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L55",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "$graphify-root$_fileshare_ticket_verifyticket",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L66",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_verifyticket",
+      "target": "time",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L66",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_verifyticket",
+      "target": "fileshare_ticketclaims",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L66",
+      "weight": 1.0,
+      "context": "return_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "$graphify-root$_fileshare_ticket_decodesigned",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L84",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_decodesigned",
+      "target": "fileshare_ticketclaims",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L84",
+      "weight": 1.0,
+      "context": "return_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "$graphify-root$_fileshare_ticket_verifypurge",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L113",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_verifypurge",
+      "target": "time",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L113",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_verifypurge",
+      "target": "fileshare_ticketclaims",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L113",
+      "weight": 1.0,
+      "context": "return_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "fileshare_replayguard",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L131",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_replayguard",
+      "target": "mutex",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L132",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "fileshare_replayguard",
+      "target": "time",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L133",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_go",
+      "target": "$graphify-root$_fileshare_ticket_newreplayguard",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L136",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_newreplayguard",
+      "target": "fileshare_replayguard",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L136",
+      "weight": 1.0,
+      "context": "return_type"
+    },
+    {
+      "source": "fileshare_replayguard",
+      "target": "fileshare_replayguard_use",
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L140",
+      "weight": 1.0
+    },
+    {
+      "source": "fileshare_replayguard_use",
+      "target": "time",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L140",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "fileshare_replayguard_use",
+      "target": "time",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L140",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_verifyticket",
+      "target": "$graphify-root$_fileshare_ticket_decodesigned",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L67",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_fileshare_ticket_verifypurge",
+      "target": "$graphify-root$_fileshare_ticket_decodesigned",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L114",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_signticket",
+      "callee": "Marshal",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L56"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_signticket",
+      "callee": "EncodeToString",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_signticket",
+      "callee": "New",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L61"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_signticket",
+      "callee": "Write",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L62"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_signticket",
+      "callee": "EncodeToString",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L63"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_signticket",
+      "callee": "Sum",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L63"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_verifyticket",
+      "callee": "Unix",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L75"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_verifyticket",
+      "callee": "Add",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L75"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_verifyticket",
+      "callee": "Unix",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L76"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_verifyticket",
+      "callee": "Add",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L76"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_verifyticket",
+      "callee": "Unix",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L77"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_decodesigned",
+      "callee": "Cut",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L89"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_decodesigned",
+      "callee": "DecodeString",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L93"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_decodesigned",
+      "callee": "New",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L97"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_decodesigned",
+      "callee": "Write",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L98"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_decodesigned",
+      "callee": "Equal",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L99"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_decodesigned",
+      "callee": "Sum",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L99"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_decodesigned",
+      "callee": "DecodeString",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L102"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_decodesigned",
+      "callee": "Unmarshal",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L106"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_verifypurge",
+      "callee": "Unix",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L122"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_verifypurge",
+      "callee": "Add",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L122"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_verifypurge",
+      "callee": "Unix",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L123"
+    },
+    {
+      "caller_nid": "$graphify-root$_fileshare_ticket_verifypurge",
+      "callee": "Add",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L123"
+    },
+    {
+      "caller_nid": "fileshare_replayguard_use",
+      "callee": "Lock",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L141"
+    },
+    {
+      "caller_nid": "fileshare_replayguard_use",
+      "callee": "Unlock",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L142"
+    },
+    {
+      "caller_nid": "fileshare_replayguard_use",
+      "callee": "Before",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L144"
+    },
+    {
+      "caller_nid": "fileshare_replayguard_use",
+      "callee": "Add",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "fileshare/ticket.go",
+      "source_location": "L151"
+    }
+  ]
+}

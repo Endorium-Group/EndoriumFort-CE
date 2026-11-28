@@ -1,0 +1,37 @@
+# packslip manifest for the agent binaries (signed, verifiable release metadata).
+# Used by .github/workflows/release-agent.yml via the jdx/packslip action, which
+# supplies project version, tag, download URLs and source commit from the tag.
+# Scope: agent only. The relay daemon, installers and packages are not covered yet.
+# Paths are relative to the repository root (the job's working directory).
+project = "github.com/NergYR/EndoriumFort/agent"
+bin = ["endoriumfort-agent"]
+
+[[artifact]]
+path = "release/endoriumfort-agent-linux-amd64"
+os = "linux"
+arch = "amd64"
+format = "raw"
+
+[[artifact]]
+path = "release/endoriumfort-agent-linux-arm64"
+os = "linux"
+arch = "arm64"
+format = "raw"
+
+[[artifact]]
+path = "release/endoriumfort-agent-darwin-amd64"
+os = "darwin"
+arch = "amd64"
+format = "raw"
+
+[[artifact]]
+path = "release/endoriumfort-agent-darwin-arm64"
+os = "darwin"
+arch = "arm64"
+format = "raw"
+
+[[artifact]]
+path = "release/endoriumfort-agent-windows-amd64.exe"
+os = "windows"
+arch = "amd64"
+format = "raw"

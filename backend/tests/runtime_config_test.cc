@@ -81,13 +81,13 @@ int main() {
       "ENDORIUMFORT_RELAY_ENROLL_TOKEN_TTL_SECONDS",
       "ENDORIUMFORT_RELAY_TOKEN_TTL_SECONDS",
       "ENDORIUMFORT_RELAY_HEARTBEAT_STALE_SECONDS",
-        "ENDORIUMFORT_CLUSTER_ENABLED",
-        "ENDORIUMFORT_CLUSTER_NODE_ID",
-        "ENDORIUMFORT_CLUSTER_NODE_LABEL",
-        "ENDORIUMFORT_CLUSTER_ADVERTISE_ADDR",
-        "ENDORIUMFORT_CLUSTER_ROLE",
-        "ENDORIUMFORT_CLUSTER_SHARED_SECRET",
-        "ENDORIUMFORT_CLUSTER_HEARTBEAT_STALE_SECONDS",
+      "ENDORIUMFORT_CLUSTER_ENABLED",
+      "ENDORIUMFORT_CLUSTER_NODE_ID",
+      "ENDORIUMFORT_CLUSTER_NODE_LABEL",
+      "ENDORIUMFORT_CLUSTER_ADVERTISE_ADDR",
+      "ENDORIUMFORT_CLUSTER_ROLE",
+      "ENDORIUMFORT_CLUSTER_SHARED_SECRET",
+      "ENDORIUMFORT_CLUSTER_HEARTBEAT_STALE_SECONDS",
   });
 
   unset_env_value("ENDORIUMFORT_PORT");
@@ -131,7 +131,8 @@ int main() {
 
   AppContext ctx;
   const RuntimeConfig loaded = load_runtime_config(ctx);
-  ok &= expect(loaded.port == 9443, "load_runtime_config should read backend port");
+  ok &= expect(loaded.port == 9443,
+               "load_runtime_config should read backend port");
   ok &= expect(loaded.tokenTtlSeconds == 7200,
                "load_runtime_config should read auth token TTL");
   ok &= expect(loaded.webauthnChallengeTtlSeconds == 240,
@@ -141,7 +142,8 @@ int main() {
   ok &= expect(loaded.webauthnOriginOverride == "https://bastion.example.com",
                "load_runtime_config should read WebAuthn origin");
   ok &= expect(loaded.relayEnrollmentEnabled,
-               "load_runtime_config should mark relay enrollment enabled when secret exists");
+               "load_runtime_config should mark relay enrollment enabled when "
+               "secret exists");
   ok &= expect(!loaded.relayCertificateRequired,
                "load_runtime_config should read relay certificate policy");
   ok &= expect(loaded.relayCertificateTtlSeconds == 100,
@@ -150,8 +152,9 @@ int main() {
                "load_runtime_config should read relay enrollment token TTL");
   ok &= expect(loaded.relayTokenTtlSeconds == 300,
                "load_runtime_config should read relay auth token TTL");
-  ok &= expect(loaded.relayHeartbeatStaleSeconds == 400,
-               "load_runtime_config should read relay heartbeat stale threshold");
+  ok &=
+      expect(loaded.relayHeartbeatStaleSeconds == 400,
+             "load_runtime_config should read relay heartbeat stale threshold");
   ok &= expect(loaded.clusterEnabled,
                "load_runtime_config should read cluster enabled flag");
   ok &= expect(loaded.clusterNodeId == "node-lon-01",
@@ -164,8 +167,9 @@ int main() {
                "load_runtime_config should normalize cluster role");
   ok &= expect(loaded.clusterSharedSecretConfigured,
                "load_runtime_config should detect configured cluster secret");
-  ok &= expect(loaded.clusterHeartbeatStaleSeconds == 55,
-               "load_runtime_config should read cluster heartbeat stale threshold");
+  ok &= expect(
+      loaded.clusterHeartbeatStaleSeconds == 55,
+      "load_runtime_config should read cluster heartbeat stale threshold");
 
   apply_runtime_config(ctx, loaded);
   ok &= expect(ctx.token_ttl_seconds == 7200,
@@ -192,8 +196,9 @@ int main() {
                "apply_runtime_config should apply cluster role");
   ok &= expect(ctx.cluster_shared_secret == "cluster-secret",
                "apply_runtime_config should apply cluster shared secret");
-  ok &= expect(ctx.cluster_heartbeat_stale_seconds == 55,
-               "apply_runtime_config should apply cluster heartbeat stale threshold");
+  ok &= expect(
+      ctx.cluster_heartbeat_stale_seconds == 55,
+      "apply_runtime_config should apply cluster heartbeat stale threshold");
 
   RuntimeConfig invalid_webauthn = loaded;
   invalid_webauthn.webauthnRpIdOverride = "bad_domain";
@@ -212,8 +217,9 @@ int main() {
                "log_runtime_config should warn on invalid RP ID");
   ok &= expect(logged.find("not a valid WebAuthn origin") != std::string::npos,
                "log_runtime_config should warn on invalid origin");
-  ok &= expect(logged.find("peer heartbeat auth is disabled") != std::string::npos,
-               "log_runtime_config should warn when cluster secret is missing");
+  ok &= expect(
+      logged.find("peer heartbeat auth is disabled") != std::string::npos,
+      "log_runtime_config should warn when cluster secret is missing");
   ok &= expect(logged.find("super-secret") == std::string::npos,
                "log_runtime_config should never print relay secrets");
   ok &= expect(logged.find("cluster-secret") == std::string::npos,

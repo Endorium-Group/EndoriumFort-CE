@@ -5,13 +5,13 @@
 #include "app_context.h"
 #include "crypto.h"
 #include "http_proxy.h"
-#include "runtime_config.h"
-#include "settings.h"
 #include "route_common.h"
 #include "routes.h"
-#include "ssh_guard.h"
+#include "runtime_config.h"
 #include "security_middleware.h"
+#include "settings.h"
 #include "ssh.h"
+#include "ssh_guard.h"
 
 #ifndef _WIN32
 #include <csignal>
@@ -53,7 +53,8 @@ int main() {
                  "chars): new passwords and secrets are refused\n";
   }
 
-  // ── License (freemium open-core): load + verify offline, then expose to gate ──
+  // ── License (freemium open-core): load + verify offline, then expose to gate
+  // ──
   ctx.reload_license();
   g_license_ctx = &ctx;
 
@@ -73,6 +74,7 @@ int main() {
   register_auth_routes(app, ctx);
   register_totp_routes(app, ctx);
   register_device_routes(app, ctx);
+  register_known_device_routes(app, ctx);
   register_user_routes(app, ctx);
   register_resource_routes(app, ctx);
   register_session_routes(app, ctx);
@@ -90,6 +92,8 @@ int main() {
   register_ssh_transfer_routes(app, ctx);
   register_rbi_routes(app, ctx);
   register_fileshare_routes(app, ctx);
+  register_app_access_routes(app, ctx);
+  register_app_access_admin_routes(app, ctx);
 
   // Premium (Enterprise) route groups — no-op in the Community edition.
   register_pro_features(app, ctx);

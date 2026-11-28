@@ -2,10 +2,10 @@
 // Internal factory declarations shared by the database seam and its backends.
 // Not included by call sites — they only ever see database.h.
 
-#include "database.h"
-
 #include <memory>
 #include <string>
+
+#include "database.h"
 
 namespace db::detail {
 

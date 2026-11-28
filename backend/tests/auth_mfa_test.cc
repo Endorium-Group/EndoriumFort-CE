@@ -45,11 +45,12 @@ int main() {
   admin.webauthnCredentialCount = 1;
   admin.preferredMfaMethod = "webauthn";
 
-  ok &= expect(effective_mfa_preference(admin) == "webauthn",
-               "effective_mfa_preference should keep an available preferred passkey");
-  ok &= expect_methods(ordered_mfa_methods_for_login(admin),
-                       {"webauthn", "totp"},
-                       "ordered_mfa_methods_for_login should prioritize passkeys");
+  ok &= expect(
+      effective_mfa_preference(admin) == "webauthn",
+      "effective_mfa_preference should keep an available preferred passkey");
+  ok &= expect_methods(
+      ordered_mfa_methods_for_login(admin), {"webauthn", "totp"},
+      "ordered_mfa_methods_for_login should prioritize passkeys");
 
   admin.webauthnCredentialCount = 0;
   ok &= expect(effective_mfa_preference(admin) == "totp",
@@ -76,9 +77,9 @@ int main() {
                "normalize_mfa_preference should normalize unknown values");
   ok &= expect(effective_mfa_preference(operator_user) == "any",
                "invalid stored preference should degrade to any");
-  ok &= expect_methods(ordered_mfa_methods_for_login(operator_user),
-                       {"webauthn"},
-                       "ordered_mfa_methods_for_login should expose only available factors");
+  ok &= expect_methods(
+      ordered_mfa_methods_for_login(operator_user), {"webauthn"},
+      "ordered_mfa_methods_for_login should expose only available factors");
   ok &= expect(admin_can_disable_totp(operator_user),
                "non-admins are not blocked by admin TOTP rule");
 

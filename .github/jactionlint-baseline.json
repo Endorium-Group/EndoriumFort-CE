@@ -1,0 +1,1149 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": ".github/dependabot.yml",
+      "rule": "dependabot-cooldown",
+      "fingerprint": "7ee1d0d57ea1102f",
+      "context": "fc91d96edb431f1b",
+      "occurrence": 0,
+      "message": "\"cooldown\" is not set in this update, so Dependabot applies its implicit cooldown of 3 days. set \"cooldown.default-days\" to at least 7 to avoid updating to a version right after its release. set \"default-days\" in the \"dependabot-cooldown\" rule options of the configuration to turn on the --fix fix"
+    },
+    {
+      "file": ".github/dependabot.yml",
+      "rule": "dependabot-cooldown",
+      "fingerprint": "3c843ffc449a804d",
+      "context": "ec014a1f1aa34912",
+      "occurrence": 0,
+      "message": "\"cooldown\" is not set in this update, so Dependabot applies its implicit cooldown of 3 days. set \"cooldown.default-days\" to at least 7 to avoid updating to a version right after its release. set \"default-days\" in the \"dependabot-cooldown\" rule options of the configuration to turn on the --fix fix"
+    },
+    {
+      "file": ".github/dependabot.yml",
+      "rule": "dependabot-cooldown",
+      "fingerprint": "ed814db8c43e4ea7",
+      "context": "d98d5f140bf02150",
+      "occurrence": 0,
+      "message": "\"cooldown\" is not set in this update, so Dependabot applies its implicit cooldown of 3 days. set \"cooldown.default-days\" to at least 7 to avoid updating to a version right after its release. set \"default-days\" in the \"dependabot-cooldown\" rule options of the configuration to turn on the --fix fix"
+    },
+    {
+      "file": ".github/dependabot.yml",
+      "rule": "dependabot-cooldown",
+      "fingerprint": "9173244e3d7199a7",
+      "context": "67db1e3062ef31c8",
+      "occurrence": 0,
+      "message": "\"cooldown\" is not set in this update, so Dependabot applies its implicit cooldown of 3 days. set \"cooldown.default-days\" to at least 7 to avoid updating to a version right after its release. set \"default-days\" in the \"dependabot-cooldown\" rule options of the configuration to turn on the --fix fix"
+    },
+    {
+      "file": ".github/workflows/agent-installers-ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "6a24c5ba98f61750",
+      "context": "8aa6cc8503f098e4",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/agent-installers-ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "173a8c9dc0e92063",
+      "context": "7903540ec73eeb4c",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/agent-installers-ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "4c1a9be0fcfd1a79",
+      "context": "7aba2bfabe3138a0",
+      "occurrence": 0,
+      "message": "action \"actions/setup-go@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/agent-installers-ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "9a52e50341f654ff",
+      "context": "43be45b9880d7ed2",
+      "occurrence": 0,
+      "message": "action \"ruby/setup-ruby@v1\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/agent-installers-ci.yml",
+      "rule": "adhoc-packages",
+      "fingerprint": "adaace6bd3c631ba",
+      "context": "859eb6fd730ab317",
+      "occurrence": 0,
+      "message": "command \"gem install\" installs a package outside of a lock file: its version and its dependencies are resolved anew on every run. add the package to a Gemfile and commit the Gemfile.lock and install with `bundle install`"
+    },
+    {
+      "file": ".github/workflows/agent-installers-ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "676cb5d4fea12285",
+      "context": "013580e277a77bf1",
+      "occurrence": 0,
+      "message": "action \"actions/upload-artifact@v7\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/agent-installers-ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "ad36894aa90d568d",
+      "context": "256a8ac2dd3e8a28",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/agent-installers-ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "1f72e6b670b8a361",
+      "context": "d1f63ddd95de6da2",
+      "occurrence": 0,
+      "message": "action \"actions/setup-go@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/agent-installers-ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "b35fe2ce86f81376",
+      "context": "129d370f2dd19634",
+      "occurrence": 0,
+      "message": "action \"actions/upload-artifact@v7\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/agent-installers-ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "6b3caed887d2cc3a",
+      "context": "720c6dd49df725c4",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/agent-installers-ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "24d7f4532ac7027a",
+      "context": "501d02e9b5662b25",
+      "occurrence": 0,
+      "message": "action \"actions/setup-go@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/agent-installers-ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "8fd70eac78a10f06",
+      "context": "6d697954edcefc39",
+      "occurrence": 0,
+      "message": "action \"actions/upload-artifact@v7\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ce-packages.yml",
+      "rule": "concurrency-limits",
+      "fingerprint": "312ac635e9911383",
+      "context": "081b2e27040f94d3",
+      "occurrence": 0,
+      "message": "workflow has no \"concurrency:\", so every run of it executes at the same time even when a newer run is started while one is running (it runs for pushed tags). add a top-level \"concurrency:\" with a \"group:\" and \"cancel-in-progress: false\", so that a new run waits for the running release or deployment to finish instead of cancelling it. a newer run that is waiting replaces an older one that is waiting, so add \"queue: max\" when no release may be skipped"
+    },
+    {
+      "file": ".github/workflows/ce-packages.yml",
+      "rule": "excessive-permissions",
+      "fingerprint": "3b5e1494a823f8e5",
+      "context": "37cb6fc707953cbb",
+      "occurrence": 0,
+      "message": "\"contents: write\" is granted to every job of the workflow, which lets any of them push commits and tags and create or delete releases. set \"permissions: {}\" at the workflow level and grant \"contents: write\" only to the job which needs it"
+    },
+    {
+      "file": ".github/workflows/ce-packages.yml",
+      "rule": "excessive-permissions",
+      "fingerprint": "459998b5f08f5419",
+      "context": "b2eb90137aad8e7c",
+      "occurrence": 0,
+      "message": "\"pages: write\" is granted to every job of the workflow, which lets any of them deploy GitHub Pages. set \"permissions: {}\" at the workflow level and grant \"pages: write\" only to the job which needs it"
+    },
+    {
+      "file": ".github/workflows/ce-packages.yml",
+      "rule": "excessive-permissions",
+      "fingerprint": "b0fa5ff817698809",
+      "context": "064f116350264814",
+      "occurrence": 0,
+      "message": "\"id-token: write\" is granted to every job of the workflow, which lets any of them request OIDC tokens to authenticate to cloud providers and package registries. set \"permissions: {}\" at the workflow level and grant \"id-token: write\" only to the job which needs it"
+    },
+    {
+      "file": ".github/workflows/ce-packages.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "9a3e2c04b2456428",
+      "context": "9b49b58afa79dcae",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v4\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ce-packages.yml",
+      "rule": "unpinned-images",
+      "fingerprint": "877a7ca3b81d1013",
+      "context": "1f364794c40c95c4",
+      "occurrence": 0,
+      "message": "container image \"debian:trixie-slim\" is pinned by a tag, which can be moved to another image. pin it to a digest like \"debian:trixie-slim@sha256:{digest}\""
+    },
+    {
+      "file": ".github/workflows/ce-packages.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "7ced7e2bd7bb5a2f",
+      "context": "6304928acf84cec4",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v4\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ce-packages.yml",
+      "rule": "shellcheck",
+      "fingerprint": "127d8bafadb12872",
+      "context": "6567ed3155fd1993",
+      "occurrence": 0,
+      "message": "shellcheck reported issue in this script: SC2155:warning:18:10: Declare and assign separately to avoid masking return values"
+    },
+    {
+      "file": ".github/workflows/ce-packages.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "758b3d2b581c2f2d",
+      "context": "98258a857f5550b5",
+      "occurrence": 0,
+      "message": "action \"actions/upload-artifact@v4\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ce-packages.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "c193354428ee1ce1",
+      "context": "31bcdd87da73b779",
+      "occurrence": 0,
+      "message": "action \"softprops/action-gh-release@v2\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ce-packages.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "0c486e092e9c1f9b",
+      "context": "f0ca3c650f2fb15f",
+      "occurrence": 0,
+      "message": "action \"actions/upload-pages-artifact@v3\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ce-packages.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "0e3c413d43d527ba",
+      "context": "4531afc3d167bfb8",
+      "occurrence": 0,
+      "message": "action \"actions/deploy-pages@v5\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "1b7cb232e5e4e495",
+      "context": "3b17bf639c4a1a13",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "3ccca073957a316f",
+      "context": "e24913c1960e21b5",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "rule": "unpinned-images",
+      "fingerprint": "e535770b7e2e45ac",
+      "context": "cbd8a5331652a143",
+      "occurrence": 0,
+      "message": "container image \"debian:trixie-slim\" is pinned by a tag, which can be moved to another image. pin it to a digest like \"debian:trixie-slim@sha256:{digest}\""
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "377afe10bde16b5a",
+      "context": "97e3c9657926aa62",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "d8de078160ee19b9",
+      "context": "c1f5e2103add9234",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "5f942d80390905ab",
+      "context": "92990e21282d5836",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "3137f05102048d9d",
+      "context": "62023c925f8ccde9",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "b19b5e106bc3683b",
+      "context": "a6d123ca3068c6fe",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "b471b0fc05b95c48",
+      "context": "62fb63c47078adc9",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/codeql.yml",
+      "rule": "excessive-permissions",
+      "fingerprint": "0b6d59868cdfff6e",
+      "context": "cc6763796efc9892",
+      "occurrence": 0,
+      "message": "\"security-events: write\" is granted to every job of the workflow, which lets any of them upload and dismiss code scanning alerts. set \"permissions: {}\" at the workflow level and grant \"security-events: write\" only to the job which needs it"
+    },
+    {
+      "file": ".github/workflows/codeql.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "1b7cb232e5e4e495",
+      "context": "3b17bf639c4a1a13",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/codeql.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "2735c5a3b46920c5",
+      "context": "cc7b7c0f1286bc99",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/codeql.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "9feb8f3dc0a0c99f",
+      "context": "eece094410c59c10",
+      "occurrence": 0,
+      "message": "action \"actions/setup-go@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/codeql.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "75b44337c61969c4",
+      "context": "1fda47b73022f29c",
+      "occurrence": 0,
+      "message": "action \"github/codeql-action/init@v4\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/codeql.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "375ca6ae6e725902",
+      "context": "cfd53447e4005db4",
+      "occurrence": 0,
+      "message": "action \"actions/setup-node@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/codeql.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "3280262646e57bf8",
+      "context": "dbb71f5ef6de42ce",
+      "occurrence": 0,
+      "message": "action \"github/codeql-action/analyze@v4\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/codeql.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "e0efafb4530c76dc",
+      "context": "e7f3955aa797beb1",
+      "occurrence": 0,
+      "message": "action \"actions/upload-artifact@v7\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "concurrency-limits",
+      "fingerprint": "312ac635e9911383",
+      "context": "081b2e27040f94d3",
+      "occurrence": 0,
+      "message": "workflow has no \"concurrency:\", so every run of it executes at the same time even when a newer run is started while one is running (it runs for pushed tags). add a top-level \"concurrency:\" with a \"group:\" and \"cancel-in-progress: false\", so that a new run waits for the running release or deployment to finish instead of cancelling it. a newer run that is waiting replaces an older one that is waiting, so add \"queue: max\" when no release may be skipped"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "excessive-permissions",
+      "fingerprint": "8a4b35d4479765d4",
+      "context": "1a583566828dd1d7",
+      "occurrence": 0,
+      "message": "\"packages: write\" is granted to every job of the workflow, which lets any of them publish and delete packages. set \"permissions: {}\" at the workflow level and grant \"packages: write\" only to the job which needs it"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "excessive-permissions",
+      "fingerprint": "b0fa5ff817698809",
+      "context": "064f116350264814",
+      "occurrence": 0,
+      "message": "\"id-token: write\" is granted to every job of the workflow, which lets any of them request OIDC tokens to authenticate to cloud providers and package registries. set \"permissions: {}\" at the workflow level and grant \"id-token: write\" only to the job which needs it"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "9254d938d73c2ec1",
+      "context": "f232bf989f3f5745",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "359457ac54610ef0",
+      "context": "1f1ee48e359fc274",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "0d49d2f8c85c8000",
+      "context": "33aed7bbb0f4fc30",
+      "occurrence": 0,
+      "message": "action \"docker/setup-buildx-action@v3\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "shellcheck",
+      "fingerprint": "1dabd2929d63e198",
+      "context": "19edc8ba85ac7d4a",
+      "occurrence": 0,
+      "message": "shellcheck reported issue in this script: SC2129:style:24:3: Consider using { cmd1; cmd2; } >> file instead of individual redirects"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "template-injection",
+      "fingerprint": "f9857e9b43905168",
+      "context": "20b1ff611b11d24d",
+      "occurrence": 0,
+      "message": "\"github.event.inputs.tag\" is an input chosen by whoever runs this, which is not validated and can hold shell syntax. avoid using it directly in inline scripts. instead, pass it through an environment variable. see https://docs.github.com/en/actions/reference/security/secure-use#good-practices-for-mitigating-script-injection-attacks for more details"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "d9dc20f1174ce5bf",
+      "context": "3ede0006a9000b9b",
+      "occurrence": 0,
+      "message": "action \"docker/login-action@v4\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "d9dc20f1174ce5bf",
+      "context": "3ede0006a9000b9b",
+      "occurrence": 1,
+      "message": "action \"docker/login-action@v4\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "b40d6139f78dcd3d",
+      "context": "7616a351d26edb00",
+      "occurrence": 0,
+      "message": "action \"docker/build-push-action@v7\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "b40d6139f78dcd3d",
+      "context": "7616a351d26edb00",
+      "occurrence": 1,
+      "message": "action \"docker/build-push-action@v7\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "cache-poisoning",
+      "fingerprint": "55001580992a5044",
+      "context": "1e03c2974d3997c5",
+      "occurrence": 0,
+      "message": "docker/build-push-action restores a cache although the workflow runs on pushed tags, so a poisoned cache entry can end up in the published artifacts. remove the \"cache-from\" input, or set \"cache-mode: none\" on the job"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "224321680dee5b17",
+      "context": "2a801e4837906646",
+      "occurrence": 0,
+      "message": "action \"sigstore/cosign-installer@v4.1.2\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "a8c71702568fbbb7",
+      "context": "567042c5ba8e9cfb",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "c63b77d90fe6234f",
+      "context": "1118baf78c6b189f",
+      "occurrence": 0,
+      "message": "action \"docker/setup-buildx-action@v3\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "template-injection",
+      "fingerprint": "04623a2db95cf244",
+      "context": "ecf6d0fce985dd47",
+      "occurrence": 0,
+      "message": "\"github.event.inputs.tag\" is an input chosen by whoever runs this, which is not validated and can hold shell syntax. avoid using it directly in inline scripts. instead, pass it through an environment variable. see https://docs.github.com/en/actions/reference/security/secure-use#good-practices-for-mitigating-script-injection-attacks for more details"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "67f712a981eaad90",
+      "context": "8c43a1603ec34715",
+      "occurrence": 0,
+      "message": "action \"docker/login-action@v4\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "67f712a981eaad90",
+      "context": "8c43a1603ec34715",
+      "occurrence": 1,
+      "message": "action \"docker/login-action@v4\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "255e0299db65ea85",
+      "context": "a02e7b84e8c966b4",
+      "occurrence": 0,
+      "message": "action \"docker/build-push-action@v7\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "cache-poisoning",
+      "fingerprint": "6715143a5ca9bc38",
+      "context": "6b63214dd01f0018",
+      "occurrence": 0,
+      "message": "docker/build-push-action restores a cache although the workflow runs on pushed tags, so a poisoned cache entry can end up in the published artifacts. remove the \"cache-from\" input, or set \"cache-mode: none\" on the job"
+    },
+    {
+      "file": ".github/workflows/docker-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "bbfb36b93f2f63c5",
+      "context": "2b7d48a8913fecda",
+      "occurrence": 0,
+      "message": "action \"sigstore/cosign-installer@v4.1.2\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ee-release.yml",
+      "rule": "concurrency-limits",
+      "fingerprint": "312ac635e9911383",
+      "context": "081b2e27040f94d3",
+      "occurrence": 0,
+      "message": "workflow has no \"concurrency:\", so every run of it executes at the same time even when a newer run is started while one is running (it runs for pushed tags). add a top-level \"concurrency:\" with a \"group:\" and \"cancel-in-progress: false\", so that a new run waits for the running release or deployment to finish instead of cancelling it. a newer run that is waiting replaces an older one that is waiting, so add \"queue: max\" when no release may be skipped"
+    },
+    {
+      "file": ".github/workflows/ee-release.yml",
+      "rule": "excessive-permissions",
+      "fingerprint": "11b686965d96e950",
+      "context": "d43ba745db73d766",
+      "occurrence": 0,
+      "message": "\"contents: write\" is set at the workflow level: it lets the job push commits and tags and create or delete releases, and a job added later inherits it silently. set \"permissions: {}\" at the workflow level and grant \"contents: write\" on the job"
+    },
+    {
+      "file": ".github/workflows/ee-release.yml",
+      "rule": "excessive-permissions",
+      "fingerprint": "fc1a03041d6a2cb5",
+      "context": "faf6ffb50bb7f2ad",
+      "occurrence": 0,
+      "message": "\"id-token: write\" is set at the workflow level: it lets the job request OIDC tokens to authenticate to cloud providers and package registries, and a job added later inherits it silently. set \"permissions: {}\" at the workflow level and grant \"id-token: write\" on the job"
+    },
+    {
+      "file": ".github/workflows/ee-release.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "e84733a2b2d4db0c",
+      "context": "c43aa3263bf8926f",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v4\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ee-release.yml",
+      "rule": "template-injection",
+      "fingerprint": "1eb455d6b874e84f",
+      "context": "dae08d48f11c97d1",
+      "occurrence": 0,
+      "message": "\"github.event.inputs.version\" is an input chosen by whoever runs this, which is not validated and can hold shell syntax. avoid using it directly in inline scripts. instead, pass it through an environment variable. see https://docs.github.com/en/actions/reference/security/secure-use#good-practices-for-mitigating-script-injection-attacks for more details"
+    },
+    {
+      "file": ".github/workflows/ee-release.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "14b3c9862332a9d4",
+      "context": "0b7b9a2c958083e0",
+      "occurrence": 0,
+      "message": "action \"docker/setup-buildx-action@v3\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ee-release.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "4b81a642c27d474d",
+      "context": "12b6c018e57d703f",
+      "occurrence": 0,
+      "message": "action \"sigstore/cosign-installer@v4.1.2\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ee-release.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "48047086b51d26d8",
+      "context": "1dfc741286c740db",
+      "occurrence": 0,
+      "message": "action \"actions/upload-artifact@v4\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/ee-release.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "0a1fe950ecb88871",
+      "context": "dd5cb0dfa3c95b33",
+      "occurrence": 0,
+      "message": "action \"softprops/action-gh-release@v2\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/helm-publish.yml",
+      "rule": "concurrency-limits",
+      "fingerprint": "312ac635e9911383",
+      "context": "081b2e27040f94d3",
+      "occurrence": 0,
+      "message": "workflow has no \"concurrency:\", so every run of it executes at the same time even when a newer run is started while one is running (it runs for pushed tags). add a top-level \"concurrency:\" with a \"group:\" and \"cancel-in-progress: false\", so that a new run waits for the running release or deployment to finish instead of cancelling it. a newer run that is waiting replaces an older one that is waiting, so add \"queue: max\" when no release may be skipped"
+    },
+    {
+      "file": ".github/workflows/helm-publish.yml",
+      "rule": "missing-permissions",
+      "fingerprint": "7c36fada10cd4850",
+      "context": "ab5edef27d41122e",
+      "occurrence": 0,
+      "message": "neither the workflow nor this job sets \"permissions:\" so the GITHUB_TOKEN gets the default permissions of the repository. set \"permissions:\" at workflow-level or job-level (use \"permissions: {}\" for no permissions) because the \"missing-permissions\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/helm-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "6586f26ed9266a09",
+      "context": "a238e6e0edf89f5b",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v4\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/helm-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "2e0f06a002709018",
+      "context": "2437416b6c48f138",
+      "occurrence": 0,
+      "message": "action \"azure/setup-helm@v5\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/helm-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "678ef944c708e097",
+      "context": "f75fe449f9e599bc",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v4\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/helm-publish.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "f212861f17a4393c",
+      "context": "65279727f5c42835",
+      "occurrence": 0,
+      "message": "action \"azure/setup-helm@v5\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "concurrency-limits",
+      "fingerprint": "312ac635e9911383",
+      "context": "081b2e27040f94d3",
+      "occurrence": 0,
+      "message": "workflow has no \"concurrency:\", so every run of it executes at the same time even when a newer run is started while one is running (it runs for pushed tags). add a top-level \"concurrency:\" with a \"group:\" and \"cancel-in-progress: false\", so that a new run waits for the running release or deployment to finish instead of cancelling it. a newer run that is waiting replaces an older one that is waiting, so add \"queue: max\" when no release may be skipped"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "excessive-permissions",
+      "fingerprint": "2a8bbd1d4798fec2",
+      "context": "1b48e720ba42bc5e",
+      "occurrence": 0,
+      "message": "\"contents: write\" is granted to every job of the workflow, which lets any of them push commits and tags and create or delete releases. set \"permissions: {}\" at the workflow level and grant \"contents: write\" only to the job which needs it"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "excessive-permissions",
+      "fingerprint": "b0fa5ff817698809",
+      "context": "064f116350264814",
+      "occurrence": 0,
+      "message": "\"id-token: write\" is granted to every job of the workflow, which lets any of them request OIDC tokens to authenticate to cloud providers and package registries. set \"permissions: {}\" at the workflow level and grant \"id-token: write\" only to the job which needs it"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "36af0d350d088a9b",
+      "context": "6efd60aee3110d7e",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "c3f40dff62f270a4",
+      "context": "bb65b68ed9c60518",
+      "occurrence": 0,
+      "message": "action \"actions/setup-go@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "cache-poisoning",
+      "fingerprint": "725aa136501a1326",
+      "context": "332b9bc2643876d6",
+      "occurrence": 0,
+      "message": "actions/setup-go restores a cache although the workflow runs on pushed tags, so a poisoned cache entry can end up in the published artifacts. set \"cache: false\", or set \"cache-mode: none\" on the job"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "15b79544e4dfc1a4",
+      "context": "f86c0c37ad337605",
+      "occurrence": 0,
+      "message": "action \"sigstore/cosign-installer@v4.1.2\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "c613685076023546",
+      "context": "45feff3403a13473",
+      "occurrence": 0,
+      "message": "action \"anchore/sbom-action@v0\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "7e135d9f3fb26cff",
+      "context": "55ddeaa254654966",
+      "occurrence": 0,
+      "message": "action \"softprops/action-gh-release@v2\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "173a8c9dc0e92063",
+      "context": "7903540ec73eeb4c",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "4c1a9be0fcfd1a79",
+      "context": "7aba2bfabe3138a0",
+      "occurrence": 0,
+      "message": "action \"actions/setup-go@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "cache-poisoning",
+      "fingerprint": "a30a2d32423f79b3",
+      "context": "91cf92a99e16b76c",
+      "occurrence": 0,
+      "message": "actions/setup-go restores a cache although the workflow runs on pushed tags, so a poisoned cache entry can end up in the published artifacts. set \"cache: false\", or set \"cache-mode: none\" on the job"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "9a52e50341f654ff",
+      "context": "43be45b9880d7ed2",
+      "occurrence": 0,
+      "message": "action \"ruby/setup-ruby@v1\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "adhoc-packages",
+      "fingerprint": "adaace6bd3c631ba",
+      "context": "859eb6fd730ab317",
+      "occurrence": 0,
+      "message": "command \"gem install\" installs a package outside of a lock file: its version and its dependencies are resolved anew on every run. add the package to a Gemfile and commit the Gemfile.lock and install with `bundle install`"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "shellcheck",
+      "fingerprint": "4bdc4e75a2e272f7",
+      "context": "da100726ccd36d01",
+      "occurrence": 0,
+      "message": "shellcheck reported issue in this script: SC2035:info:1:11: Use ./*glob* or -- *glob* so names with dashes won't become options"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "shellcheck",
+      "fingerprint": "2db567826b2ad6ba",
+      "context": "da100726ccd36d01",
+      "occurrence": 0,
+      "message": "shellcheck reported issue in this script: SC2035:info:1:17: Use ./*glob* or -- *glob* so names with dashes won't become options"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "718b578027b6ed37",
+      "context": "9b731de4c059d54f",
+      "occurrence": 0,
+      "message": "action \"softprops/action-gh-release@v2\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "1b263a3ff0a13c6e",
+      "context": "7629dd008374b254",
+      "occurrence": 0,
+      "message": "action \"peaceiris/actions-gh-pages@v4\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unknown-runner-label",
+      "fingerprint": "061affd6ac0c4ac0",
+      "context": "e47c4143e727ec3b",
+      "occurrence": 0,
+      "message": "label \"macos-14\" is unknown. GitHub retired it on 2026-11-02, so a job on it never gets a runner. use \"macos-15\" or \"macos-26\" instead (https://github.com/actions/runner-images/issues/13518). if it is a custom label for self-hosted runner, set list of labels in jactionlint.yaml config file"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "ad36894aa90d568d",
+      "context": "256a8ac2dd3e8a28",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "1f72e6b670b8a361",
+      "context": "d1f63ddd95de6da2",
+      "occurrence": 0,
+      "message": "action \"actions/setup-go@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "cache-poisoning",
+      "fingerprint": "2a517d472ce39d1a",
+      "context": "ac0ba16e4b83f518",
+      "occurrence": 0,
+      "message": "actions/setup-go restores a cache although the workflow runs on pushed tags, so a poisoned cache entry can end up in the published artifacts. set \"cache: false\", or set \"cache-mode: none\" on the job"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "shellcheck",
+      "fingerprint": "59b2884c3b491881",
+      "context": "e93f331ad99d53f8",
+      "occurrence": 0,
+      "message": "shellcheck reported issue in this script: SC2035:info:1:15: Use ./*glob* or -- *glob* so names with dashes won't become options"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "superfluous-actions",
+      "fingerprint": "61a0fe52dc7d3b47",
+      "context": "6da0e2b6fa704324",
+      "occurrence": 0,
+      "message": "action \"softprops/action-gh-release@v2\" is superfluous: the runner already has the tools to do this. use `gh release create` in a script step"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "7d1818a315d2cf6a",
+      "context": "0a21fca0b075ee50",
+      "occurrence": 0,
+      "message": "action \"softprops/action-gh-release@v2\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "6b3caed887d2cc3a",
+      "context": "720c6dd49df725c4",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "24d7f4532ac7027a",
+      "context": "501d02e9b5662b25",
+      "occurrence": 0,
+      "message": "action \"actions/setup-go@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "cache-poisoning",
+      "fingerprint": "ba5b267b4eb70244",
+      "context": "75f0710ac0a55db8",
+      "occurrence": 0,
+      "message": "actions/setup-go restores a cache although the workflow runs on pushed tags, so a poisoned cache entry can end up in the published artifacts. set \"cache: false\", or set \"cache-mode: none\" on the job"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "superfluous-actions",
+      "fingerprint": "a889bc878a5fbd14",
+      "context": "a4753f65c0a15b9e",
+      "occurrence": 0,
+      "message": "action \"softprops/action-gh-release@v2\" is superfluous: the runner already has the tools to do this. use `gh release create` in a script step"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "db61bee0c6bac49a",
+      "context": "9d4d9938c10b5232",
+      "occurrence": 0,
+      "message": "action \"softprops/action-gh-release@v2\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "excessive-permissions",
+      "fingerprint": "b0fa5ff817698809",
+      "context": "064f116350264814",
+      "occurrence": 0,
+      "message": "\"id-token: write\" is granted to every job of the workflow, which lets any of them request OIDC tokens to authenticate to cloud providers and package registries. set \"permissions: {}\" at the workflow level and grant \"id-token: write\" only to the job which needs it"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "71cd6cf2a414e79a",
+      "context": "79bb8172b93a5666",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "b0df9014cb82694b",
+      "context": "68bb9fc4e69a6c5a",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-images",
+      "fingerprint": "f93381316ad38c73",
+      "context": "3693b69f13caf40a",
+      "occurrence": 0,
+      "message": "container image \"debian:trixie-slim\" is pinned by a tag, which can be moved to another image. pin it to a digest like \"debian:trixie-slim@sha256:{digest}\""
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "9380fff6deba1990",
+      "context": "c848892154f25ce2",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "6b0d093574772a4b",
+      "context": "51f3ddf5b268a76a",
+      "occurrence": 0,
+      "message": "action \"actions/upload-artifact@v7\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "702fa070ddd3dd69",
+      "context": "df176c790c23fead",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "537ad419b3dcc0c5",
+      "context": "e24ceca71fcfb81c",
+      "occurrence": 0,
+      "message": "action \"actions/setup-node@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "2c5c4d5d38e2d73b",
+      "context": "8ef98863b8640349",
+      "occurrence": 0,
+      "message": "action \"actions/upload-artifact@v7\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "aebadd63621938c3",
+      "context": "6cb65a5f7860d6b4",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "b4de85f5e827c048",
+      "context": "69aa5b1d703d8ed1",
+      "occurrence": 0,
+      "message": "action \"actions/setup-node@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "shellcheck",
+      "fingerprint": "589805ef156867e2",
+      "context": "bbbb6fd5df3e3b72",
+      "occurrence": 0,
+      "message": "shellcheck reported issue in this script: SC2034:warning:1:1: i appears unused. Verify use (or export if used externally)"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "78cbcfa85836adae",
+      "context": "e185daea14e19771",
+      "occurrence": 0,
+      "message": "action \"actions/upload-artifact@v7\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "78cbcfa85836adae",
+      "context": "e185daea14e19771",
+      "occurrence": 1,
+      "message": "action \"actions/upload-artifact@v7\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "c036d8eb0935f237",
+      "context": "4cec279f24dafa28",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "cb1262040c836534",
+      "context": "d0b3a7e19901641b",
+      "occurrence": 0,
+      "message": "action \"actions/setup-go@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "01d8f00ee0910aa6",
+      "context": "627e723a7988841f",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "123320c58deabae2",
+      "context": "7989e71e99b1b578",
+      "occurrence": 0,
+      "message": "action \"actions/setup-node@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "5d6f92e126398877",
+      "context": "4b72a8b0cf2ed919",
+      "occurrence": 0,
+      "message": "action \"actions/setup-go@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "7c918ed7d73a6568",
+      "context": "d4ea547fbc7b654a",
+      "occurrence": 0,
+      "message": "action \"anchore/sbom-action@v0\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "9615b0bd35a326fa",
+      "context": "1fb51b803df945bd",
+      "occurrence": 0,
+      "message": "action \"sigstore/cosign-installer@v4.1.2\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "be806e6dbb12e6b9",
+      "context": "2dd63b8077bc9b60",
+      "occurrence": 0,
+      "message": "action \"actions/upload-artifact@v7\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "99015be1c21d8c72",
+      "context": "848e8ced9a1ccc49",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "shellcheck",
+      "fingerprint": "6fff8637f7b93f72",
+      "context": "b9940f97fb87960f",
+      "occurrence": 0,
+      "message": "shellcheck reported issue in this script: SC2034:warning:10:1: HTTP_PORT appears unused. Verify use (or export if used externally)"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "shellcheck",
+      "fingerprint": "cbb2067112be841d",
+      "context": "51dfd8958383e01b",
+      "occurrence": 0,
+      "message": "shellcheck reported issue in this script: SC2034:warning:13:1: i appears unused. Verify use (or export if used externally)"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unverified-download",
+      "fingerprint": "5d83fc773ddce2ef",
+      "context": "59ac3d2f0f6ac46b",
+      "occurrence": 0,
+      "message": "\"-k\" disables the verification of the TLS certificate of the server, so the download can be replaced by anyone on the connection and nothing proves who sent it. remove \"-k\" and make the runner trust the certificate (for a private CA, \"--cacert\" of curl or \"--ca-certificate\" of wget)"
+    },
+    {
+      "file": ".github/workflows/release-gate.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "7ff6f8495dd41a85",
+      "context": "672d8aa1c90f94cb",
+      "occurrence": 0,
+      "message": "action \"actions/upload-artifact@v7\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/security-scan.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "0acfceb380bb8f8b",
+      "context": "3b4f31c6fc20511f",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/security-scan.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "8cf3ed23dccd09fe",
+      "context": "e1b2fee53b76139a",
+      "occurrence": 0,
+      "message": "action \"aquasecurity/trivy-action@v0.36.0\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/security-scan.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "2b34a0ade5115cbc",
+      "context": "87ff70f43ab2c2c6",
+      "occurrence": 0,
+      "message": "action \"actions/checkout@v6\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    },
+    {
+      "file": ".github/workflows/security-scan.yml",
+      "rule": "unpinned-uses",
+      "fingerprint": "548d8ee8fccdba25",
+      "context": "38e7bc956fb128ba",
+      "occurrence": 0,
+      "message": "action \"aquasecurity/trivy-action@v0.36.0\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
+    }
+  ]
+}

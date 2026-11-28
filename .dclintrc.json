@@ -1,0 +1,6 @@
+{
+  "rules": {
+    "no-build-and-image": 0,
+    "no-unbound-port-interfaces": 0
+  }
+}

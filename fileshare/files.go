@@ -9,9 +9,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
-	"os"
 	"path"
-	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -21,19 +19,21 @@ import (
 const uploadTempPrefix = ".ef-upload-"
 
 // A view on a drive: the caller's own home, or a share someone gave them.
-// All file access goes through os.Root, which refuses any path (.., absolute,
-// symlink) that would leave the directory it was opened on.
+// All file access goes through a Backend, which refuses any path (..,
+// absolute, symlink) that would leave the directory it is rooted at.
 type driveView struct {
-	root     *os.Root
+	fs       Backend
 	rootName string // "home" | "share:<id>"
 	owner    string // whose drive (and quota) this is
-	home     string // owner's home directory on disk
+	usageKey string // the owner's drive in the usage cache
 	base     string // owner-relative path the view is rooted at ("" = home)
 	writable bool
+	locked   bool   // read-only because of a ransomware lockdown (ransomware.go)
 	onlyName string // file share: the single visible entry
+	viewOnly bool   // "view" share: listed, opened in the viewer, never downloaded
 }
 
-func (v *driveView) Close() { _ = v.root.Close() }
+func (v *driveView) Close() { _ = v.fs.Close() }
 
 // ownerPath maps a view-relative path to the owner's home (for shares).
 func (v *driveView) ownerPath(rel string) string {
@@ -53,6 +53,10 @@ var (
 	errNotFound  = errors.New("not found")
 	errForbidden = errors.New("forbidden")
 	errBadPath   = errors.New("invalid path")
+	// A network backend could not reach or sign in to its file server.
+	errFileServer = errors.New("file server unavailable")
+	// A "view" share: its files open in the document viewer only.
+	errViewOnly = errors.New("view only")
 )
 
 // cleanRel turns a client path ("/a/b", "a/b/", "") into a root-relative one.
@@ -80,17 +84,31 @@ func validName(name string) bool {
 	return strings.TrimSpace(name) != ""
 }
 
+// openView opens a view and applies a ransomware lockdown of the user: the
+// view turns read-only. openViewRaw ignores it (restoring versions).
 func (s *server) openView(sess *fileSession, rootName string) (*driveView, error) {
+	view, err := s.openViewRaw(sess, rootName)
+	if err != nil || !view.writable {
+		return view, err
+	}
+	if _, locked := s.lockedFor(sess); locked {
+		view.writable, view.locked = false, true
+	}
+	return view, nil
+}
+
+func (s *server) openViewRaw(sess *fileSession, rootName string) (*driveView, error) {
+	storage := sess.storage
+	if storage == nil {
+		return nil, backendNotFound(sess.backend)
+	}
 	if rootName == "" || rootName == "home" {
-		home, err := s.store.homeDir(sess.resource, sess.user)
+		home, err := storage.Home(sess.resource, sess.user)
 		if err != nil {
 			return nil, err
 		}
-		root, err := os.OpenRoot(home)
-		if err != nil {
-			return nil, err
-		}
-		return &driveView{root: root, rootName: "home", owner: sess.user, home: home, writable: true}, nil
+		return &driveView{fs: home, rootName: "home", owner: sess.user,
+			usageKey: usageKey(sess.backend, sess.resource, sess.user), writable: true}, nil
 	}
 	id, ok := strings.CutPrefix(rootName, "share:")
 	if !ok || id == "" {
@@ -103,22 +121,19 @@ func (s *server) openView(sess *fileSession, rootName string) (*driveView, error
 	if !found || sh.Grantee != sess.user || sh.expired(s.now()) {
 		return nil, errNotFound
 	}
-	home, err := s.store.homeDir(sess.resource, sh.Owner)
+	ownerHome, err := storage.Home(sess.resource, sh.Owner)
 	if err != nil {
 		return nil, err
 	}
-	ownerRoot, err := os.OpenRoot(home)
-	if err != nil {
-		return nil, err
-	}
-	defer ownerRoot.Close()
-	view := &driveView{rootName: rootName, owner: sh.Owner, home: home, base: sh.Path,
-		writable: sh.Mode == "rw" && sh.IsDir}
+	defer ownerHome.Close()
+	view := &driveView{rootName: rootName, owner: sh.Owner, base: sh.Path,
+		usageKey: usageKey(sess.backend, sess.resource, sh.Owner),
+		writable: sh.Mode == "rw" && sh.IsDir, viewOnly: sh.Mode == "view"}
 	if sh.IsDir {
-		view.root, err = ownerRoot.OpenRoot(sh.Path)
+		view.fs, err = ownerHome.Sub(sh.Path)
 	} else {
 		view.onlyName = path.Base(sh.Path)
-		view.root, err = ownerRoot.OpenRoot(path.Dir(sh.Path))
+		view.fs, err = ownerHome.Sub(path.Dir(sh.Path))
 	}
 	if err != nil {
 		return nil, errNotFound
@@ -144,12 +159,28 @@ func statusFor(err error) (int, string) {
 		return http.StatusBadRequest, "Invalid path"
 	case errors.Is(err, errForbidden):
 		return http.StatusForbidden, "Read-only access"
+	case errors.Is(err, errNotViewable):
+		return http.StatusUnsupportedMediaType, "This kind of file cannot be shown in the viewer"
+	case errors.Is(err, errTooLargeToView):
+		return http.StatusRequestEntityTooLarge, "File too large for the viewer"
+	case errors.Is(err, errViewOnly):
+		return http.StatusForbidden, "View only: open it in the document viewer"
 	case errors.Is(err, errNotFound), errors.Is(err, fs.ErrNotExist):
 		return http.StatusNotFound, "Not found"
 	case errors.Is(err, fs.ErrExist):
 		return http.StatusConflict, "An item with this name already exists"
+	case errors.Is(err, errFileServer):
+		return http.StatusBadGateway, "The file server is unavailable"
+	case errors.Is(err, errLocked):
+		return http.StatusLocked, "The drive is read-only: suspicious activity was detected"
+	case errors.Is(err, errTreeTooLarge):
+		return http.StatusRequestEntityTooLarge, "Folder too large to delete at once: delete it in parts"
+	case errors.Is(err, errVersionKeep):
+		return http.StatusServiceUnavailable, "The previous version could not be kept: nothing was changed"
+	case errors.Is(err, errVersionsOff):
+		return http.StatusNotFound, "Versions are not enabled for this drive"
 	}
-	// os.Root escape attempts and anything else.
+	// Escape attempts refused by the backend, and anything else.
 	return http.StatusBadRequest, "Operation refused"
 }
 
@@ -186,20 +217,14 @@ func (s *server) handleList(w http.ResponseWriter, r *http.Request, sess *fileSe
 	}
 	entries := []entry{}
 	if view.onlyName != "" {
-		info, err := view.root.Stat(view.onlyName)
+		info, err := view.fs.Lstat(view.onlyName)
 		if err != nil {
 			s.fail(w, r, sess, ev, err)
 			return
 		}
 		entries = append(entries, entry{Name: info.Name(), Size: info.Size(), Modified: info.ModTime().UTC()})
 	} else {
-		dir, err := view.root.Open(rel)
-		if err != nil {
-			s.fail(w, r, sess, ev, err)
-			return
-		}
-		items, err := dir.ReadDir(-1)
-		dir.Close()
+		items, err := view.fs.ReadDir(rel)
 		if err != nil {
 			s.fail(w, r, sess, ev, err)
 			return
@@ -234,6 +259,7 @@ func (s *server) handleList(w http.ResponseWriter, r *http.Request, sess *fileSe
 		"path":     display,
 		"owner":    view.owner,
 		"writable": view.writable,
+		"viewOnly": view.viewOnly,
 		"entries":  entries,
 	})
 }
@@ -260,6 +286,10 @@ func (s *server) handleDownload(w http.ResponseWriter, r *http.Request, sess *fi
 		return
 	}
 	defer view.Close()
+	if view.viewOnly {
+		s.fail(w, r, sess, ev, errViewOnly)
+		return
+	}
 	rel, err := view.resolve(q.Get("path"))
 	if err != nil {
 		s.fail(w, r, sess, ev, err)
@@ -268,7 +298,7 @@ func (s *server) handleDownload(w http.ResponseWriter, r *http.Request, sess *fi
 	if view.onlyName != "" {
 		rel = view.onlyName
 	}
-	info, err := view.root.Lstat(rel)
+	info, err := view.fs.Lstat(rel)
 	if err != nil {
 		s.fail(w, r, sess, ev, err)
 		return
@@ -281,7 +311,7 @@ func (s *server) handleDownload(w http.ResponseWriter, r *http.Request, sess *fi
 		s.fail(w, r, sess, ev, errNotFound)
 		return
 	}
-	f, err := view.root.Open(rel)
+	f, err := view.fs.Open(rel)
 	if err != nil {
 		s.fail(w, r, sess, ev, err)
 		return
@@ -296,7 +326,7 @@ func (s *server) handleDownload(w http.ResponseWriter, r *http.Request, sess *fi
 }
 
 func (s *server) downloadZip(w http.ResponseWriter, r *http.Request, sess *fileSession, view *driveView, rel string, ev auditEvent) {
-	fsys := view.root.FS()
+	fsys := backendFS{view.fs}
 	name := path.Base(rel)
 	if rel == "." {
 		name = "drive"
@@ -395,33 +425,44 @@ type usageEntry struct {
 }
 
 // usageOf is the size of a drive, cached briefly (a walk per upload is fine,
-// a walk per listing is not).
-func (s *server) usageOf(home string) int64 {
+// a walk per listing is not). b must be rooted at the drive's home.
+func (s *server) usageOf(key string, b Backend) int64 {
 	s.usageMu.Lock()
-	if e, ok := s.usage[home]; ok && time.Since(e.at) < 30*time.Second {
+	if e, ok := s.usage[key]; ok && time.Since(e.at) < 30*time.Second {
 		s.usageMu.Unlock()
 		return e.bytes
 	}
 	s.usageMu.Unlock()
-	var total int64
-	_ = filepath.WalkDir(home, func(_ string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return nil
-		}
-		if info, err := d.Info(); err == nil && info.Mode().IsRegular() {
-			total += info.Size()
-		}
-		return nil
-	})
+	total := treeSize(b)
 	s.usageMu.Lock()
-	s.usage[home] = usageEntry{bytes: total, at: time.Now()}
+	s.usage[key] = usageEntry{bytes: total, at: time.Now()}
 	s.usageMu.Unlock()
 	return total
 }
 
-func (s *server) invalidateUsage(home string) {
+// usageOfView measures the whole drive behind a view, which may be rooted
+// below the owner's home (a share).
+func (s *server) usageOfView(sess *fileSession, view *driveView) (int64, error) {
+	if view.base == "" {
+		return s.usageOf(view.usageKey, view.fs), nil
+	}
 	s.usageMu.Lock()
-	delete(s.usage, home)
+	e, ok := s.usage[view.usageKey]
+	s.usageMu.Unlock()
+	if ok && time.Since(e.at) < 30*time.Second {
+		return e.bytes, nil
+	}
+	home, err := sess.storage.Home(sess.resource, view.owner)
+	if err != nil {
+		return 0, err
+	}
+	defer home.Close()
+	return s.usageOf(view.usageKey, home), nil
+}
+
+func (s *server) invalidateUsage(key string) {
+	s.usageMu.Lock()
+	delete(s.usage, key)
 	s.usageMu.Unlock()
 }
 
@@ -436,7 +477,7 @@ func (s *server) handleUpload(w http.ResponseWriter, r *http.Request, sess *file
 	}
 	defer view.Close()
 	if !view.writable {
-		s.fail(w, r, sess, ev, errForbidden)
+		s.fail(w, r, sess, ev, lockedOr(view, errForbidden))
 		return
 	}
 	dir, err := view.resolve(q.Get("path"))
@@ -458,14 +499,22 @@ func (s *server) handleUpload(w http.ResponseWriter, r *http.Request, sess *file
 		writeError(w, http.StatusRequestEntityTooLarge, "File exceeds the maximum upload size")
 		return
 	}
-	if s.cfg.quota > 0 && s.usageOf(view.home)+r.ContentLength > s.cfg.quota {
-		ev.Outcome, ev.Detail = "denied", "quota"
-		s.record(r, sess, ev)
-		writeError(w, http.StatusInsufficientStorage, "Storage quota exceeded")
-		return
+	// A common drive (a file server) applies its own quotas.
+	if s.cfg.quota > 0 && !sess.storage.Shared() {
+		used, err := s.usageOfView(sess, view)
+		if err != nil {
+			s.fail(w, r, sess, ev, err)
+			return
+		}
+		if used+r.ContentLength > s.cfg.quota {
+			ev.Outcome, ev.Detail = "denied", "quota"
+			s.record(r, sess, ev)
+			writeError(w, http.StatusInsufficientStorage, "Storage quota exceeded")
+			return
+		}
 	}
 	target := path.Join(dir, name)
-	if existing, err := view.root.Lstat(target); err == nil {
+	if existing, err := view.fs.Lstat(target); err == nil {
 		if existing.IsDir() || q.Get("overwrite") != "1" {
 			s.fail(w, r, sess, ev, fs.ErrExist)
 			return
@@ -474,7 +523,7 @@ func (s *server) handleUpload(w http.ResponseWriter, r *http.Request, sess *file
 
 	// Write beside the target, then rename: a cut upload never leaves half a file.
 	tmp := path.Join(dir, uploadTempPrefix+randomHex(8))
-	f, err := view.root.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o640)
+	f, err := view.fs.CreateExcl(tmp)
 	if err != nil {
 		s.fail(w, r, sess, ev, err)
 		return
@@ -482,20 +531,41 @@ func (s *server) handleUpload(w http.ResponseWriter, r *http.Request, sess *file
 	n, copyErr := io.Copy(f, http.MaxBytesReader(w, r.Body, r.ContentLength))
 	closeErr := f.Close()
 	if copyErr != nil || closeErr != nil || n != r.ContentLength {
-		_ = view.root.Remove(tmp)
+		_ = view.fs.Remove(tmp)
 		ev.Outcome, ev.Detail, ev.Bytes = "error", "incomplete upload", n
 		s.record(r, sess, ev)
 		writeError(w, http.StatusBadRequest, "Upload incomplete")
 		return
 	}
-	if err := view.root.Rename(tmp, target); err != nil {
-		_ = view.root.Remove(tmp)
+	// Overwriting: keep the previous content first (versions, EE), then swap
+	// in the new file (a file server's rename never replaces a file).
+	var before []byte
+	replaced := false
+	if existing, err := view.fs.Lstat(target); err == nil && existing.Mode().IsRegular() {
+		replaced = true
+		if sess.versionDays > 0 {
+			before = sampleOf(view.fs, target)
+		}
+	}
+	after := []byte(nil)
+	if sess.versionDays > 0 {
+		after = sampleOf(view.fs, tmp)
+	}
+	if replaced && sess.versionDays > 0 {
+		if err := s.versions.keep(s.driveRefFor(sess, view), view.ownerPath(target), view.fs, target, opOverwrite, sess.versionDays); err != nil {
+			_ = view.fs.Remove(tmp)
+			s.fail(w, r, sess, ev, err)
+			return
+		}
+	}
+	if err := replaceWith(view.fs, tmp, target); err != nil {
 		s.fail(w, r, sess, ev, err)
 		return
 	}
-	s.invalidateUsage(view.home)
+	s.invalidateUsage(view.usageKey)
 	ev.Bytes = n
 	s.record(r, sess, ev)
+	s.watch(sess, writeEvent{kind: "write", name: view.ownerPath(target), before: before, after: after, override: replaced})
 	writeJSON(w, http.StatusCreated, map[string]any{"name": name, "size": n})
 }
 
@@ -521,7 +591,7 @@ func (s *server) writableView(w http.ResponseWriter, r *http.Request, sess *file
 	}
 	if !view.writable {
 		view.Close()
-		s.fail(w, r, sess, ev, errForbidden)
+		s.fail(w, r, sess, ev, lockedOr(view, errForbidden))
 		return nil, req, ev, false
 	}
 	return view, req, ev, true
@@ -543,7 +613,7 @@ func (s *server) handleMkdir(w http.ResponseWriter, r *http.Request, sess *fileS
 	}
 	target := path.Join(dir, req.Name)
 	ev.Path = "/" + target
-	if err := view.root.Mkdir(target, 0o750); err != nil {
+	if err := view.fs.Mkdir(target); err != nil {
 		s.fail(w, r, sess, ev, err)
 		return
 	}
@@ -567,11 +637,11 @@ func (s *server) handleRename(w http.ResponseWriter, r *http.Request, sess *file
 	}
 	target := path.Join(path.Dir(rel), req.NewName)
 	ev.Target = "/" + target
-	if _, err := view.root.Lstat(target); err == nil {
+	if _, err := view.fs.Lstat(target); err == nil {
 		s.fail(w, r, sess, ev, fs.ErrExist)
 		return
 	}
-	if err := view.root.Rename(rel, target); err != nil {
+	if err := view.fs.Rename(rel, target); err != nil {
 		s.fail(w, r, sess, ev, err)
 		return
 	}
@@ -579,6 +649,7 @@ func (s *server) handleRename(w http.ResponseWriter, r *http.Request, sess *file
 		ev.Detail = "shares not updated: " + err.Error()
 	}
 	s.record(r, sess, ev)
+	s.watch(sess, writeEvent{kind: "rename", name: view.ownerPath(target)})
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
@@ -596,18 +667,33 @@ func (s *server) handleDelete(w http.ResponseWriter, r *http.Request, sess *file
 		s.fail(w, r, sess, ev, err)
 		return
 	}
-	if _, err := view.root.Lstat(rel); err != nil {
+	if _, err := view.fs.Lstat(rel); err != nil {
 		s.fail(w, r, sess, ev, err)
 		return
 	}
-	if err := view.root.RemoveAll(rel); err != nil {
+	if sess.versionDays > 0 {
+		if err := s.versions.keepTree(s.driveRefFor(sess, view), view, rel, sess.versionDays); err != nil {
+			s.fail(w, r, sess, ev, err)
+			return
+		}
+	}
+	if err := view.fs.RemoveAll(rel); err != nil {
 		s.fail(w, r, sess, ev, err)
 		return
 	}
-	s.invalidateUsage(view.home)
+	s.invalidateUsage(view.usageKey)
 	if err := s.store.pathDeleted(sess.resource, view.owner, view.ownerPath(rel)); err != nil {
 		ev.Detail = "shares not updated: " + err.Error()
 	}
 	s.record(r, sess, ev)
+	s.watch(sess, writeEvent{kind: "delete", name: view.ownerPath(rel)})
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+// lockedOr explains a read-only view: a lockdown, or err.
+func lockedOr(view *driveView, err error) error {
+	if view.locked {
+		return errLocked
+	}
+	return err
 }

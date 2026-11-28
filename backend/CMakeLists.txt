@@ -27,13 +27,69 @@ FetchContent_MakeAvailable(crow)
 find_package(Threads REQUIRED)
 find_package(SQLite3 REQUIRED)
 find_package(OpenSSL REQUIRED)
-find_package(LibSSH2 QUIET)
-if (NOT LibSSH2_FOUND)
-  find_package(PkgConfig QUIET)
-  if (PkgConfig_FOUND)
-    pkg_check_modules(LIBSSH2 QUIET IMPORTED_TARGET libssh2)
+
+# ── libssh2 (SSH proxy, SFTP transfer, vault rotation) ──
+# ENDORIUMFORT_LIBSSH2_TARGET ends up as the target to link, or empty when SSH
+# support is disabled. Resolution order:
+#   1. the bundled copy in lib/vendor/libssh2 (see lib/vendor/README.md), built
+#      statically against the same OpenSSL as the backend (default);
+#   2. a system libssh2 (find_package, then pkg-config).
+# -DENDORIUMFORT_VENDORED_LIBSSH2=OFF forces the system copy (distro packaging).
+option(ENDORIUMFORT_VENDORED_LIBSSH2
+  "Build the bundled libssh2 from lib/vendor/libssh2" ON)
+set(ENDORIUMFORT_LIBSSH2_TARGET "")
+set(_ef_vendored_libssh2 "${CMAKE_CURRENT_SOURCE_DIR}/lib/vendor/libssh2")
+
+# Function scope keeps the settings below from leaking into the rest of the
+# build (BUILD_TESTING in particular is ours). The policy defaults make
+# libssh2's option()/set(CACHE) honor these values: its
+# cmake_minimum_required(3.7) would otherwise reset CMP0077/CMP0126 to OLD.
+function(_ef_add_vendored_libssh2 dir)
+  set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+  set(CMAKE_POLICY_DEFAULT_CMP0126 NEW)
+  set(BUILD_SHARED_LIBS OFF)
+  set(BUILD_STATIC_LIBS ON)
+  set(BUILD_EXAMPLES OFF)
+  set(BUILD_TESTING OFF)
+  set(CRYPTO_BACKEND OpenSSL)
+  set(ENABLE_ZLIB_COMPRESSION OFF)
+  set(ENABLE_DEBUG_LOGGING OFF)  # the trace can contain protocol secrets
+  # EXCLUDE_FROM_ALL: only what the backend links is built; nothing of
+  # libssh2 (headers, man pages) is installed into our packages.
+  add_subdirectory("${dir}" "${CMAKE_CURRENT_BINARY_DIR}/libssh2" EXCLUDE_FROM_ALL)
+endfunction()
+
+if (ENDORIUMFORT_VENDORED_LIBSSH2 AND EXISTS "${_ef_vendored_libssh2}/CMakeLists.txt")
+  _ef_add_vendored_libssh2("${_ef_vendored_libssh2}")
+  set(ENDORIUMFORT_LIBSSH2_TARGET libssh2::libssh2)
+  message(STATUS "libssh2: bundled copy (lib/vendor/libssh2)")
+else()
+  find_package(LibSSH2 QUIET)
+  if (LibSSH2_FOUND)
+    set(ENDORIUMFORT_LIBSSH2_TARGET LibSSH2::LibSSH2)
+  else()
+    find_package(PkgConfig QUIET)
+    if (PkgConfig_FOUND)
+      pkg_check_modules(LIBSSH2 QUIET IMPORTED_TARGET libssh2)
+    endif()
+    if (TARGET PkgConfig::LIBSSH2)
+      set(ENDORIUMFORT_LIBSSH2_TARGET PkgConfig::LIBSSH2)
+    endif()
+  endif()
+  if (ENDORIUMFORT_LIBSSH2_TARGET)
+    message(STATUS "libssh2: system copy (${ENDORIUMFORT_LIBSSH2_TARGET})")
   endif()
 endif()
+
+# Links libssh2 into <tgt> and turns the SSH code paths on. Test targets that
+# compile ssh-dependent sources (models.h, app_context.h) call it too, so the
+# struct layouts match the backend.
+function(endoriumfort_enable_ssh tgt)
+  if (ENDORIUMFORT_LIBSSH2_TARGET)
+    target_link_libraries(${tgt} PRIVATE ${ENDORIUMFORT_LIBSSH2_TARGET})
+    target_compile_definitions(${tgt} PRIVATE ENDORIUMFORT_SSH_ENABLED)
+  endif()
+endfunction()
 
 # Version is now managed by build-all.sh/ps1 (change-detection based).
 # Manual fallback: increment on every build if version.h is missing.
@@ -72,16 +128,75 @@ if (ENDORIUMFORT_POSTGRES)
 endif()
 
 # ── Core (Community edition) sources — no premium code ──
+# Remote Browser Isolation: the WebSocket routes and the Chromium / CDP engine.
+set(ENDORIUMFORT_RBI_SRCS
+  src/rbi.cc
+  src/rbi_engine.cc
+  src/rbi_files.cc
+  src/rbi_drive.cc
+)
+
+# HTTP reverse proxy (http_proxy.h): the raw client and the request handling.
+set(ENDORIUMFORT_HTTP_PROXY_SRCS
+  src/http_proxy.cc
+  src/http_proxy_client.cc
+)
+
+# Runtime integration settings (settings.h): the store and the key catalog.
+set(ENDORIUMFORT_SETTINGS_SRCS
+  src/settings.cc
+  src/settings_catalog.cc
+)
+
+# AppContext implementation, one file per domain (src/context/). Test targets
+# that need the context list the same sources through this variable.
+set(ENDORIUMFORT_CONTEXT_SRCS
+  src/context/app_context_auth_sessions.cc
+  src/context/app_context_rate_limit.cc
+  src/context/app_context_ssrf_guard.cc
+  src/context/app_context_lifecycle.cc
+  src/context/app_context_audit.cc
+  src/context/app_context_devices.cc
+  src/context/app_context_api_tokens.cc
+  src/context/app_context_known_devices.cc
+  src/context/app_context_sessions.cc
+  src/context/app_context_resources.cc
+  src/context/app_context_users.cc
+  src/context/app_context_permissions.cc
+  src/context/app_context_mfa.cc
+  src/context/app_context_recordings.cc
+  src/context/app_context_governance.cc
+)
+
+# Route handlers, one file per API domain (src/routes/). Test targets that
+# exercise the routes list the same sources through this variable.
+set(ENDORIUMFORT_ROUTES_SRCS
+  src/jumphost.cc
+  src/routes/routes_helpers.cc
+  src/routes/health_routes.cc
+  src/routes/auth_routes.cc
+  src/routes/totp_routes.cc
+  src/routes/device_routes.cc
+  src/routes/known_device_routes.cc
+  src/routes/user_routes.cc
+  src/routes/resource_routes.cc
+  src/routes/session_routes.cc
+  src/routes/session_policy.cc
+  src/routes/audit_routes.cc
+  src/routes/report_routes.cc
+  src/routes/stats_routes.cc
+)
+
 add_executable(endoriumfort_backend
   src/main.cc
-  src/app_context.cc
-  src/http_proxy.cc
+  ${ENDORIUMFORT_CONTEXT_SRCS}
+  ${ENDORIUMFORT_HTTP_PROXY_SRCS}
   src/scim_query.cc
   src/audit_query.cc
   src/reporting.cc
-  src/routes.cc
+  ${ENDORIUMFORT_ROUTES_SRCS}
   src/route_common.cc
-  src/settings.cc
+  ${ENDORIUMFORT_SETTINGS_SRCS}
   src/settings_routes.cc
   src/ssh_guard.cc
   src/ssh_guard_routes.cc
@@ -91,8 +206,10 @@ add_executable(endoriumfort_backend
   src/license.cc
   src/ssh.cc
   src/ssh_transfer.cc
-  src/rbi.cc
+  ${ENDORIUMFORT_RBI_SRCS}
   src/fileshare.cc
+  src/app_access.cc
+  src/app_access_admin.cc
   src/session_recording.cc
 )
 
@@ -121,6 +238,14 @@ endif()
 set(ENDORIUMFORT_LICENSE_LOCAL_KID "" CACHE STRING "Machine-local test license issuer kid")
 set(ENDORIUMFORT_LICENSE_LOCAL_ED25519 "" CACHE STRING "Its Ed25519 public key (base64url SPKI DER)")
 set(ENDORIUMFORT_LICENSE_LOCAL_MLDSA "" CACHE STRING "Its ML-DSA-65 public key (base64url SPKI DER)")
+# Environment fallback (set by mise from keys/dev/license-dev.env, see
+# scripts/gen-dev-license.sh): each developer uses their own issuer without
+# editing license.h. An explicit -D value wins.
+foreach(_v KID ED25519 MLDSA)
+  if (NOT ENDORIUMFORT_LICENSE_LOCAL_${_v} AND DEFINED ENV{ENDORIUMFORT_LICENSE_LOCAL_${_v}})
+    set(ENDORIUMFORT_LICENSE_LOCAL_${_v} "$ENV{ENDORIUMFORT_LICENSE_LOCAL_${_v}}" CACHE STRING "" FORCE)
+  endif()
+endforeach()
 if (ENDORIUMFORT_LICENSE_LOCAL_KID)
   target_compile_definitions(endoriumfort_backend PRIVATE
     ENDORIUMFORT_LICENSE_LOCAL_KID="${ENDORIUMFORT_LICENSE_LOCAL_KID}"
@@ -147,24 +272,66 @@ else()
 endif()
 option(ENDORIUMFORT_PRO "Build the Enterprise edition (include pro/ modules)" ${_ef_pro_default})
 if (ENDORIUMFORT_PRO)
+  # Premium modules that are split over several files (each list is also used
+  # by the test targets that exercise them).
+  set(ENDORIUMFORT_PRO_TUNNEL_SRCS
+    src/pro/tunnel.cc
+    src/pro/tunnel_support.cc
+    src/pro/tunnel_ticket_routes.cc
+    src/pro/tunnel_ws_routes.cc
+  )
+  set(ENDORIUMFORT_PRO_ENTERPRISE_SRCS
+    src/pro/enterprise.cc
+    src/pro/enterprise_support.cc
+    src/pro/enterprise_sso.cc
+    src/pro/enterprise_scim.cc
+    src/pro/enterprise_integrations.cc
+  )
+  set(ENDORIUMFORT_PRO_SIEM_SRCS
+    src/pro/siem.cc
+    src/pro/siem_format.cc
+  )
+  # ACME DNS-01 for the applications domain (#133): client, DNS providers,
+  # routes + renewal. POSIX sockets and the resolver: not on Windows.
+  set(ENDORIUMFORT_PRO_ACME_SRCS
+    src/pro/acme_client.cc
+    src/pro/acme_dns.cc
+    src/pro/acme_routes.cc
+  )
+  # Relay (#114): control plane, outbound link route + dial seam, and the
+  # transport-agnostic stream multiplexer (relay_link.cc, unit-tested).
+  set(ENDORIUMFORT_PRO_RELAY_SRCS
+    src/pro/relay.cc
+    src/pro/relay_tunnel.cc
+    src/pro/relay_proxy.cc
+    src/pro/relay_store.cc
+    src/pro/relay_enroll.cc
+    src/pro/relay_link.cc
+  )
+  # ITDR (#75): rules, playbooks and admin routes (itdr.cc), persisted journal
+  # reader and aggregates (itdr_journal.cc, #203); shared header itdr_internal.h.
+  set(ENDORIUMFORT_PRO_ITDR_SRCS
+    src/pro/itdr.cc
+    src/pro/itdr_journal.cc
+  )
   target_sources(endoriumfort_backend PRIVATE
     src/pro/pro_features.cc
     src/pro/cluster.cc
-    src/pro/relay.cc
+    ${ENDORIUMFORT_PRO_RELAY_SRCS}
     src/pro/rdp.cc
     src/pro/vnc.cc
-    src/pro/tunnel.cc
+    ${ENDORIUMFORT_PRO_TUNNEL_SRCS}
     src/pro/recording.cc
     src/pro/access_governance.cc
-    src/pro/enterprise.cc
-    src/pro/siem.cc
+    ${ENDORIUMFORT_PRO_ENTERPRISE_SRCS}
+    ${ENDORIUMFORT_PRO_SIEM_SRCS}
     src/pro/security_center.cc
     src/pro/governance.cc
     src/pro/session_premium.cc
     src/pro/scheduler.cc
     src/pro/vault_rotation.cc
     src/pro/vault_dynamic.cc
-    src/pro/itdr.cc
+    ${ENDORIUMFORT_PRO_ITDR_SRCS}
     src/pro/k8s.cc
     src/pro/branding.cc
     src/pro/rbi_recording.cc
@@ -175,8 +342,20 @@ if (ENDORIUMFORT_PRO)
     src/pro/db_guard.cc
     src/pro/db_guard_sql.cc
     src/pro/db_guard_routes.cc
+    src/pro/fileshare_dav.cc
+    src/pro/fileshare_evidence.cc
+    src/pro/evidence.cc
+    src/pro/fileshare_view.cc
+    src/pro/fileshare_versions.cc
+    src/pro/office_anomaly.cc
+    src/pro/web_autologin.cc
+    src/pro/web_dlp.cc
     src/pro/recording_search.cc
   )
+  if (NOT WIN32)
+    target_sources(endoriumfort_backend PRIVATE ${ENDORIUMFORT_PRO_ACME_SRCS})
+    target_link_libraries(endoriumfort_backend PRIVATE resolv)
+  endif()
   target_compile_definitions(endoriumfort_backend PRIVATE ENDORIUMFORT_PRO)
   # forkpty(3) for the Kubernetes exec PTY bridge (Linux: libutil).
   if (NOT WIN32)
@@ -188,12 +367,8 @@ endif()
 
 target_link_libraries(endoriumfort_backend PRIVATE endoriumfort_db OpenSSL::SSL OpenSSL::Crypto)
 
-if (LibSSH2_FOUND)
-  target_link_libraries(endoriumfort_backend PRIVATE LibSSH2::LibSSH2)
-  target_compile_definitions(endoriumfort_backend PRIVATE ENDORIUMFORT_SSH_ENABLED)
-elseif (TARGET PkgConfig::LIBSSH2)
-  target_link_libraries(endoriumfort_backend PRIVATE PkgConfig::LIBSSH2)
-  target_compile_definitions(endoriumfort_backend PRIVATE ENDORIUMFORT_SSH_ENABLED)
+if (ENDORIUMFORT_LIBSSH2_TARGET)
+  endoriumfort_enable_ssh(endoriumfort_backend)
 else()
   message(WARNING "LibSSH2 not found: SSH proxy disabled")
 endif()
@@ -217,6 +392,17 @@ if (BUILD_TESTING)
   add_executable(endoriumfort_backend_tests
     tests/utils_test.cc
   )
+
+  add_executable(endoriumfort_backend_jumphost_tests
+    tests/jumphost_test.cc
+    src/jumphost.cc
+  )
+  target_include_directories(endoriumfort_backend_jumphost_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+  find_package(Threads REQUIRED)
+  target_link_libraries(endoriumfort_backend_jumphost_tests PRIVATE Threads::Threads)
+  if (WIN32)
+    target_link_libraries(endoriumfort_backend_jumphost_tests PRIVATE ws2_32)
+  endif()
 
   add_executable(endoriumfort_backend_auth_mfa_tests
     tests/auth_mfa_test.cc
@@ -244,9 +430,9 @@ if (BUILD_TESTING)
 
   add_executable(endoriumfort_backend_settings_tests
     tests/settings_test.cc
-    src/settings.cc
-    src/app_context.cc
-    src/http_proxy.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
     src/scim_query.cc
     src/audit_query.cc
     src/route_common.cc
@@ -257,34 +443,34 @@ if (BUILD_TESTING)
   add_executable(endoriumfort_backend_ssh_guard_tests
     tests/ssh_guard_test.cc
     src/ssh_guard.cc
-    src/app_context.cc
-    src/http_proxy.cc
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
     src/scim_query.cc
     src/audit_query.cc
     src/route_common.cc
     src/iam_common.cc
-    src/settings.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
     src/license.cc
   )
 
   add_executable(endoriumfort_backend_device_tests
     tests/device_test.cc
-    src/app_context.cc
-    src/http_proxy.cc
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
     src/scim_query.cc
     src/route_common.cc
-    src/settings.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
     src/iam_common.cc
     src/license.cc
   )
 
   add_executable(endoriumfort_backend_api_tokens_tests
     tests/api_tokens_test.cc
-    src/app_context.cc
-    src/http_proxy.cc
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
     src/scim_query.cc
     src/route_common.cc
-    src/settings.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
     src/iam_common.cc
     src/license.cc
   )
@@ -292,34 +478,34 @@ if (BUILD_TESTING)
   if (ENDORIUMFORT_PRO)  # premium-dependent test targets (need src/pro/)
   add_executable(endoriumfort_backend_scim_routes_tests
     tests/scim_routes_test.cc
-    src/app_context.cc
-    src/http_proxy.cc
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
     src/scim_query.cc
     src/audit_query.cc
-    src/routes.cc
-    src/reporting.cc  # routes.cc serves /api/reports
-    src/fileshare.cc  # routes.cc calls fileshare_purge_space()
+    ${ENDORIUMFORT_ROUTES_SRCS}
+    src/reporting.cc  # the route sources serve /api/reports
+    src/fileshare.cc  # the route sources call fileshare_purge_space()
     src/route_common.cc
-    src/settings.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
     src/iam_common.cc
     src/license.cc
     src/pro/cluster.cc
     src/pro/vnc.cc
-    src/pro/enterprise.cc
-    src/pro/siem.cc
+    ${ENDORIUMFORT_PRO_ENTERPRISE_SRCS}
+    ${ENDORIUMFORT_PRO_SIEM_SRCS}
   )
 
   add_executable(endoriumfort_backend_security_alerts_tests
     tests/security_alerts_test.cc
-    src/app_context.cc
-    src/http_proxy.cc
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
     src/scim_query.cc
     src/audit_query.cc
-    src/routes.cc
-    src/reporting.cc  # routes.cc serves /api/reports
-    src/fileshare.cc  # routes.cc calls fileshare_purge_space()
+    ${ENDORIUMFORT_ROUTES_SRCS}
+    src/reporting.cc  # the route sources serve /api/reports
+    src/fileshare.cc  # the route sources call fileshare_purge_space()
     src/route_common.cc
-    src/settings.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
     src/iam_common.cc
     src/license.cc
     src/pro/security_center.cc
@@ -327,15 +513,15 @@ if (BUILD_TESTING)
 
   add_executable(endoriumfort_backend_siem_tests
     tests/siem_test.cc
-    src/app_context.cc
-    src/http_proxy.cc
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
     src/scim_query.cc
     src/audit_query.cc
     src/route_common.cc
-    src/settings.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
     src/iam_common.cc
     src/license.cc
-    src/pro/siem.cc
+    ${ENDORIUMFORT_PRO_SIEM_SRCS}
   )
 
   add_executable(endoriumfort_backend_vault_gen_tests
@@ -536,13 +722,8 @@ if (BUILD_TESTING)
   target_link_libraries(endoriumfort_backend_license_tests PRIVATE OpenSSL::SSL OpenSSL::Crypto)
 
   if (ENDORIUMFORT_PRO)  # pro test ssh defs
-  if (LibSSH2_FOUND)
-    target_compile_definitions(endoriumfort_backend_scim_routes_tests PRIVATE ENDORIUMFORT_SSH_ENABLED)
-    target_compile_definitions(endoriumfort_backend_security_alerts_tests PRIVATE ENDORIUMFORT_SSH_ENABLED)
-  elseif (TARGET PkgConfig::LIBSSH2)
-    target_compile_definitions(endoriumfort_backend_scim_routes_tests PRIVATE ENDORIUMFORT_SSH_ENABLED)
-    target_compile_definitions(endoriumfort_backend_security_alerts_tests PRIVATE ENDORIUMFORT_SSH_ENABLED)
-  endif()
+  endoriumfort_enable_ssh(endoriumfort_backend_scim_routes_tests)
+  endoriumfort_enable_ssh(endoriumfort_backend_security_alerts_tests)
   endif()
 
   if (ENDORIUMFORT_PRO)  # pro test win32
@@ -553,6 +734,7 @@ if (BUILD_TESTING)
   endif()
 
   add_test(NAME backend_utils_test COMMAND endoriumfort_backend_tests)
+  add_test(NAME backend_jumphost_test COMMAND endoriumfort_backend_jumphost_tests)
   add_test(NAME backend_auth_mfa_test COMMAND endoriumfort_backend_auth_mfa_tests)
   add_test(NAME backend_runtime_config_test COMMAND endoriumfort_backend_runtime_config_tests)
   add_test(NAME backend_scim_query_test COMMAND endoriumfort_backend_scim_query_tests)
@@ -564,12 +746,12 @@ if (BUILD_TESTING)
   # Resource secrets survive a restart and an edit, with or without vault key.
   add_executable(endoriumfort_backend_resource_secret_tests
     tests/resource_secret_test.cc
-    src/app_context.cc
-    src/http_proxy.cc
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
     src/scim_query.cc
     src/audit_query.cc
     src/route_common.cc
-    src/settings.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
     src/iam_common.cc
     src/license.cc
   )
@@ -592,12 +774,12 @@ if (BUILD_TESTING)
   # Failed sign-ins: no block for a few typos, backoff from 10 failures.
   add_executable(endoriumfort_backend_login_backoff_tests
     tests/login_backoff_test.cc
-    src/app_context.cc
-    src/http_proxy.cc
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
     src/scim_query.cc
     src/audit_query.cc
     src/route_common.cc
-    src/settings.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
     src/iam_common.cc
     src/license.cc
   )
@@ -632,21 +814,31 @@ if (BUILD_TESTING)
   add_test(NAME backend_vault_gen_test COMMAND endoriumfort_backend_vault_gen_tests)
   add_test(NAME backend_itdr_geo_test COMMAND endoriumfort_backend_itdr_geo_tests)
 
-  # Agent tunnels follow the session access policy (pro/tunnel.cc).
+  # Outbound relay stream multiplexer (#159): framing, flow control, half-close.
+  add_executable(endoriumfort_backend_relay_link_tests
+    tests/relay_link_test.cc
+    src/pro/relay_link.cc
+  )
+  target_include_directories(endoriumfort_backend_relay_link_tests
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+  target_link_libraries(endoriumfort_backend_relay_link_tests PRIVATE Threads::Threads)
+  add_test(NAME backend_relay_link_test COMMAND endoriumfort_backend_relay_link_tests)
+
+  # Agent tunnels follow the session access policy (pro/tunnel_ticket_routes.cc, pro/tunnel_ws_routes.cc).
   add_executable(endoriumfort_backend_agent_tunnel_jit_tests
     tests/agent_tunnel_jit_test.cc
-    src/app_context.cc
-    src/http_proxy.cc
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
     src/scim_query.cc
     src/audit_query.cc
-    src/routes.cc
-    src/reporting.cc  # routes.cc serves /api/reports
-    src/fileshare.cc  # routes.cc calls fileshare_purge_space()
+    ${ENDORIUMFORT_ROUTES_SRCS}
+    src/reporting.cc  # the route sources serve /api/reports
+    src/fileshare.cc  # the route sources call fileshare_purge_space()
     src/route_common.cc
-    src/settings.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
     src/iam_common.cc
     src/license.cc
-    src/pro/tunnel.cc
+    ${ENDORIUMFORT_PRO_TUNNEL_SRCS}
     src/pro/db_proxy.cc   # tunnel.cc hands "postgres" resources to the proxy
     src/pro/db_dynamic.cc
     src/pro/db_guard.cc
@@ -668,6 +860,102 @@ if (BUILD_TESTING)
   endif()
   add_test(NAME backend_agent_tunnel_jit_test COMMAND endoriumfort_backend_agent_tunnel_jit_tests)
 
+  # File traceability (#107): core search route + EE evidence pack against a
+  # fake file share service (POSIX sockets).
+  if (NOT WIN32)
+    add_executable(endoriumfort_backend_fileshare_trace_tests
+      tests/fileshare_trace_test.cc
+      ${ENDORIUMFORT_CONTEXT_SRCS}
+      ${ENDORIUMFORT_HTTP_PROXY_SRCS}
+      src/fileshare.cc
+      src/route_common.cc
+      ${ENDORIUMFORT_SETTINGS_SRCS}
+      src/iam_common.cc
+      src/license.cc
+      src/pro/fileshare_evidence.cc
+      src/pro/evidence.cc
+      src/pro/fileshare_view.cc
+    )
+    target_include_directories(endoriumfort_backend_fileshare_trace_tests
+      PRIVATE
+        ${crow_SOURCE_DIR}/include
+        ${asio_SOURCE_DIR}/asio/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
+    target_compile_definitions(endoriumfort_backend_fileshare_trace_tests PRIVATE ASIO_STANDALONE)
+    endoriumfort_enable_ssh(endoriumfort_backend_fileshare_trace_tests)
+    target_link_libraries(endoriumfort_backend_fileshare_trace_tests
+      PRIVATE endoriumfort_db OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
+    add_test(NAME backend_fileshare_trace_test COMMAND endoriumfort_backend_fileshare_trace_tests)
+  endif()
+
+  # Server-side sign-in (#134): resource fields, plan, sealed ticket claim and,
+  # with ENDORIUMFORT_RBI_CHROMIUM set, the isolated browser signing in.
+  if (NOT WIN32)
+    add_executable(endoriumfort_backend_web_autologin_tests
+      tests/web_autologin_test.cc
+      ${ENDORIUMFORT_CONTEXT_SRCS}
+      ${ENDORIUMFORT_HTTP_PROXY_SRCS}
+      ${ENDORIUMFORT_RBI_SRCS}
+      src/scim_query.cc
+      src/audit_query.cc
+      ${ENDORIUMFORT_ROUTES_SRCS}
+      src/reporting.cc
+      src/fileshare.cc
+      src/app_access.cc
+      src/app_access_admin.cc
+      src/route_common.cc
+      ${ENDORIUMFORT_SETTINGS_SRCS}
+      src/iam_common.cc
+      src/license.cc
+      src/pro/web_autologin.cc
+    )
+    target_include_directories(endoriumfort_backend_web_autologin_tests
+      PRIVATE
+        ${crow_SOURCE_DIR}/include
+        ${asio_SOURCE_DIR}/asio/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
+    target_compile_definitions(endoriumfort_backend_web_autologin_tests PRIVATE ASIO_STANDALONE)
+    endoriumfort_enable_ssh(endoriumfort_backend_web_autologin_tests)
+    target_link_libraries(endoriumfort_backend_web_autologin_tests
+      PRIVATE endoriumfort_db OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
+    add_test(NAME backend_web_autologin_test COMMAND endoriumfort_backend_web_autologin_tests)
+  endif()
+
+  # ACME DNS-01 (#133): JWS, CSR, provider signatures (SigV4, OVH, TSIG) and,
+  # when EF_ACME_E2E points at a Pebble directory, a full issuance.
+  if (NOT WIN32)
+    add_executable(endoriumfort_backend_acme_tests
+      tests/acme_test.cc
+      ${ENDORIUMFORT_CONTEXT_SRCS}
+      ${ENDORIUMFORT_HTTP_PROXY_SRCS}
+      src/scim_query.cc
+      src/audit_query.cc
+      ${ENDORIUMFORT_ROUTES_SRCS}
+      src/reporting.cc
+      src/fileshare.cc
+      src/app_access.cc
+      src/app_access_admin.cc
+      src/route_common.cc
+      ${ENDORIUMFORT_SETTINGS_SRCS}
+      src/iam_common.cc
+      src/license.cc
+      ${ENDORIUMFORT_PRO_ACME_SRCS}
+    )
+    target_include_directories(endoriumfort_backend_acme_tests
+      PRIVATE
+        ${crow_SOURCE_DIR}/include
+        ${asio_SOURCE_DIR}/asio/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
+    target_compile_definitions(endoriumfort_backend_acme_tests PRIVATE ASIO_STANDALONE)
+    endoriumfort_enable_ssh(endoriumfort_backend_acme_tests)
+    target_link_libraries(endoriumfort_backend_acme_tests
+      PRIVATE endoriumfort_db OpenSSL::SSL OpenSSL::Crypto Threads::Threads resolv)
+    add_test(NAME backend_acme_test COMMAND endoriumfort_backend_acme_tests)
+  endif()
+
   # Database proxy: wire protocol, SCRAM, relay state machine and SQL guard
   # (pure parts), plus an end-to-end run against a local PostgreSQL when its
   # binaries are installed (skipped otherwise).
@@ -684,11 +972,11 @@ if (BUILD_TESTING)
   # Recording search: text extraction (pure) and the index on SQLite FTS5.
   add_executable(endoriumfort_backend_recording_search_tests
     tests/recording_search_test.cc
-    src/app_context.cc
-    src/http_proxy.cc
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
     src/scim_query.cc
     src/route_common.cc
-    src/settings.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
     src/iam_common.cc
     src/license.cc
     src/pro/recording_search.cc
@@ -704,13 +992,39 @@ if (BUILD_TESTING)
     PRIVATE endoriumfort_db OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
   add_test(NAME backend_recording_search_test COMMAND endoriumfort_backend_recording_search_tests)
 
+  # ITDR on the persisted journal (#203): resume without duplicate or gap,
+  # multi-day windows, expired position, purge.
+  add_executable(endoriumfort_backend_itdr_journal_tests
+    tests/itdr_journal_test.cc
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
+    src/scim_query.cc
+    src/audit_query.cc
+    src/route_common.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
+    src/iam_common.cc
+    src/license.cc
+    src/pro/scheduler.cc
+    ${ENDORIUMFORT_PRO_ITDR_SRCS}
+  )
+  target_include_directories(endoriumfort_backend_itdr_journal_tests
+    PRIVATE
+      ${crow_SOURCE_DIR}/include
+      ${asio_SOURCE_DIR}/asio/include
+      ${CMAKE_CURRENT_SOURCE_DIR}/src
+  )
+  target_compile_definitions(endoriumfort_backend_itdr_journal_tests PRIVATE ASIO_STANDALONE)
+  target_link_libraries(endoriumfort_backend_itdr_journal_tests
+    PRIVATE endoriumfort_db OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
+  add_test(NAME backend_itdr_journal_test COMMAND endoriumfort_backend_itdr_journal_tests)
+
   add_executable(endoriumfort_backend_db_proxy_e2e_tests
     tests/db_proxy_e2e_test.cc
-    src/app_context.cc
-    src/http_proxy.cc
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
     src/scim_query.cc
     src/route_common.cc
-    src/settings.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
     src/iam_common.cc
     src/license.cc
     src/pro/db_proxy.cc
@@ -729,5 +1043,100 @@ if (BUILD_TESTING)
     PRIVATE endoriumfort_db OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
   add_test(NAME backend_db_proxy_e2e_test COMMAND endoriumfort_backend_db_proxy_e2e_tests)
   endif()
+
+  # Refactor safety net: pins the HTTP status of every src/routes/ route per
+  # identity (see tests/route_characterization_test.cc). Both editions.
+  add_executable(endoriumfort_backend_route_characterization_tests
+    tests/route_characterization_test.cc
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
+    src/scim_query.cc
+    src/audit_query.cc
+    ${ENDORIUMFORT_ROUTES_SRCS}
+    src/reporting.cc
+    src/fileshare.cc
+    src/route_common.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
+    src/iam_common.cc
+    src/license.cc
+  )
+  target_include_directories(endoriumfort_backend_route_characterization_tests
+    PRIVATE
+      ${crow_SOURCE_DIR}/include
+      ${asio_SOURCE_DIR}/asio/include
+      ${CMAKE_CURRENT_SOURCE_DIR}/src
+      ${CMAKE_CURRENT_SOURCE_DIR}/tests
+  )
+  target_compile_definitions(endoriumfort_backend_route_characterization_tests PRIVATE ASIO_STANDALONE)
+  endoriumfort_enable_ssh(endoriumfort_backend_route_characterization_tests)
+  target_link_libraries(endoriumfort_backend_route_characterization_tests
+    PRIVATE endoriumfort_db OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
+  if (WIN32)
+    target_link_libraries(endoriumfort_backend_route_characterization_tests PRIVATE ws2_32 mswsock)
+  endif()
+  add_test(NAME backend_route_characterization_test COMMAND endoriumfort_backend_route_characterization_tests)
+
+  # Known devices (#122): office resources and the device MFA check.
+  add_executable(endoriumfort_backend_known_devices_tests
+    tests/known_devices_test.cc
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
+    src/scim_query.cc
+    src/audit_query.cc
+    ${ENDORIUMFORT_ROUTES_SRCS}
+    src/reporting.cc
+    src/fileshare.cc
+    src/route_common.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
+    src/iam_common.cc
+    src/license.cc
+  )
+  target_include_directories(endoriumfort_backend_known_devices_tests
+    PRIVATE
+      ${crow_SOURCE_DIR}/include
+      ${asio_SOURCE_DIR}/asio/include
+      ${CMAKE_CURRENT_SOURCE_DIR}/src
+  )
+  target_compile_definitions(endoriumfort_backend_known_devices_tests PRIVATE ASIO_STANDALONE)
+  endoriumfort_enable_ssh(endoriumfort_backend_known_devices_tests)
+  target_link_libraries(endoriumfort_backend_known_devices_tests
+    PRIVATE endoriumfort_db OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
+  if (WIN32)
+    target_link_libraries(endoriumfort_backend_known_devices_tests PRIVATE ws2_32 mswsock)
+  endif()
+  add_test(NAME backend_known_devices_test COMMAND endoriumfort_backend_known_devices_tests)
+
+  # Direct web access (#132): resource fields, app tickets, gate session check.
+  add_executable(endoriumfort_backend_app_access_tests
+    tests/app_access_test.cc
+    ${ENDORIUMFORT_CONTEXT_SRCS}
+    ${ENDORIUMFORT_HTTP_PROXY_SRCS}
+    src/scim_query.cc
+    src/audit_query.cc
+    ${ENDORIUMFORT_ROUTES_SRCS}
+    src/reporting.cc
+    src/fileshare.cc
+    src/app_access.cc
+    src/app_access_admin.cc
+    src/route_common.cc
+    ${ENDORIUMFORT_SETTINGS_SRCS}
+    src/iam_common.cc
+    src/license.cc
+  )
+  target_include_directories(endoriumfort_backend_app_access_tests
+    PRIVATE
+      ${crow_SOURCE_DIR}/include
+      ${asio_SOURCE_DIR}/asio/include
+      ${CMAKE_CURRENT_SOURCE_DIR}/src
+  )
+  target_compile_definitions(endoriumfort_backend_app_access_tests PRIVATE ASIO_STANDALONE)
+  endoriumfort_enable_ssh(endoriumfort_backend_app_access_tests)
+  target_link_libraries(endoriumfort_backend_app_access_tests
+    PRIVATE endoriumfort_db OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
+  if (WIN32)
+    target_link_libraries(endoriumfort_backend_app_access_tests PRIVATE ws2_32 mswsock)
+  endif()
+  add_test(NAME backend_app_access_test COMMAND endoriumfort_backend_app_access_tests)
+
   add_test(NAME backend_license_test COMMAND endoriumfort_backend_license_tests)
 endif()

@@ -1,0 +1,329 @@
+{
+  "nodes": [
+    {
+      "id": "$graphify-root$_agent_logging_go",
+      "label": "logging.go",
+      "file_type": "code",
+      "source_file": "agent/logging.go",
+      "source_location": "L1"
+    },
+    {
+      "id": "$graphify-root$_agent_logging_defaultlogdir",
+      "label": "defaultLogDir()",
+      "file_type": "code",
+      "source_file": "agent/logging.go",
+      "source_location": "L16"
+    },
+    {
+      "id": "$graphify-root$_agent_logging_setupfilelogging",
+      "label": "setupFileLogging()",
+      "file_type": "code",
+      "source_file": "agent/logging.go",
+      "source_location": "L33"
+    },
+    {
+      "id": "$graphify-root$_agent_logging_logevent",
+      "label": "logEvent()",
+      "file_type": "code",
+      "source_file": "agent/logging.go",
+      "source_location": "L52"
+    }
+  ],
+  "edges": [
+    {
+      "source": "$graphify-root$_agent_logging_go",
+      "target": "go_pkg_encoding_json",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "agent/logging.go",
+      "source_location": "L4",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_agent_logging_go",
+      "target": "go_pkg_io",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "agent/logging.go",
+      "source_location": "L5",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_agent_logging_go",
+      "target": "go_pkg_log",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "agent/logging.go",
+      "source_location": "L6",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_agent_logging_go",
+      "target": "go_pkg_os",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "agent/logging.go",
+      "source_location": "L7",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_agent_logging_go",
+      "target": "go_pkg_path_filepath",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "agent/logging.go",
+      "source_location": "L8",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_agent_logging_go",
+      "target": "go_pkg_runtime",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "agent/logging.go",
+      "source_location": "L9",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_agent_logging_go",
+      "target": "go_pkg_strings",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "agent/logging.go",
+      "source_location": "L10",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_agent_logging_go",
+      "target": "go_pkg_time",
+      "relation": "imports_from",
+      "confidence": "EXTRACTED",
+      "source_file": "agent/logging.go",
+      "source_location": "L11",
+      "weight": 1.0,
+      "context": "import"
+    },
+    {
+      "source": "$graphify-root$_agent_logging_go",
+      "target": "$graphify-root$_agent_logging_defaultlogdir",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "agent/logging.go",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_agent_logging_go",
+      "target": "$graphify-root$_agent_logging_setupfilelogging",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "agent/logging.go",
+      "source_location": "L33",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_agent_logging_go",
+      "target": "$graphify-root$_agent_logging_logevent",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "agent/logging.go",
+      "source_location": "L52",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_agent_logging_setupfilelogging",
+      "target": "$graphify-root$_agent_logging_defaultlogdir",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "agent/logging.go",
+      "source_location": "L34",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "$graphify-root$_agent_logging_defaultlogdir",
+      "callee": "UserHomeDir",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L17"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_defaultlogdir",
+      "callee": "Join",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L23"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_defaultlogdir",
+      "callee": "TrimSpace",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L25"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_defaultlogdir",
+      "callee": "Getenv",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L25"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_defaultlogdir",
+      "callee": "Join",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L27"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_defaultlogdir",
+      "callee": "Join",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L30"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_setupfilelogging",
+      "callee": "MkdirAll",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L38"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_setupfilelogging",
+      "callee": "Printf",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L39"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_setupfilelogging",
+      "callee": "Join",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L42"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_setupfilelogging",
+      "callee": "OpenFile",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L43"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_setupfilelogging",
+      "callee": "Printf",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L45"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_setupfilelogging",
+      "callee": "SetOutput",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L48"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_setupfilelogging",
+      "callee": "MultiWriter",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L48"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_setupfilelogging",
+      "callee": "Printf",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L49"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_logevent",
+      "callee": "Format",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_logevent",
+      "callee": "UTC",
+      "is_member_call": true,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_logevent",
+      "callee": "Now",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L58"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_logevent",
+      "callee": "Marshal",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L60"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_logevent",
+      "callee": "Println",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L61"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_logevent",
+      "callee": "string",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L61"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_logevent",
+      "callee": "Printf",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L64"
+    },
+    {
+      "caller_nid": "$graphify-root$_agent_logging_logevent",
+      "callee": "ToUpper",
+      "is_member_call": false,
+      "language": "go",
+      "source_file": "agent/logging.go",
+      "source_location": "L64"
+    }
+  ]
+}

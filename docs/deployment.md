@@ -30,7 +30,6 @@ Minimal production-safe flow:
 
 ---
 
-
 ---
 
 ## Docker Compose (Production)
@@ -62,10 +61,10 @@ Alternative with helper script:
 ```
 
 Production notes:
+
 - Use immutable `DOCKER_TAG` values (avoid `latest`).
 - Enable ACME only when DNS and ports 80/443 are correctly exposed.
 - Keep volumes (`ef-data`, `ef-recordings`, `ef-letsencrypt`) persistent and backed up.
-
 
 ---
 
@@ -75,12 +74,12 @@ Production notes:
 published, and they are **upgraded together** — they share the file-share ticket
 format:
 
-| Image | Registry | Contents |
-|---|---|---|
-| `ghcr.io/endorium-group/endoriumfort` | GHCR | The bastion: backend, frontend, nginx |
-| `ghcr.io/endorium-group/endoriumfort-files` | GHCR | The file share service |
-| `nergyr/endoriumfort` | Docker Hub | Mirror of the bastion image |
-| `nergyr/endoriumfort-files` | Docker Hub | Mirror of the file share service |
+| Image                                       | Registry   | Contents                              |
+| ------------------------------------------- | ---------- | ------------------------------------- |
+| `ghcr.io/endorium-group/endoriumfort`       | GHCR       | The bastion: backend, frontend, nginx |
+| `ghcr.io/endorium-group/endoriumfort-files` | GHCR       | The file share service                |
+| `nergyr/endoriumfort`                       | Docker Hub | Mirror of the bastion image           |
+| `nergyr/endoriumfort-files`                 | Docker Hub | Mirror of the file share service      |
 
 **GHCR is the reference registry**: it is pushed on every release using the
 workflow's own `GITHUB_TOKEN`, and its namespace must match the organization
@@ -118,4 +117,3 @@ cosign verify-blob \
 ```
 
 ---
-

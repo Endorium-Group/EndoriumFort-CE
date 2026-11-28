@@ -9,6 +9,7 @@ Documentation hub for deployment, operations, and release notes.
 
 - Main project documentation: [README](../README.md)
 - Editions and gating: [Open-core architecture](./OPEN-CORE.md)
+- Architecture decisions: [ADR 0001 — browser RDP (`rdpgate`)](./adr/0001-rdp-navigateur.md), [ADR 0002 — outbound relay](./adr/0002-relais-sortant.md)
 
 ## Before you install: sizing
 
@@ -28,6 +29,7 @@ and the [sizing calculator](https://endorium.space/#sizing) on the EndoriumFort 
 
 - Agent tunnel and deep links: [Agent tunnel](./agent.md)
 - File share resources: [Ressources « partage de fichiers »](./fileshare.md)
+- Isolated browser compatibility (typing, files, printing, popups; applications checked): [Compatibilité du navigateur isolé](./rbi-compatibility.md)
 - Integration configuration: [Configuration des intégrations](./integration-settings.md)
 - SIEM / log export: [Export SIEM / logging](./siem-logging.md)
 - Mobile companion app: [Mobile app](./mobile-app.md)

@@ -1,0 +1,82 @@
+#:schema https://pitchfork.jdx.dev/schema.json
+# Dev stack: file share service + backend + Vite frontend (hot reload).
+# Replaces the former run-dev.sh. Start with `mise run dev`, see docs/development.md.
+#
+# Ports and build knobs come from the environment, with the same defaults as
+# before. Override them for one shell, or persistently in the git-ignored
+# pitchfork.local.toml:
+#   ENDORIUMFORT_PORT (8080)  ENDORIUMFORT_FRONTEND_PORT (5173)  EF_FS_PORT (8090)
+#   ENDORIUMFORT_BUILD_TESTING (OFF)  ENDORIUMFORT_BUILD_JOBS (cmake default;
+#   set 2 on WSL to avoid OOM)
+namespace = "endoriumfort"
+
+# --- One-shot prerequisites (run to completion, then dependents start) -------
+
+# Always runs (cmake is incremental), so a source edit is never served by a
+# stale binary. mise = true: tools and [env] (license issuer vars, GOCACHE)
+# come from mise.toml even without an activated shell.
+[daemons.backend-build]
+oneshot = true
+mise = true
+run = '''
+cmake -S backend -B backend/build -DBUILD_TESTING="${ENDORIUMFORT_BUILD_TESTING:-OFF}" &&
+cmake --build backend/build --parallel ${ENDORIUMFORT_BUILD_JOBS:-}
+'''
+
+[daemons.frontend-deps]
+oneshot = true
+mise = true
+dir = "frontend"
+run = '[ -x node_modules/.bin/vite ] || npm install'
+
+# Builds the service and creates the dev ticket key (kept across runs).
+[daemons.fileshare-build]
+oneshot = true
+mise = true
+run = '''
+mkdir -p .fileshare-dev/data &&
+if [ ! -s .fileshare-dev/secret ]; then
+  (umask 077 && od -An -tx1 -N32 /dev/urandom | tr -d ' \n' > .fileshare-dev/secret)
+fi &&
+(cd fileshare && go build -o ../.fileshare-dev/endoriumfort-files .)
+'''
+
+# --- Long-running services ---------------------------------------------------
+
+[daemons.fileshare]
+depends = ["fileshare-build"]
+run = '''
+EF_FS_LISTEN="127.0.0.1:${EF_FS_PORT:-8090}" \
+EF_FS_DATA_DIR="$PWD/.fileshare-dev/data" \
+exec .fileshare-dev/endoriumfort-files
+'''
+ready_cmd = 'nc -z 127.0.0.1 ${EF_FS_PORT:-8090}'
+
+[daemons.backend]
+depends = ["backend-build", "fileshare"]
+dir = "backend/build"
+# `mise run dev:rebuild` (incremental cmake) swaps the binary; the backend
+# restarts itself when it changes.
+watch = ["backend/build/endoriumfort_backend"]
+# WebAuthn origin/RP must match the BROWSER origin (Vite), not the proxied
+# backend Host, otherwise passkey verification fails.
+run = '''
+ENDORIUMFORT_PORT="${ENDORIUMFORT_PORT:-8080}" \
+ENDORIUMFORT_WEBAUTHN_RP_ID="${ENDORIUMFORT_WEBAUTHN_RP_ID:-localhost}" \
+ENDORIUMFORT_WEBAUTHN_ORIGIN="${ENDORIUMFORT_WEBAUTHN_ORIGIN:-http://localhost:${ENDORIUMFORT_FRONTEND_PORT:-5173}}" \
+ENDORIUMFORT_FILESHARE_SECRET_FILE="$PWD/../../.fileshare-dev/secret" \
+ENDORIUMFORT_FILESHARE_UPSTREAM="http://127.0.0.1:${EF_FS_PORT:-8090}" \
+exec ./endoriumfort_backend
+'''
+ready_cmd = 'curl -fsS "http://127.0.0.1:${ENDORIUMFORT_PORT:-8080}/api/health"'
+
+[daemons.frontend]
+mise = true
+depends = ["frontend-deps", "backend"]
+dir = "frontend"
+run = '''
+EF_API_TARGET="${EF_API_TARGET:-http://localhost:${ENDORIUMFORT_PORT:-8080}}" \
+EF_FILES_TARGET="${EF_FILES_TARGET:-http://localhost:${EF_FS_PORT:-8090}}" \
+exec npm run dev -- --host 0.0.0.0 --port "${ENDORIUMFORT_FRONTEND_PORT:-5173}"
+'''
+ready_cmd = 'nc -z 127.0.0.1 ${ENDORIUMFORT_FRONTEND_PORT:-5173}'

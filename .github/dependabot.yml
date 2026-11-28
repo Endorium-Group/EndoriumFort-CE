@@ -7,40 +7,40 @@ version: 2
 # .github/workflows/dependabot-auto-merge.yml). Major bumps stay in their own
 # PR and wait for a manual review.
 updates:
-  - package-ecosystem: "github-actions"
-    directory: "/"
+  - package-ecosystem: 'github-actions'
+    directory: '/'
     schedule:
-      interval: "monthly"
+      interval: 'monthly'
     groups:
       github-actions:
-        update-types: ["minor", "patch"]
+        update-types: ['minor', 'patch']
 
-  - package-ecosystem: "gomod"
+  - package-ecosystem: 'gomod'
     directories:
-      - "/agent"
-      - "/agent/gui"
+      - '/agent'
+      - '/agent/gui'
     schedule:
-      interval: "monthly"
+      interval: 'monthly'
     groups:
       go-modules:
-        update-types: ["minor", "patch"]
+        update-types: ['minor', 'patch']
 
-  - package-ecosystem: "npm"
+  - package-ecosystem: 'npm'
     directories:
-      - "/"
-      - "/frontend"
+      - '/'
+      - '/frontend'
     schedule:
-      interval: "monthly"
+      interval: 'monthly'
     groups:
       npm:
-        update-types: ["minor", "patch"]
+        update-types: ['minor', 'patch']
 
-  - package-ecosystem: "docker"
+  - package-ecosystem: 'docker'
     directories:
-      - "/"
-      - "/fileshare"
+      - '/'
+      - '/fileshare'
     schedule:
-      interval: "monthly"
+      interval: 'monthly'
     groups:
       docker:
-        update-types: ["minor", "patch"]
+        update-types: ['minor', 'patch']

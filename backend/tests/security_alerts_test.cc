@@ -73,8 +73,9 @@ void seed_user(AppContext &ctx, int id, const std::string &username,
   ctx.users[user.id] = user;
 }
 
-void seed_auth_session(AppContext &ctx, int user_id, const std::string &username,
-                       const std::string &role, const std::string &token) {
+void seed_auth_session(AppContext &ctx, int user_id,
+                       const std::string &username, const std::string &role,
+                       const std::string &token) {
   AuthSession auth;
   auth.userId = user_id;
   auth.user = username;
@@ -93,9 +94,8 @@ bool has_security_alert(const crow::json::rvalue &items,
                         int expected_session_id = 0) {
   for (int i = 0; i < items.size(); ++i) {
     const auto item = items[i];
-    const std::string current_type = item.has("eventType")
-                                         ? std::string(item["eventType"].s())
-                                         : "";
+    const std::string current_type =
+        item.has("eventType") ? std::string(item["eventType"].s()) : "";
     if (current_type != event_type) continue;
 
     if (!severity.empty()) {
@@ -105,7 +105,8 @@ bool has_security_alert(const crow::json::rvalue &items,
     }
 
     if (expected_session_id > 0) {
-      if (!item.has("sessionId") || item["sessionId"].i() != expected_session_id) {
+      if (!item.has("sessionId") ||
+          item["sessionId"].i() != expected_session_id) {
         continue;
       }
     }
@@ -134,16 +135,15 @@ bool test_auth_failure_burst_alert() {
   for (int i = 0; i < 8; ++i) {
     auto response = dispatch_request(
         app, crow::HTTPMethod::Post, "/api/auth/login", "",
-        "{\"user\":\"operator\",\"password\":\"WrongPassword!\"}",
-        headers);
+        "{\"user\":\"operator\",\"password\":\"WrongPassword!\"}", headers);
     if (response.code != 401 && response.code != 429) {
       return false;
     }
   }
 
-  auto alerts_response = dispatch_request(
-      app, crow::HTTPMethod::Get, "/api/security/alerts?sinceId=0",
-      "test-admin-token");
+  auto alerts_response =
+      dispatch_request(app, crow::HTTPMethod::Get,
+                       "/api/security/alerts?sinceId=0", "test-admin-token");
   if (alerts_response.code != 200) return false;
 
   auto payload = crow::json::load(alerts_response.body);

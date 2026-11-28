@@ -1,7 +1,7 @@
 name: Feature request
 description: A capability that does not exist yet and that you can describe concretely.
-title: "[feat] "
-labels: ["enhancement", "needs-triage"]
+title: '[feat] '
+labels: ['enhancement', 'needs-triage']
 body:
   - type: markdown
     attributes:

@@ -1,13 +1,13 @@
 #pragma once
 
-#include "app_context.h"
-#include "webauthn.h"
-
 #include <cctype>
 #include <cstdlib>
 #include <iostream>
 #include <sstream>
 #include <string>
+
+#include "app_context.h"
+#include "webauthn.h"
 
 struct RuntimeConfig {
   int port = 8080;
@@ -81,60 +81,62 @@ inline std::string normalize_cluster_role(std::string role) {
 inline RuntimeConfig load_runtime_config(const AppContext &ctx) {
   RuntimeConfig config;
   config.port = parse_positive_int_env("ENDORIUMFORT_PORT", config.port);
-  config.tokenTtlSeconds =
-      parse_positive_int_env("ENDORIUMFORT_TOKEN_TTL_SECONDS", ctx.token_ttl_seconds);
-  config.webauthnChallengeTtlSeconds = parse_positive_int_env(
-      "ENDORIUMFORT_WEBAUTHN_CHALLENGE_TTL_SECONDS",
-      ctx.webauthn_challenge_ttl_seconds);
+  config.tokenTtlSeconds = parse_positive_int_env(
+      "ENDORIUMFORT_TOKEN_TTL_SECONDS", ctx.token_ttl_seconds);
+  config.webauthnChallengeTtlSeconds =
+      parse_positive_int_env("ENDORIUMFORT_WEBAUTHN_CHALLENGE_TTL_SECONDS",
+                             ctx.webauthn_challenge_ttl_seconds);
   config.tunnelTicketIssueMaxAttempts = parse_positive_int_env(
       "ENDORIUMFORT_TUNNEL_TICKET_RATE_LIMIT_MAX_ATTEMPTS",
       ctx.tunnel_ticket_issue_max_attempts);
   config.tunnelTicketIssueWindowSeconds = parse_positive_int_env(
       "ENDORIUMFORT_TUNNEL_TICKET_RATE_LIMIT_WINDOW_SECONDS",
       static_cast<int>(ctx.tunnel_ticket_issue_window.count()));
-  config.tunnelCredentialTtlSeconds = parse_positive_int_env(
-      "ENDORIUMFORT_TUNNEL_CREDENTIAL_TTL_SECONDS",
-      ctx.tunnel_credential_ttl_seconds);
+  config.tunnelCredentialTtlSeconds =
+      parse_positive_int_env("ENDORIUMFORT_TUNNEL_CREDENTIAL_TTL_SECONDS",
+                             ctx.tunnel_credential_ttl_seconds);
   config.webauthnRpIdOverride = parse_string_env("ENDORIUMFORT_WEBAUTHN_RP_ID");
-  config.webauthnOriginOverride = parse_string_env("ENDORIUMFORT_WEBAUTHN_ORIGIN");
+  config.webauthnOriginOverride =
+      parse_string_env("ENDORIUMFORT_WEBAUTHN_ORIGIN");
   config.relayCertificateRequired = parse_bool_env(
       "ENDORIUMFORT_RELAY_CERT_REQUIRED", ctx.relay_certificate_required);
   config.relayCertificateTtlSeconds = parse_positive_int_env(
       "ENDORIUMFORT_RELAY_CERT_TTL_SECONDS", ctx.relay_certificate_ttl_seconds);
   config.relayTokenTtlSeconds = parse_positive_int_env(
       "ENDORIUMFORT_RELAY_TOKEN_TTL_SECONDS", ctx.relay_token_ttl_seconds);
-  config.relayEnrollmentTokenTtlSeconds = parse_positive_int_env(
-      "ENDORIUMFORT_RELAY_ENROLL_TOKEN_TTL_SECONDS",
-      ctx.relay_enrollment_token_ttl_seconds);
-  config.relayHeartbeatStaleSeconds = parse_positive_int_env(
-      "ENDORIUMFORT_RELAY_HEARTBEAT_STALE_SECONDS",
-      ctx.relay_heartbeat_stale_seconds);
-    config.clusterEnabled = parse_bool_env(
-      "ENDORIUMFORT_CLUSTER_ENABLED", ctx.cluster_enabled);
-    config.clusterNodeId = parse_string_env("ENDORIUMFORT_CLUSTER_NODE_ID");
-    config.clusterNodeLabel = parse_string_env("ENDORIUMFORT_CLUSTER_NODE_LABEL");
-    config.clusterAdvertiseAddr =
+  config.relayEnrollmentTokenTtlSeconds =
+      parse_positive_int_env("ENDORIUMFORT_RELAY_ENROLL_TOKEN_TTL_SECONDS",
+                             ctx.relay_enrollment_token_ttl_seconds);
+  config.relayHeartbeatStaleSeconds =
+      parse_positive_int_env("ENDORIUMFORT_RELAY_HEARTBEAT_STALE_SECONDS",
+                             ctx.relay_heartbeat_stale_seconds);
+  config.clusterEnabled =
+      parse_bool_env("ENDORIUMFORT_CLUSTER_ENABLED", ctx.cluster_enabled);
+  config.clusterNodeId = parse_string_env("ENDORIUMFORT_CLUSTER_NODE_ID");
+  config.clusterNodeLabel = parse_string_env("ENDORIUMFORT_CLUSTER_NODE_LABEL");
+  config.clusterAdvertiseAddr =
       parse_string_env("ENDORIUMFORT_CLUSTER_ADVERTISE_ADDR");
-    config.clusterRole = normalize_cluster_role(
-      parse_string_env("ENDORIUMFORT_CLUSTER_ROLE"));
-    if (config.clusterRole == "standalone" &&
+  config.clusterRole =
+      normalize_cluster_role(parse_string_env("ENDORIUMFORT_CLUSTER_ROLE"));
+  if (config.clusterRole == "standalone" &&
       parse_string_env("ENDORIUMFORT_CLUSTER_ROLE").empty()) {
     config.clusterRole = normalize_cluster_role(ctx.cluster_role);
-    }
-    config.clusterHeartbeatStaleSeconds = parse_positive_int_env(
-      "ENDORIUMFORT_CLUSTER_HEARTBEAT_STALE_SECONDS",
-      ctx.cluster_heartbeat_stale_seconds);
-    const std::string cluster_secret =
+  }
+  config.clusterHeartbeatStaleSeconds =
+      parse_positive_int_env("ENDORIUMFORT_CLUSTER_HEARTBEAT_STALE_SECONDS",
+                             ctx.cluster_heartbeat_stale_seconds);
+  const std::string cluster_secret =
       parse_string_env("ENDORIUMFORT_CLUSTER_SHARED_SECRET");
-    config.clusterSharedSecretConfigured = !cluster_secret.empty();
-  const std::string relay_secret = parse_string_env("ENDORIUMFORT_RELAY_ENROLL_SECRET");
+  config.clusterSharedSecretConfigured = !cluster_secret.empty();
+  const std::string relay_secret =
+      parse_string_env("ENDORIUMFORT_RELAY_ENROLL_SECRET");
   config.relayEnrollmentEnabled = !relay_secret.empty();
   config.licenseInline = parse_string_env("ENDORIUMFORT_LICENSE");
   config.licenseFile = parse_string_env("ENDORIUMFORT_LICENSE_FILE");
   // Default persistence target so the admin "upload license" flow always has a
-  // writable path. Relative to the working dir: resolves to /app/data/license.jws
-  // in Docker (WORKDIR /app, the ef-data volume) and to a writable dir in local
-  // dev. Overridden by the env var.
+  // writable path. Relative to the working dir: resolves to
+  // /app/data/license.jws in Docker (WORKDIR /app, the ef-data volume) and to a
+  // writable dir in local dev. Overridden by the env var.
   if (config.licenseFile.empty()) config.licenseFile = "data/license.jws";
   config.licenseCrlFile = parse_string_env("ENDORIUMFORT_LICENSE_CRL_FILE");
   return config;
@@ -153,7 +155,8 @@ inline void apply_runtime_config(AppContext &ctx, const RuntimeConfig &config) {
   ctx.relay_certificate_required = config.relayCertificateRequired;
   ctx.relay_certificate_ttl_seconds = config.relayCertificateTtlSeconds;
   ctx.relay_token_ttl_seconds = config.relayTokenTtlSeconds;
-  ctx.relay_enrollment_token_ttl_seconds = config.relayEnrollmentTokenTtlSeconds;
+  ctx.relay_enrollment_token_ttl_seconds =
+      config.relayEnrollmentTokenTtlSeconds;
   ctx.relay_heartbeat_stale_seconds = config.relayHeartbeatStaleSeconds;
   ctx.cluster_enabled = config.clusterEnabled;
   ctx.cluster_role = normalize_cluster_role(config.clusterRole);
@@ -169,7 +172,8 @@ inline void apply_runtime_config(AppContext &ctx, const RuntimeConfig &config) {
     ctx.cluster_advertise_addr = config.clusterAdvertiseAddr;
   }
 
-  const std::string relay_secret = parse_string_env("ENDORIUMFORT_RELAY_ENROLL_SECRET");
+  const std::string relay_secret =
+      parse_string_env("ENDORIUMFORT_RELAY_ENROLL_SECRET");
   if (!relay_secret.empty()) {
     ctx.relay_enroll_secret = relay_secret;
   }
@@ -188,24 +192,27 @@ inline void log_runtime_config(const RuntimeConfig &config) {
   std::ostringstream summary;
   summary << "[config] port=" << config.port
           << " token_ttl_seconds=" << config.tokenTtlSeconds
-          << " webauthn_challenge_ttl_seconds=" << config.webauthnChallengeTtlSeconds
+          << " webauthn_challenge_ttl_seconds="
+          << config.webauthnChallengeTtlSeconds
           << " tunnel_ticket_rate_limit_max_attempts="
           << config.tunnelTicketIssueMaxAttempts
           << " tunnel_ticket_rate_limit_window_seconds="
           << config.tunnelTicketIssueWindowSeconds
           << " tunnel_credential_ttl_seconds="
-          << config.tunnelCredentialTtlSeconds
-          << " relay_enrollment=" << (config.relayEnrollmentEnabled ? "enabled" : "disabled")
-          << " relay_cert_required=" << (config.relayCertificateRequired ? "true" : "false")
+          << config.tunnelCredentialTtlSeconds << " relay_enrollment="
+          << (config.relayEnrollmentEnabled ? "enabled" : "disabled")
+          << " relay_cert_required="
+          << (config.relayCertificateRequired ? "true" : "false")
           << " relay_cert_ttl_seconds=" << config.relayCertificateTtlSeconds
           << " relay_token_ttl_seconds=" << config.relayTokenTtlSeconds
-          << " relay_enroll_token_ttl_seconds=" << config.relayEnrollmentTokenTtlSeconds
-          << " relay_heartbeat_stale_seconds=" << config.relayHeartbeatStaleSeconds
+          << " relay_enroll_token_ttl_seconds="
+          << config.relayEnrollmentTokenTtlSeconds
+          << " relay_heartbeat_stale_seconds="
+          << config.relayHeartbeatStaleSeconds
           << " cluster_enabled=" << (config.clusterEnabled ? "true" : "false")
           << " cluster_role=" << normalize_cluster_role(config.clusterRole)
           << " cluster_heartbeat_stale_seconds="
-          << config.clusterHeartbeatStaleSeconds
-          << " cluster_peer_auth="
+          << config.clusterHeartbeatStaleSeconds << " cluster_peer_auth="
           << (config.clusterSharedSecretConfigured ? "required" : "disabled");
   if (!config.webauthnRpIdOverride.empty()) {
     summary << " webauthn_rp_id=" << config.webauthnRpIdOverride;
@@ -225,23 +232,25 @@ inline void log_runtime_config(const RuntimeConfig &config) {
   std::cerr << summary.str() << '\n';
 
   if (!config.relayEnrollmentEnabled) {
-    std::cerr
-        << "[relay] ENDORIUMFORT_RELAY_ENROLL_SECRET is not set; relay enrollment is disabled"
-        << '\n';
+    std::cerr << "[relay] ENDORIUMFORT_RELAY_ENROLL_SECRET is not set; relay "
+                 "enrollment is disabled"
+              << '\n';
   }
   if (config.clusterEnabled && !config.clusterSharedSecretConfigured) {
-    std::cerr
-        << "[cluster] ENDORIUMFORT_CLUSTER_SHARED_SECRET is not set; peer heartbeat auth is disabled"
-        << '\n';
+    std::cerr << "[cluster] ENDORIUMFORT_CLUSTER_SHARED_SECRET is not set; "
+                 "peer heartbeat auth is disabled"
+              << '\n';
   }
   if (!config.webauthnRpIdOverride.empty() &&
       !webauthn::is_valid_rp_id(config.webauthnRpIdOverride)) {
-    std::cerr << "[config] Warning: ENDORIUMFORT_WEBAUTHN_RP_ID is not a valid WebAuthn RP ID"
+    std::cerr << "[config] Warning: ENDORIUMFORT_WEBAUTHN_RP_ID is not a valid "
+                 "WebAuthn RP ID"
               << '\n';
   }
   if (!config.webauthnOriginOverride.empty() &&
       !webauthn::is_valid_origin(config.webauthnOriginOverride)) {
-    std::cerr << "[config] Warning: ENDORIUMFORT_WEBAUTHN_ORIGIN is not a valid WebAuthn origin"
+    std::cerr << "[config] Warning: ENDORIUMFORT_WEBAUTHN_ORIGIN is not a "
+                 "valid WebAuthn origin"
               << '\n';
   }
 }

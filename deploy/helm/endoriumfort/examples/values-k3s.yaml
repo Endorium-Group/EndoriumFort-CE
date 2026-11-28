@@ -27,7 +27,7 @@ ingress:
 
 traefik:
   serversTransport:
-    enabled: true          # re-encrypt to the pod's self-signed :443
+    enabled: true # re-encrypt to the pod's self-signed :443
     insecureSkipVerify: true
 
 config:

@@ -16,14 +16,14 @@ psql / DBeaver ──► agent (127.0.0.1:port) ══ WSS /ws/tunnel ══► 
 
 In **Administration → Resources**, create a resource:
 
-| Field | Value |
-|---|---|
-| Protocol | **PostgreSQL (database proxy)** |
-| Address / port | the database server, e.g. `db.internal` / `5432` |
+| Field               | Value                                                                 |
+| ------------------- | --------------------------------------------------------------------- |
+| Protocol            | **PostgreSQL (database proxy)**                                       |
+| Address / port      | the database server, e.g. `db.internal` / `5432`                      |
 | TLS to the database | `prefer` (default), `require`, `verify-full` or `disable` — see below |
-| Database account | the role the proxy logs in with (stored in the vault) |
-| Secret | its password |
-| SQL guard | refuses the statements listed under [SQL guard](#sql-guard) |
+| Database account    | the role the proxy logs in with (stored in the vault)                 |
+| Secret              | its password                                                          |
+| SQL guard           | refuses the statements listed under [SQL guard](#sql-guard)           |
 
 Access goes through the normal session flow: access policies, justification,
 dual approval, MFA and maximum duration all apply. **Terminating the session
@@ -35,12 +35,12 @@ Through the API, the fields are `protocol: "postgres"`, `sshUsername`,
 
 ### TLS towards the database
 
-| `dbTlsMode` | Behaviour |
-|---|---|
-| `prefer` | TLS when the server offers it, plain otherwise (libpq's default) |
-| `require` | TLS mandatory; the certificate is **not** checked |
+| `dbTlsMode`   | Behaviour                                                                                                                    |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `prefer`      | TLS when the server offers it, plain otherwise (libpq's default)                                                             |
+| `require`     | TLS mandatory; the certificate is **not** checked                                                                            |
 | `verify-full` | TLS mandatory; the certificate must chain to the system CAs, or to `ENDORIUMFORT_DB_CA_FILE`, and match the resource address |
-| `disable` | never TLS |
+| `disable`     | never TLS                                                                                                                    |
 
 The leg between the operator's client and the agent stays on the
 operator's own machine (`127.0.0.1`); the agent ↔ bastion leg is the agent's
@@ -67,9 +67,9 @@ CREATE ROLE "ef_3f9a1c2b" WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
 GRANT "app_rw" TO "ef_3f9a1c2b";
 ```
 
-- The role gets **only** the roles listed in *Roles granted* (`grantRoles`),
+- The role gets **only** the roles listed in _Roles granted_ (`grantRoles`),
   and every connection of the session uses it; the journal's `dbUser` shows it.
-- `VALID UNTIL` is the smaller of *Maximum validity* (`ttlSeconds`, 5 minutes
+- `VALID UNTIL` is the smaller of _Maximum validity_ (`ttlSeconds`, 5 minutes
   to 7 days, default 1 hour) and the session's own limit: even if the bastion
   vanished, the role could not log in afterwards.
 - Only the SCRAM verifier, computed by the bastion, is sent: a server that logs
@@ -118,13 +118,13 @@ and replication connections are refused.
 Every event carries `sessionId`, `resourceId`, `resource`, `database` and
 `dbUser` (the vaulted account); the actor is the bastion user.
 
-| Event | Extra fields |
-|---|---|
-| `db.connect` | `tls`, `tlsMode`, `sourceIp` |
-| `db.connect.failed` | `error` (e.g. the database refused the login) |
-| `db.query` | `mode` (`simple`, `extended`, `fastpath`), `sql` (first 4 KiB, `sqlTruncated` beyond), `durationMs`, `rows`, `command`, and `error` + `sqlstate` when it failed. Extended-protocol queries also carry `parameters`, the **number** of bound values — the values themselves are never recorded. A query cut by the end of the connection has `error: "interrupted: …"` |
-| `db.query.blocked` | `mode`, `sql`, `rule` |
-| `db.disconnect` | `queries`, `blocked`, `reason` |
+| Event               | Extra fields                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `db.connect`        | `tls`, `tlsMode`, `sourceIp`                                                                                                                                                                                                                                                                                                                                          |
+| `db.connect.failed` | `error` (e.g. the database refused the login)                                                                                                                                                                                                                                                                                                                         |
+| `db.query`          | `mode` (`simple`, `extended`, `fastpath`), `sql` (first 4 KiB, `sqlTruncated` beyond), `durationMs`, `rows`, `command`, and `error` + `sqlstate` when it failed. Extended-protocol queries also carry `parameters`, the **number** of bound values — the values themselves are never recorded. A query cut by the end of the connection has `error: "interrupted: …"` |
+| `db.query.blocked`  | `mode`, `sql`, `rule`                                                                                                                                                                                                                                                                                                                                                 |
+| `db.disconnect`     | `queries`, `blocked`, `reason`                                                                                                                                                                                                                                                                                                                                        |
 
 They reach the hash-chained audit trail, the SIEM export and the session's
 event list like every other event. In **Sessions**, the details of a PostgreSQL
@@ -142,7 +142,7 @@ concern.
 On a resource with **SQL guard** ticked, each query (simple Query and
 extended-protocol Parse) is checked before it is forwarded. A refused statement
 never reaches the server; the client gets a normal PostgreSQL error
-(`SQLSTATE 42501`, *statement refused by SQL guard rule "…"*) at the place the
+(`SQLSTATE 42501`, _statement refused by SQL guard rule "…"_) at the place the
 server would have put one, and the session carries on. Fast-path function
 calls are refused outright on a guarded resource.
 
@@ -150,19 +150,19 @@ Rules are managed in **Threat detection → Rules** or through the API.
 
 **Built-in rules** (on by default; can be switched off, not removed):
 
-| Rule | Refuses |
-|---|---|
-| `drop` | any `DROP` |
-| `truncate` | `TRUNCATE` |
+| Rule                   | Refuses                                                               |
+| ---------------------- | --------------------------------------------------------------------- |
+| `drop`                 | any `DROP`                                                            |
+| `truncate`             | `TRUNCATE`                                                            |
 | `delete_without_where` | `DELETE FROM` with no `WHERE`, also inside a CTE or `EXPLAIN ANALYZE` |
-| `update_without_where` | `UPDATE … SET` with no `WHERE` |
-| `role_change` | `CREATE/ALTER/DROP ROLE|USER|GROUP`, `GRANT`, `REVOKE`, `SET ROLE`, `SET SESSION AUTHORIZATION` |
-| `alter_system` | `ALTER SYSTEM` |
-| `copy_program` | `COPY … PROGRAM` (runs a shell command on the database server) |
-| `do_block` | anonymous `DO` blocks, whose body the other rules cannot see |
+| `update_without_where` | `UPDATE … SET` with no `WHERE`                                        |
+| `role_change`          | `CREATE/ALTER/DROP ROLE                                               | USER | GROUP`, `GRANT`, `REVOKE`, `SET ROLE`, `SET SESSION AUTHORIZATION` |
+| `alter_system`         | `ALTER SYSTEM`                                                        |
+| `copy_program`         | `COPY … PROGRAM` (runs a shell command on the database server)        |
+| `do_block`             | anonymous `DO` blocks, whose body the other rules cannot see          |
 
-**Custom rules**: a *statement* rule (`ALTER SYSTEM`, `VACUUM FULL`) matches
-statements starting with those words; a *schema* rule (`payroll`) matches any
+**Custom rules**: a _statement_ rule (`ALTER SYSTEM`, `VACUUM FULL`) matches
+statements starting with those words; a _schema_ rule (`payroll`) matches any
 name qualified by that schema (`payroll.salaries`, `"payroll".x`) and
 `SET search_path` to it.
 
@@ -174,13 +174,13 @@ visible, and an unqualified table reached through the role's own
 `search_path` escapes a schema rule. The guard raises the bar and records
 intent; keep the database account's privileges as narrow as the job allows.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/db-guard/rules` | All rules, built-ins first |
-| `PUT` | `/api/db-guard/rules/:name` | `{kind: "statement"\|"schema", value, enabled}`; built-ins take `enabled` only |
-| `DELETE` | `/api/db-guard/rules/:name` | Custom rules only |
-| `GET` | `/api/db-proxy/dynamic/:resourceId` | Dynamic role settings (`resources.read`) |
-| `PUT` | `/api/db-proxy/dynamic/:resourceId` | `{enabled, grantRoles, ttlSeconds}` (`resources.manage`) |
+| Method   | Endpoint                            | Description                                                                    |
+| -------- | ----------------------------------- | ------------------------------------------------------------------------------ |
+| `GET`    | `/api/db-guard/rules`               | All rules, built-ins first                                                     |
+| `PUT`    | `/api/db-guard/rules/:name`         | `{kind: "statement"\|"schema", value, enabled}`; built-ins take `enabled` only |
+| `DELETE` | `/api/db-guard/rules/:name`         | Custom rules only                                                              |
+| `GET`    | `/api/db-proxy/dynamic/:resourceId` | Dynamic role settings (`resources.read`)                                       |
+| `PUT`    | `/api/db-proxy/dynamic/:resourceId` | `{enabled, grantRoles, ttlSeconds}` (`resources.manage`)                       |
 
 Changes are journaled as `db_guard.rule.configured` / `db_guard.rule.removed`.
 All three need `resources.manage`; API tokens may reach them.

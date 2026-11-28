@@ -1,7 +1,7 @@
 name: Tech debt / chore
 description: Refactoring, dependency work, test coverage, CI or build-system maintenance.
-title: "[chore] "
-labels: ["tech-debt", "needs-triage"]
+title: '[chore] '
+labels: ['tech-debt', 'needs-triage']
 body:
   - type: textarea
     id: what

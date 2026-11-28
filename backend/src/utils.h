@@ -2,14 +2,10 @@
 // ─── EndoriumFort — Utility functions ───────────────────────────────────
 // Small standalone helpers (header-only).
 
-#include "crow.h"
-#include "auth_mfa.h"
-#include "models.h"
-
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cstdint>
-#include <cctype>
 #include <ctime>
 #include <iomanip>
 #include <limits>
@@ -19,6 +15,11 @@
 #include <string>
 #include <unordered_set>
 #include <vector>
+
+#include "auth_mfa.h"
+#include "crow.h"
+#include "models.h"
+#include "user_roles.h"
 
 inline std::string now_utc() {
   auto now = std::chrono::system_clock::now();
@@ -57,8 +58,7 @@ inline int64_t now_epoch_seconds() {
 inline std::optional<int64_t> checked_epoch_seconds_after(
     int64_t epoch_seconds, int64_t delta_seconds) {
   if (delta_seconds < 0) return std::nullopt;
-  if (epoch_seconds >
-      std::numeric_limits<int64_t>::max() - delta_seconds) {
+  if (epoch_seconds > std::numeric_limits<int64_t>::max() - delta_seconds) {
     return std::nullopt;
   }
   return epoch_seconds + delta_seconds;
@@ -88,20 +88,33 @@ inline std::string json_escape(const std::string &value) {
   std::ostringstream oss;
   for (char ch : value) {
     switch (ch) {
-      case '\\': oss << "\\\\"; break;
-      case '"':  oss << "\\\""; break;
-      case '\n': oss << "\\n";  break;
-      case '\r': oss << "\\r";  break;
-      case '\t': oss << "\\t";  break;
-      default:   oss << ch;     break;
+      case '\\':
+        oss << "\\\\";
+        break;
+      case '"':
+        oss << "\\\"";
+        break;
+      case '\n':
+        oss << "\\n";
+        break;
+      case '\r':
+        oss << "\\r";
+        break;
+      case '\t':
+        oss << "\\t";
+        break;
+      default:
+        oss << ch;
+        break;
     }
   }
   return oss.str();
 }
 
 inline std::string to_lower(std::string value) {
-  std::transform(value.begin(), value.end(), value.begin(),
-                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  std::transform(
+      value.begin(), value.end(), value.begin(),
+      [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
   return value;
 }
 
@@ -115,6 +128,71 @@ inline std::string trim_copy(std::string value) {
     value.pop_back();
   }
   return value;
+}
+
+// Home page of a "jumphost" resource (native jump host desktop): an absolute
+// http(s) URL. `target` holds the full URL; the host is what the SSRF guard
+// checks and the port is derived from it. Returns nullopt when malformed.
+struct JumphostHome {
+  std::string scheme;  // "http" | "https"
+  std::string host;    // without brackets for IPv6
+  int port = 0;
+  std::string url;  // normalised: scheme://host[:port]/path
+};
+
+inline std::optional<JumphostHome> parse_jumphost_home(const std::string &raw) {
+  const std::string in = trim_copy(raw);
+  const auto sep = in.find("://");
+  if (sep == std::string::npos) return std::nullopt;
+  JumphostHome home;
+  home.scheme = to_lower(in.substr(0, sep));
+  if (home.scheme != "http" && home.scheme != "https") return std::nullopt;
+  std::string rest = in.substr(sep + 3);
+  std::string path = "/";
+  const auto slash = rest.find_first_of("/?#");
+  if (slash != std::string::npos) {
+    path = rest.substr(slash);
+    if (path.front() != '/') path = "/" + path;
+    rest = rest.substr(0, slash);
+  }
+  if (rest.empty() || rest.find('@') != std::string::npos) return std::nullopt;
+  for (char c : in)
+    if (static_cast<unsigned char>(c) <= 0x20 || c == '\\' || c == '"')
+      return std::nullopt;
+  std::string host = rest;
+  std::string port_str;
+  if (host.front() == '[') {
+    const auto close = host.find(']');
+    if (close == std::string::npos) return std::nullopt;
+    if (close + 1 < host.size()) {
+      if (host[close + 1] != ':') return std::nullopt;
+      port_str = host.substr(close + 2);
+    }
+    host = host.substr(1, close - 1);
+  } else {
+    const auto colon = host.rfind(':');
+    if (colon != std::string::npos) {
+      port_str = host.substr(colon + 1);
+      host = host.substr(0, colon);
+    }
+  }
+  if (host.empty()) return std::nullopt;
+  home.port = home.scheme == "https" ? 443 : 80;
+  if (!port_str.empty()) {
+    if (port_str.size() > 5 ||
+        !std::all_of(port_str.begin(), port_str.end(),
+                     [](unsigned char c) { return std::isdigit(c) != 0; }))
+      return std::nullopt;
+    home.port = std::stoi(port_str);
+    if (home.port <= 0 || home.port > 65535) return std::nullopt;
+  }
+  home.host = to_lower(host);
+  const bool v6 = home.host.find(':') != std::string::npos;
+  const bool default_port = (home.scheme == "https" && home.port == 443) ||
+                            (home.scheme == "http" && home.port == 80);
+  home.url = home.scheme + "://" + (v6 ? "[" + home.host + "]" : home.host) +
+             (default_port ? "" : ":" + std::to_string(home.port)) + path;
+  return home;
 }
 
 inline std::vector<std::string> split_csv_compact(const std::string &value) {
@@ -152,7 +230,8 @@ inline std::vector<std::string> unique_csv_tokens(const std::string &value) {
   return ordered;
 }
 
-inline bool csv_contains_token(const std::string &csv, const std::string &token) {
+inline bool csv_contains_token(const std::string &csv,
+                               const std::string &token) {
   const std::string wanted = to_lower(trim_copy(token));
   if (wanted.empty()) return false;
   for (const auto &item : split_csv_compact(csv)) {
@@ -192,7 +271,8 @@ inline int mfa_requirement_rank(const std::string &value) {
 
 inline std::string stronger_mfa_requirement(const std::string &left,
                                             const std::string &right) {
-  return mfa_requirement_rank(right) > mfa_requirement_rank(left) ? right : left;
+  return mfa_requirement_rank(right) > mfa_requirement_rank(left) ? right
+                                                                  : left;
 }
 
 inline bool is_time_window_match_utc(const std::string &window, int hour_utc,
@@ -275,17 +355,17 @@ inline std::string build_resource_payload_json(const Resource &resource) {
       << "\"";
   oss << ",\"requireAccessJustification\":"
       << (resource.requireAccessJustification ? "true" : "false");
-    oss << ",\"requireDualApproval\":"
+  oss << ",\"requireDualApproval\":"
       << (resource.requireDualApproval ? "true" : "false");
-    oss << ",\"enableCommandGuard\":"
+  oss << ",\"enableCommandGuard\":"
       << (resource.enableCommandGuard ? "true" : "false");
-    oss << ",\"adaptiveAccessPolicy\":"
+  oss << ",\"adaptiveAccessPolicy\":"
       << (resource.adaptiveAccessPolicy ? "true" : "false");
-    oss << ",\"allowFileDownload\":"
+  oss << ",\"allowFileDownload\":"
       << (resource.allowFileDownload ? "true" : "false");
-    oss << ",\"allowFileUpload\":"
+  oss << ",\"allowFileUpload\":"
       << (resource.allowFileUpload ? "true" : "false");
-    oss << ",\"riskLevel\":\"" << json_escape(resource.riskLevel) << "\"";
+  oss << ",\"riskLevel\":\"" << json_escape(resource.riskLevel) << "\"";
   if (!resource.description.empty()) {
     oss << ",\"description\":\"" << json_escape(resource.description) << "\"";
   }
@@ -430,16 +510,34 @@ inline std::unordered_set<std::string> default_permissions_for_role(
     return all;
   }
   if (normalized == "auditor") {
-    return {"resources.read", "sessions.read", "audit.read", "recordings.read",
-            "stats.read", "access_requests.read", "ssh.shadow.watch",
-            "cluster.read", "metrics.read"};
+    return {"resources.read",   "sessions.read", "audit.read",
+            "recordings.read",  "stats.read",    "access_requests.read",
+            "ssh.shadow.watch", "cluster.read",  "metrics.read"};
   }
-  return {"resources.read", "sessions.read", "sessions.create",
-          "sessions.terminate", "stats.read", "access_requests.read",
-          "access_requests.create", "credentials.ephemeral.issue",
-      "credentials.ephemeral.consume", "ssh.connect", "rdp.connect",
-      "vnc.connect",
-          "web.proxy.access", "tunnel.connect"};
+  if (normalized == "workspace") {
+    // Opens its own drives, web applications and remote computers; no SSH,
+    // statistics, audit or credential leases, and (without audit.read) only
+    // its own sessions.
+    return {"resources.read",       "sessions.read",
+            "sessions.create",      "sessions.terminate",
+            "access_requests.read", "access_requests.create",
+            "rdp.connect",          "vnc.connect",
+            "web.proxy.access",     "tunnel.connect"};
+  }
+  return {"resources.read",
+          "sessions.read",
+          "sessions.create",
+          "sessions.terminate",
+          "stats.read",
+          "access_requests.read",
+          "access_requests.create",
+          "credentials.ephemeral.issue",
+          "credentials.ephemeral.consume",
+          "ssh.connect",
+          "rdp.connect",
+          "vnc.connect",
+          "web.proxy.access",
+          "tunnel.connect"};
 }
 
 inline bool permission_match(const std::string &granted,
@@ -484,10 +582,12 @@ inline std::optional<std::string> extract_cookie_value(
     size_t eq = cookie_header.find('=', start);
     if (eq != std::string::npos && eq < end) {
       std::string key = cookie_header.substr(start, eq - start);
-      while (!key.empty() && std::isspace(static_cast<unsigned char>(key.front()))) {
+      while (!key.empty() &&
+             std::isspace(static_cast<unsigned char>(key.front()))) {
         key.erase(key.begin());
       }
-      while (!key.empty() && std::isspace(static_cast<unsigned char>(key.back()))) {
+      while (!key.empty() &&
+             std::isspace(static_cast<unsigned char>(key.back()))) {
         key.pop_back();
       }
       if (key == name) {
@@ -510,8 +610,9 @@ inline std::optional<std::string> extract_auth_token_from_request(
 
 inline bool request_uses_https(const crow::request &request) {
   auto lower_copy = [](std::string value) {
-    std::transform(value.begin(), value.end(), value.begin(),
-                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    std::transform(
+        value.begin(), value.end(), value.begin(),
+        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return value;
   };
 
@@ -519,10 +620,12 @@ inline bool request_uses_https(const crow::request &request) {
   if (!proto.empty()) {
     size_t comma = proto.find(',');
     if (comma != std::string::npos) proto = proto.substr(0, comma);
-    while (!proto.empty() && std::isspace(static_cast<unsigned char>(proto.front()))) {
+    while (!proto.empty() &&
+           std::isspace(static_cast<unsigned char>(proto.front()))) {
       proto.erase(proto.begin());
     }
-    while (!proto.empty() && std::isspace(static_cast<unsigned char>(proto.back()))) {
+    while (!proto.empty() &&
+           std::isspace(static_cast<unsigned char>(proto.back()))) {
       proto.pop_back();
     }
     if (proto == "https") return true;
@@ -541,15 +644,15 @@ inline std::string build_auth_cookie(const std::string &token, bool secure,
                                      int max_age_seconds) {
   std::ostringstream oss;
   oss << "endoriumfort_token=" << token
-      << "; Path=/; HttpOnly; SameSite=Strict; Max-Age="
-      << max_age_seconds;
+      << "; Path=/; HttpOnly; SameSite=Strict; Max-Age=" << max_age_seconds;
   if (secure) oss << "; Secure";
   return oss.str();
 }
 
 inline std::string build_cleared_auth_cookie(bool secure) {
   std::string value =
-      "endoriumfort_token=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT";
+      "endoriumfort_token=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0; "
+      "Expires=Thu, 01 Jan 1970 00:00:00 GMT";
   if (secure) value += "; Secure";
   return value;
 }
@@ -600,7 +703,7 @@ inline std::string base64_decode(const std::string &input) {
   std::string out;
   int bits = 0, acc = 0;
   for (unsigned char c : input) {
-    if (c == '=' ) break;
+    if (c == '=') break;
     const int v = value(c);
     if (v < 0) continue;  // skip newlines/whitespace/invalid
     acc = (acc << 6) | v;
@@ -633,6 +736,42 @@ inline crow::json::wvalue session_to_json(const Session &session) {
   return payload;
 }
 
+// The JSON form of a direct access transfer policy (#135); read back by
+// web_dlp.h.
+namespace web_dlp {
+
+inline std::string transfer_json(const WebDlpTransfer &t) {
+  std::string types;
+  for (const auto &x : t.types)
+    types += (types.empty() ? "\"" : ",\"") + json_escape(x) + "\"";
+  return "{\"mode\":\"" + json_escape(t.mode) + "\",\"types\":[" + types +
+         "],\"maxMb\":" + std::to_string(t.maxMb) + "}";
+}
+
+inline std::string to_json(const WebDlpPolicy &p) {
+  return std::string("{\"readOnly\":") + (p.readOnly ? "true" : "false") +
+         ",\"download\":" + transfer_json(p.download) +
+         ",\"upload\":" + transfer_json(p.upload) +
+         ",\"noCache\":" + (p.noCache ? "true" : "false") + ",\"csp\":\"" +
+         json_escape(p.csp) + "\"}";
+}
+
+}  // namespace web_dlp
+
+// The JSON form of an RDP profile (#112); read back by rdp_profile.h.
+inline std::string rdp_profile_json(const RdpProfile &p) {
+  return std::string("{\"program\":\"") + json_escape(p.program) +
+         "\",\"args\":\"" + json_escape(p.args) + "\",\"workdir\":\"" +
+         json_escape(p.workdir) +
+         "\",\"clipboard\":" + (p.clipboard ? "true" : "false") +
+         ",\"printers\":" + (p.printers ? "true" : "false") +
+         ",\"drives\":" + (p.drives ? "true" : "false") +
+         ",\"browser\":" + (p.browser ? "true" : "false") +
+         ",\"certPolicy\":\"" + json_escape(p.certPolicy) +
+         "\",\"jpegQuality\":" + std::to_string(p.jpegQuality) +
+         ",\"maxFps\":" + std::to_string(p.maxFps) + "}";
+}
+
 inline crow::json::wvalue resource_to_json(const Resource &resource) {
   crow::json::wvalue payload;
   payload["id"] = resource.id;
@@ -650,8 +789,27 @@ inline crow::json::wvalue resource_to_json(const Resource &resource) {
   payload["httpUsername"] = resource.httpUsername;
   payload["sshUsername"] = resource.sshUsername;
   payload["agentProtocol"] = resource.agentProtocol;
+  payload["workspacePublished"] = resource.workspacePublished;
+  payload["workspaceGroup"] = resource.workspaceGroup;
+  payload["workspaceOrder"] = resource.workspaceOrder;
+  payload["accessProfile"] = resource.accessProfile;
+  payload["webAccessMode"] = resource.webAccessMode;
+  payload["appSubdomain"] = resource.appSubdomain;
+  payload["webLoginMode"] = resource.webLoginMode;
+  payload["webLoginUrl"] = resource.webLoginUrl;
+  payload["webLoginUserSelector"] = resource.webLoginUserSelector;
+  payload["webLoginPasswordSelector"] = resource.webLoginPasswordSelector;
+  payload["webLoginSubmitSelector"] = resource.webLoginSubmitSelector;
+  payload["webDlp"] = crow::json::load(web_dlp::to_json(resource.webDlp));
+  if (to_lower(resource.protocol) == "rdp" ||
+      (to_lower(resource.protocol) == "agent" &&
+       to_lower(resource.agentProtocol) == "rdp"))
+    payload["rdpProfile"] =
+        crow::json::load(rdp_profile_json(resource.rdpProfile));
   payload["dbTlsMode"] = resource.dbTlsMode;
+  payload["jumphostAllowlist"] = resource.jumphostAllowlist;
   payload["hasCredentials"] = !resource.sshPassword.empty();
+  payload["hasHttpPassword"] = !resource.httpPassword.empty();
   payload["requireAccessJustification"] = resource.requireAccessJustification;
   payload["requireDualApproval"] = resource.requireDualApproval;
   payload["enableCommandGuard"] = resource.enableCommandGuard;
@@ -748,7 +906,8 @@ inline crow::json::wvalue user_to_json(const UserAccount &user) {
   payload["role"] = user.role;
   payload["createdAt"] = user.createdAt;
   payload["updatedAt"] = user.updatedAt;
-  payload["bootstrapPasswordChangeRequired"] = user.bootstrapPasswordChangeRequired;
+  payload["bootstrapPasswordChangeRequired"] =
+      user.bootstrapPasswordChangeRequired;
   payload["bootstrapMfaRequired"] = user.bootstrapMfaRequired;
   payload["totpEnabled"] = user.totpEnabled;
   payload["webauthnEnabled"] = user_has_webauthn_enabled(user);
@@ -760,29 +919,35 @@ inline crow::json::wvalue user_to_json(const UserAccount &user) {
 
 inline std::optional<int> parse_int_param(const char *value) {
   if (!value) return std::nullopt;
-  try { return std::stoi(value); }
-  catch (const std::exception &) { return std::nullopt; }
+  try {
+    return std::stoi(value);
+  } catch (const std::exception &) {
+    return std::nullopt;
+  }
 }
 
 inline std::string get_client_ip(const crow::request &request) {
   const std::string remote_ip = request.remote_ip_address;
   // Forwarding headers are only as trustworthy as the hop that set them: honour
-  // them only from the co-located reverse proxy (nginx in the image talks to the
-  // backend over loopback). Anyone reaching the backend directly could
+  // them only from the co-located reverse proxy (nginx in the image talks to
+  // the backend over loopback). Anyone reaching the backend directly could
   // otherwise name any address and dodge the per-IP login limit.
-  const bool from_local_proxy = remote_ip == "127.0.0.1" || remote_ip == "::1" ||
+  const bool from_local_proxy = remote_ip == "127.0.0.1" ||
+                                remote_ip == "::1" ||
                                 remote_ip == "::ffff:127.0.0.1";
   if (from_local_proxy) {
     // nginx overwrites X-Real-IP with the peer it saw ...
-    const std::string real_ip = trim_copy(request.get_header_value("X-Real-IP"));
+    const std::string real_ip =
+        trim_copy(request.get_header_value("X-Real-IP"));
     if (!real_ip.empty()) return real_ip;
     // ... whereas X-Forwarded-For starts with whatever the client sent: only
     // the last entry, appended by the proxy itself, is reliable.
-    const std::string forwarded_for = request.get_header_value("X-Forwarded-For");
+    const std::string forwarded_for =
+        request.get_header_value("X-Forwarded-For");
     const size_t comma_pos = forwarded_for.rfind(',');
-    const std::string last_ip = trim_copy(comma_pos == std::string::npos
-                                              ? forwarded_for
-                                              : forwarded_for.substr(comma_pos + 1));
+    const std::string last_ip = trim_copy(
+        comma_pos == std::string::npos ? forwarded_for
+                                       : forwarded_for.substr(comma_pos + 1));
     if (!last_ip.empty()) return last_ip;
   }
   return remote_ip.empty() ? "unknown" : remote_ip;

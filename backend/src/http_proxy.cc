@@ -1,8 +1,6 @@
 // ─── EndoriumFort — HTTP reverse-proxy implementation ───────────────────
 
 #include "http_proxy.h"
-#include "app_context.h"
-#include "utils.h"
 
 #include <openssl/err.h>
 #include <openssl/ssl.h>
@@ -15,6 +13,9 @@
 #include <optional>
 #include <sstream>
 
+#include "app_context.h"
+#include "utils.h"
+
 #ifndef _WIN32
 #include <arpa/inet.h>
 #include <netdb.h>
@@ -24,405 +25,6 @@
 #include <sys/types.h>
 #include <unistd.h>
 #endif
-
-// ═══════════════════════════════════════════════════════════════════════
-// Low-level raw HTTP client
-// ═══════════════════════════════════════════════════════════════════════
-
-HttpProxyResponse http_proxy_request(
-    const std::string &method,
-    const std::string &host, int port,
-    const std::string &path,
-    const std::string &request_body,
-    const std::unordered_map<std::string, std::string> &request_headers,
-  std::string &error,
-  bool use_tls,
-  bool block_internal_targets) {
-
-  HttpProxyResponse response;
-
-  int sock = socket(AF_INET, SOCK_STREAM, 0);
-  if (sock < 0) {
-    error = "Failed to create socket";
-    return response;
-  }
-
-  struct addrinfo hints{}, *result = nullptr;
-  hints.ai_family = AF_INET;
-  hints.ai_socktype = SOCK_STREAM;
-  std::string port_str = std::to_string(port);
-  int gai_err = getaddrinfo(host.c_str(), port_str.c_str(), &hints, &result);
-  if (gai_err != 0 || !result) {
-    error = "Failed to resolve hostname";
-    close(sock);
-    if (result) freeaddrinfo(result);
-    return response;
-  }
-
-  // Checked on the address actually dialled, so a DNS name pointing at
-  // loopback (or rebinding after the resource was saved) is refused too.
-  if (block_internal_targets && result->ai_family == AF_INET) {
-    const auto *in = reinterpret_cast<const sockaddr_in *>(result->ai_addr);
-    if (is_blocked_ipv4_target(ntohl(in->sin_addr.s_addr), false)) {
-      error = "Target address is not allowed";
-      close(sock);
-      freeaddrinfo(result);
-      return response;
-    }
-  }
-
-  int conn_err = connect(sock, result->ai_addr, result->ai_addrlen);
-  freeaddrinfo(result);
-  if (conn_err < 0) {
-    error = "Failed to connect to server";
-    close(sock);
-    return response;
-  }
-
-  struct timeval recv_tv;
-  recv_tv.tv_sec = 30;
-  recv_tv.tv_usec = 0;
-  setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &recv_tv, sizeof(recv_tv));
-
-  SSL_CTX *ssl_ctx = nullptr;
-  SSL *ssl = nullptr;
-  auto close_connection = [&]() {
-    if (ssl) {
-      SSL_shutdown(ssl);
-      SSL_free(ssl);
-      ssl = nullptr;
-    }
-    if (ssl_ctx) {
-      SSL_CTX_free(ssl_ctx);
-      ssl_ctx = nullptr;
-    }
-    close(sock);
-  };
-
-  if (use_tls) {
-    ssl_ctx = SSL_CTX_new(TLS_client_method());
-    if (!ssl_ctx) {
-      error = "Failed to initialize TLS context";
-      close_connection();
-      return response;
-    }
-    SSL_CTX_set_verify(ssl_ctx, SSL_VERIFY_PEER, nullptr);
-    SSL_CTX_set_default_verify_paths(ssl_ctx);
-
-    ssl = SSL_new(ssl_ctx);
-    if (!ssl) {
-      error = "Failed to allocate TLS session";
-      close_connection();
-      return response;
-    }
-    SSL_set_tlsext_host_name(ssl, host.c_str());
-    if (SSL_set_fd(ssl, sock) != 1) {
-      error = "Failed to bind TLS session to socket";
-      close_connection();
-      return response;
-    }
-    if (SSL_connect(ssl) != 1) {
-      error = "TLS handshake failed";
-      close_connection();
-      return response;
-    }
-    const long verify_result = SSL_get_verify_result(ssl);
-    if (verify_result != X509_V_OK) {
-      error = "TLS certificate validation failed: " +
-              std::string(X509_verify_cert_error_string(verify_result));
-      close_connection();
-      return response;
-    }
-  }
-
-  // Build HTTP request
-  std::ostringstream request;
-  request << method << " " << path << " HTTP/1.1\r\n";
-  if ((port == 80) || (port == 443)) {
-    request << "Host: " << host << "\r\n";
-  } else {
-    request << "Host: " << host << ":" << port << "\r\n";
-  }
-  request << "Connection: close\r\n";
-
-  for (const auto &kv : request_headers) {
-    if (kv.first != "Host" && kv.first != "Connection") {
-      request << kv.first << ": " << kv.second << "\r\n";
-    }
-  }
-
-  if (!request_body.empty()) {
-    request << "Content-Length: " << request_body.length() << "\r\n";
-  }
-
-  request << "\r\n";
-  if (!request_body.empty()) {
-    request << request_body;
-  }
-
-  std::string request_str = request.str();
-
-  auto write_all = [&](const char *data, size_t length) {
-    size_t sent_total = 0;
-    while (sent_total < length) {
-      const size_t remaining = length - sent_total;
-      if (use_tls) {
-        const int chunk = static_cast<int>(
-            std::min<size_t>(remaining, static_cast<size_t>(INT_MAX)));
-        const int written = SSL_write(ssl, data + sent_total, chunk);
-        if (written <= 0) {
-          error = "Failed to send TLS request";
-          return false;
-        }
-        sent_total += static_cast<size_t>(written);
-      } else {
-        const ssize_t written = send(sock, data + sent_total, remaining, 0);
-        if (written <= 0) {
-          error = "Failed to send request";
-          return false;
-        }
-        sent_total += static_cast<size_t>(written);
-      }
-    }
-    return true;
-  };
-
-  auto read_chunk = [&](char *data, size_t length) -> ssize_t {
-    if (use_tls) {
-      const int chunk = static_cast<int>(
-          std::min<size_t>(length, static_cast<size_t>(INT_MAX)));
-      const int rc = SSL_read(ssl, data, chunk);
-      if (rc > 0) return static_cast<ssize_t>(rc);
-      if (rc == 0) return 0;
-      const int ssl_error = SSL_get_error(ssl, rc);
-      if (ssl_error == SSL_ERROR_ZERO_RETURN) return 0;
-      error = "Failed to read TLS response";
-      return -1;
-    }
-    return recv(sock, data, length, 0);
-  };
-
-  if (!write_all(request_str.c_str(), request_str.length())) {
-    close_connection();
-    return response;
-  }
-
-  // ── Receive response ──
-  std::string full_response;
-  char buffer[8192];
-  ssize_t received;
-
-  // Phase 1: Read until headers complete
-  bool headers_complete = false;
-  size_t header_end_pos = std::string::npos;
-  while (!headers_complete) {
-    received = read_chunk(buffer, sizeof(buffer));
-    if (received < 0) {
-      close_connection();
-      return response;
-    }
-    if (received == 0) break;
-    full_response.append(buffer, received);
-    header_end_pos = full_response.find("\r\n\r\n");
-    if (header_end_pos != std::string::npos) {
-      headers_complete = true;
-    }
-  }
-
-  if (!headers_complete) {
-    close_connection();
-    if (full_response.empty()) {
-      error = "No response from upstream";
-    } else if (error.empty()) {
-      error = "Incomplete HTTP response headers";
-    }
-    return response;
-  }
-
-  size_t body_start = header_end_pos + 4;
-  std::string header_block = full_response.substr(0, header_end_pos);
-  std::string header_block_lower = to_lower(header_block);
-
-  long expected_content_length = -1;
-  bool is_chunked = false;
-  {
-    size_t cl_pos = header_block_lower.find("content-length:");
-    if (cl_pos != std::string::npos) {
-      size_t val_start = cl_pos + 15;
-      while (val_start < header_block_lower.size() &&
-             header_block_lower[val_start] == ' ') {
-        val_start++;
-      }
-      size_t val_end = header_block_lower.find("\r\n", val_start);
-      if (val_end == std::string::npos) val_end = header_block_lower.size();
-      try {
-        expected_content_length = std::stol(
-            header_block_lower.substr(val_start, val_end - val_start));
-      } catch (...) {}
-    }
-    if (header_block_lower.find("transfer-encoding: chunked") != std::string::npos ||
-        header_block_lower.find("transfer-encoding:chunked") != std::string::npos) {
-      is_chunked = true;
-    }
-  }
-
-  // Phase 2: Read body
-  if (expected_content_length >= 0) {
-    size_t body_so_far = full_response.size() - body_start;
-    while ((long)body_so_far < expected_content_length) {
-      received = read_chunk(buffer, sizeof(buffer));
-      if (received < 0) {
-        close_connection();
-        return response;
-      }
-      if (received == 0) break;
-      full_response.append(buffer, received);
-      body_so_far = full_response.size() - body_start;
-    }
-  } else if (is_chunked) {
-    auto has_final_chunk = [&]() -> bool {
-      if (full_response.size() < body_start + 5) return false;
-      if (full_response.size() >= body_start + 3 &&
-          full_response[body_start] == '0' &&
-          full_response[body_start + 1] == '\r' &&
-          full_response[body_start + 2] == '\n') {
-        return true;
-      }
-      return full_response.find("\r\n0\r\n", body_start) != std::string::npos;
-    };
-    while (!has_final_chunk()) {
-      received = read_chunk(buffer, sizeof(buffer));
-      if (received < 0) {
-        close_connection();
-        return response;
-      }
-      if (received == 0) break;
-      full_response.append(buffer, received);
-    }
-  } else {
-    while ((received = read_chunk(buffer, sizeof(buffer))) > 0) {
-      full_response.append(buffer, received);
-    }
-    if (received < 0) {
-      close_connection();
-      return response;
-    }
-  }
-  close_connection();
-
-  // ── Parse HTTP response ──
-  size_t header_end = full_response.find("\r\n\r\n");
-  if (header_end == std::string::npos) {
-    header_end = full_response.find("\n\n");
-    if (header_end == std::string::npos) {
-      error = "Invalid HTTP response";
-      return response;
-    }
-    response.body = full_response.substr(header_end + 2);
-  } else {
-    response.body = full_response.substr(header_end + 4);
-  }
-
-  // Parse status line
-  size_t status_line_end = full_response.find("\r\n");
-  if (status_line_end == std::string::npos) {
-    status_line_end = full_response.find("\n");
-  }
-  std::string status_line = full_response.substr(0, status_line_end);
-  size_t code_start = status_line.find(" ") + 1;
-  size_t code_end = status_line.find(" ", code_start);
-  try {
-    response.status_code = std::stoi(
-        status_line.substr(code_start, code_end - code_start));
-  } catch (const std::exception &) {
-    error = "Failed to parse status code";
-    return response;
-  }
-
-  // Parse response headers
-  size_t header_start = status_line_end + 2;
-  if (full_response[header_start] == '\r') header_start += 2;
-
-  while (header_start < header_end) {
-    size_t header_line_end = full_response.find("\r\n", header_start);
-    if (header_line_end == std::string::npos) {
-      header_line_end = full_response.find("\n", header_start);
-    }
-
-    std::string header_line =
-        full_response.substr(header_start, header_line_end - header_start);
-    size_t colon_pos = header_line.find(": ");
-    if (colon_pos != std::string::npos) {
-      std::string header_name = header_line.substr(0, colon_pos);
-      std::string header_value = header_line.substr(colon_pos + 2);
-      std::string header_name_lower = to_lower(header_name);
-      if (header_name_lower == "set-cookie") {
-        response.set_cookie_headers.push_back(header_value);
-      } else {
-        response.headers[header_name_lower] = header_value;
-      }
-    }
-    header_start = header_line_end + 2;
-  }
-
-  // De-chunk if needed
-  auto encoding_it = response.headers.find("transfer-encoding");
-  if (encoding_it != response.headers.end() &&
-      encoding_it->second.find("chunked") != std::string::npos) {
-    std::string dechunked;
-    size_t pos = 0;
-    bool dechunk_success = true;
-
-    while (pos < response.body.size() && dechunk_success) {
-      size_t line_end = response.body.find("\r\n", pos);
-      size_t line_len = 2;
-      if (line_end == std::string::npos) {
-        line_end = response.body.find('\n', pos);
-        line_len = 1;
-      }
-      if (line_end == std::string::npos) {
-        dechunk_success = false;
-        break;
-      }
-      std::string len_text = response.body.substr(pos, line_end - pos);
-      size_t ext_pos = len_text.find(';');
-      if (ext_pos != std::string::npos) {
-        len_text = len_text.substr(0, ext_pos);
-      }
-
-      size_t chunk_len = 0;
-      try {
-        chunk_len = std::stoul(len_text, nullptr, 16);
-      } catch (...) {
-        dechunk_success = false;
-        break;
-      }
-
-      pos = line_end + line_len;
-      if (chunk_len == 0) break;
-      if (pos + chunk_len > response.body.size()) {
-        dechunk_success = false;
-        break;
-      }
-      dechunked.append(response.body.substr(pos, chunk_len));
-      pos += chunk_len;
-      if (pos + 1 < response.body.size() && response.body[pos] == '\r' &&
-          response.body[pos + 1] == '\n') {
-        pos += 2;
-      } else if (pos < response.body.size() && response.body[pos] == '\n') {
-        pos += 1;
-      }
-    }
-
-    if (dechunk_success) {
-      response.body = dechunked;
-      response.headers.erase("transfer-encoding");
-      response.headers["content-length"] = std::to_string(response.body.size());
-    }
-  }
-
-  return response;
-}
 
 // ═══════════════════════════════════════════════════════════════════════
 //  Helper lambdas used inside handle_proxy_request (file-local)
@@ -468,7 +70,8 @@ std::string strip_bastion_query_params(const std::string &query,
     if (!part.empty()) {
       size_t eq = part.find('=');
       std::string name = (eq == std::string::npos) ? part : part.substr(0, eq);
-      std::string value = (eq == std::string::npos) ? std::string() : part.substr(eq + 1);
+      std::string value =
+          (eq == std::string::npos) ? std::string() : part.substr(eq + 1);
       if (name == "ef_token") keep = false;
       if (keep && name == "token" && !bastion_token.empty() &&
           value == bastion_token) {
@@ -486,8 +89,8 @@ std::string strip_bastion_query_params(const std::string &query,
   return out.str();
 }
 
-std::vector<std::pair<std::string, std::string>>
-parse_cookie_pairs(const std::string &cookie_header) {
+std::vector<std::pair<std::string, std::string>> parse_cookie_pairs(
+    const std::string &cookie_header) {
   std::vector<std::pair<std::string, std::string>> result;
   size_t pos = 0;
   while (pos < cookie_header.size()) {
@@ -502,10 +105,18 @@ parse_cookie_pairs(const std::string &cookie_header) {
     if (eq != std::string::npos) {
       std::string name = part.substr(0, eq);
       std::string value = part.substr(eq + 1);
-      while (!name.empty() && std::isspace(static_cast<unsigned char>(name.front()))) name.erase(name.begin());
-      while (!name.empty() && std::isspace(static_cast<unsigned char>(name.back()))) name.pop_back();
-      while (!value.empty() && std::isspace(static_cast<unsigned char>(value.front()))) value.erase(value.begin());
-      while (!value.empty() && std::isspace(static_cast<unsigned char>(value.back()))) value.pop_back();
+      while (!name.empty() &&
+             std::isspace(static_cast<unsigned char>(name.front())))
+        name.erase(name.begin());
+      while (!name.empty() &&
+             std::isspace(static_cast<unsigned char>(name.back())))
+        name.pop_back();
+      while (!value.empty() &&
+             std::isspace(static_cast<unsigned char>(value.front())))
+        value.erase(value.begin());
+      while (!value.empty() &&
+             std::isspace(static_cast<unsigned char>(value.back())))
+        value.pop_back();
       if (!name.empty()) result.push_back({name, value});
     }
     if (sep == cookie_header.size()) break;
@@ -527,8 +138,7 @@ std::string build_cookie_header(
   return out.str();
 }
 
-std::vector<std::pair<std::string, std::string>>
-dedupe_cookie_pairs_keep_first(
+std::vector<std::pair<std::string, std::string>> dedupe_cookie_pairs_keep_first(
     const std::vector<std::pair<std::string, std::string>> &pairs) {
   std::vector<std::pair<std::string, std::string>> dedup;
   std::unordered_map<std::string, bool> seen;
@@ -542,8 +152,8 @@ dedupe_cookie_pairs_keep_first(
   return dedup;
 }
 
-std::optional<std::pair<std::string, std::string>>
-parse_set_cookie_name_value(const std::string &set_cookie_value) {
+std::optional<std::pair<std::string, std::string>> parse_set_cookie_name_value(
+    const std::string &set_cookie_value) {
   if (set_cookie_value.empty()) return std::nullopt;
   size_t end = set_cookie_value.find(';');
   std::string first_part = set_cookie_value.substr(
@@ -552,10 +162,17 @@ parse_set_cookie_name_value(const std::string &set_cookie_value) {
   if (eq == std::string::npos) return std::nullopt;
   std::string name = first_part.substr(0, eq);
   std::string value = first_part.substr(eq + 1);
-  while (!name.empty() && std::isspace(static_cast<unsigned char>(name.front()))) name.erase(name.begin());
-  while (!name.empty() && std::isspace(static_cast<unsigned char>(name.back()))) name.pop_back();
-  while (!value.empty() && std::isspace(static_cast<unsigned char>(value.front()))) value.erase(value.begin());
-  while (!value.empty() && std::isspace(static_cast<unsigned char>(value.back()))) value.pop_back();
+  while (!name.empty() &&
+         std::isspace(static_cast<unsigned char>(name.front())))
+    name.erase(name.begin());
+  while (!name.empty() && std::isspace(static_cast<unsigned char>(name.back())))
+    name.pop_back();
+  while (!value.empty() &&
+         std::isspace(static_cast<unsigned char>(value.front())))
+    value.erase(value.begin());
+  while (!value.empty() &&
+         std::isspace(static_cast<unsigned char>(value.back())))
+    value.pop_back();
   if (name.empty()) return std::nullopt;
   return std::make_pair(name, value);
 }
@@ -563,29 +180,27 @@ parse_set_cookie_name_value(const std::string &set_cookie_value) {
 std::string proxy_trim_copy(const std::string &value) {
   size_t start = 0;
   while (start < value.size() &&
-         std::isspace(static_cast<unsigned char>(value[start]))) ++start;
+         std::isspace(static_cast<unsigned char>(value[start])))
+    ++start;
   size_t e = value.size();
-  while (e > start &&
-         std::isspace(static_cast<unsigned char>(value[e - 1]))) --e;
+  while (e > start && std::isspace(static_cast<unsigned char>(value[e - 1])))
+    --e;
   return value.substr(start, e - start);
 }
 
-} // anonymous namespace
+}  // anonymous namespace
 
 // ═══════════════════════════════════════════════════════════════════════
 //  High-level proxy handler
 // ═══════════════════════════════════════════════════════════════════════
 
-crow::response handle_proxy_request(
-    AppContext &ctx,
-    const crow::request &request,
-    int resource_id,
-    const std::string &path) {
-
+crow::response handle_proxy_request(AppContext &ctx,
+                                    const crow::request &request,
+                                    int resource_id, const std::string &path) {
   bool is_ajax_request = false;
   const char *ajax_param = request.url_params.get("ajax_request");
-  if (ajax_param && (std::string(ajax_param) == "true" ||
-                     std::string(ajax_param) == "1")) {
+  if (ajax_param &&
+      (std::string(ajax_param) == "true" || std::string(ajax_param) == "1")) {
     is_ajax_request = true;
   }
   auto requested_with = to_lower(request.get_header_value("X-Requested-With"));
@@ -628,7 +243,8 @@ crow::response handle_proxy_request(
   if (auth->securitySetupPending)
     return crow::response(403, "Security setup required");
 
-  const std::string proxy_cookie_key = token + ":" + std::to_string(resource_id);
+  const std::string proxy_cookie_key =
+      token + ":" + std::to_string(resource_id);
   const bool use_proxy_cookie_jar = false;
 
   // ── Check resource permissions ──
@@ -654,7 +270,10 @@ crow::response handle_proxy_request(
     }
     bool has_permission = false;
     for (int id : allowed_resource_ids) {
-      if (id == resource_id) { has_permission = true; break; }
+      if (id == resource_id) {
+        has_permission = true;
+        break;
+      }
     }
     if (!has_permission) {
       return crow::response(403, "Access denied to this resource");
@@ -665,7 +284,8 @@ crow::response handle_proxy_request(
   std::string target_host = target_resource.target;
   int target_port = target_resource.port;
   size_t port_sep = target_host.rfind(':');
-  if (port_sep != std::string::npos && target_host.find(']') == std::string::npos) {
+  if (port_sep != std::string::npos &&
+      target_host.find(']') == std::string::npos) {
     std::string port_text = target_host.substr(port_sep + 1);
     if (!port_text.empty() &&
         std::all_of(port_text.begin(), port_text.end(),
@@ -698,14 +318,22 @@ crow::response handle_proxy_request(
 
   // HTTP method name
   std::string method_name;
-  if (request.method == crow::HTTPMethod::Get) method_name = "GET";
-  else if (request.method == crow::HTTPMethod::Post) method_name = "POST";
-  else if (request.method == crow::HTTPMethod::Put) method_name = "PUT";
-  else if (request.method == crow::HTTPMethod::Delete) method_name = "DELETE";
-  else if (request.method == crow::HTTPMethod::Head) method_name = "HEAD";
-  else if (request.method == crow::HTTPMethod::Patch) method_name = "PATCH";
-  else if (request.method == crow::HTTPMethod::Options) method_name = "OPTIONS";
-  else method_name = "GET";
+  if (request.method == crow::HTTPMethod::Get)
+    method_name = "GET";
+  else if (request.method == crow::HTTPMethod::Post)
+    method_name = "POST";
+  else if (request.method == crow::HTTPMethod::Put)
+    method_name = "PUT";
+  else if (request.method == crow::HTTPMethod::Delete)
+    method_name = "DELETE";
+  else if (request.method == crow::HTTPMethod::Head)
+    method_name = "HEAD";
+  else if (request.method == crow::HTTPMethod::Patch)
+    method_name = "PATCH";
+  else if (request.method == crow::HTTPMethod::Options)
+    method_name = "OPTIONS";
+  else
+    method_name = "GET";
 
   // ── Prepare request headers ──
   std::unordered_map<std::string, std::string> proxy_headers;
@@ -725,12 +353,13 @@ crow::response handle_proxy_request(
 
     bool skip_auth = false;
     if (header_name_lower == "authorization") {
-      if (!target_resource.httpUsername.empty()) skip_auth = true;
-      else if (header.second.find("Bearer ") != std::string::npos) skip_auth = true;
+      if (!target_resource.httpUsername.empty())
+        skip_auth = true;
+      else if (header.second.find("Bearer ") != std::string::npos)
+        skip_auth = true;
     }
 
-    if (!skip_auth &&
-        header_name_lower != "host" &&
+    if (!skip_auth && header_name_lower != "host" &&
         header_name_lower != "connection" &&
         header_name_lower != "transfer-encoding" &&
         header_name_lower != "accept-encoding" &&
@@ -742,8 +371,10 @@ crow::response handle_proxy_request(
       }
       if (header_name_lower == "referer") {
         std::string rewritten_referer = header.second;
-        std::string proxy_prefix = "/proxy/" + std::to_string(resource_id) + "/";
-        std::string proxy_prefix_noslash = "/proxy/" + std::to_string(resource_id);
+        std::string proxy_prefix =
+            "/proxy/" + std::to_string(resource_id) + "/";
+        std::string proxy_prefix_noslash =
+            "/proxy/" + std::to_string(resource_id);
 
         size_t path_start = std::string::npos;
         size_t proto_end = rewritten_referer.find("://");
@@ -763,7 +394,8 @@ crow::response handle_proxy_request(
           size_t qpos = ref_path.find('?');
           if (qpos != std::string::npos) {
             std::string ref_query = ref_path.substr(qpos + 1);
-            std::string clean_query = strip_bastion_query_params(ref_query, token);
+            std::string clean_query =
+                strip_bastion_query_params(ref_query, token);
             ref_path = ref_path.substr(0, qpos);
             if (!clean_query.empty()) ref_path += "?" + clean_query;
           }
@@ -807,7 +439,10 @@ crow::response handle_proxy_request(
       for (const auto &jar_cookie : jar_it->second) {
         bool found = false;
         for (auto &item : merged) {
-          if (item.first == jar_cookie.first) { found = true; break; }
+          if (item.first == jar_cookie.first) {
+            found = true;
+            break;
+          }
         }
         if (!found) merged.push_back({jar_cookie.first, jar_cookie.second});
       }
@@ -820,9 +455,8 @@ crow::response handle_proxy_request(
   // ── Execute proxy request ──
   std::string error;
   HttpProxyResponse proxy_response = http_proxy_request(
-      method_name, target_host, target_port, target_url,
-      request.body, proxy_headers, error,
-      to_lower(target_resource.protocol) == "https",
+      method_name, target_host, target_port, target_url, request.body,
+      proxy_headers, error, to_lower(target_resource.protocol) == "https",
       /*block_internal_targets=*/true);
 
   if (!error.empty()) {
@@ -849,13 +483,12 @@ crow::response handle_proxy_request(
   {
     std::ostringstream oss;
     oss << "{"
-        << "\"resourceId\":" << resource_id
-        << ",\"resourceName\":\"" << json_escape(target_resource.name) << "\""
+        << "\"resourceId\":" << resource_id << ",\"resourceName\":\""
+        << json_escape(target_resource.name) << "\""
         << ",\"path\":\"" << json_escape(path) << "\""
         << ",\"method\":\"" << json_escape(method_name)
         << "\",\"status\":" << proxy_response.status_code
-        << ",\"responseSize\":" << proxy_response.body.length()
-        << "}";
+        << ",\"responseSize\":" << proxy_response.body.length() << "}";
     audit_event.payloadJson = oss.str();
   }
   audit_event.payloadIsJson = true;
@@ -908,7 +541,7 @@ crow::response handle_proxy_request(
         "\\/proxy\\/" + std::to_string(resource_id) + "\\/";
 
     const std::array<std::string, 7> tokens = {
-        "href=\"/", "href=\'/", "src=\"/", "src=\'/",
+        "href=\"/",   "href=\'/",   "src=\"/", "src=\'/",
         "action=\"/", "action=\'/", "url(/"};
     for (const auto &tok : tokens) {
       size_t pos = 0;
@@ -926,13 +559,14 @@ crow::response handle_proxy_request(
 
     // LuCI-specific escaped slashes
     {
-      const std::array<std::string, 2> luci_tokens = {
-          "\"\\/cgi-bin\\/luci", "\"\\/luci-static"};
+      const std::array<std::string, 2> luci_tokens = {"\"\\/cgi-bin\\/luci",
+                                                      "\"\\/luci-static"};
       for (const auto &escaped_token : luci_tokens) {
         size_t pos = 0;
         std::string escaped_replacement =
             "\"" + prefix_escaped + escaped_token.substr(3);
-        while ((pos = rewritten.find(escaped_token, pos)) != std::string::npos) {
+        while ((pos = rewritten.find(escaped_token, pos)) !=
+               std::string::npos) {
           if (pos + escaped_token.size() + 14 < rewritten.size() &&
               rewritten.substr(pos + 3, 6) == "proxy") {
             pos += escaped_token.size();
@@ -970,8 +604,8 @@ crow::response handle_proxy_request(
     return rewritten;
   };
 
-  auto rewrite_set_cookie_for_proxy = [&](const std::string &cookie_value)
-      -> std::string {
+  auto rewrite_set_cookie_for_proxy =
+      [&](const std::string &cookie_value) -> std::string {
     if (cookie_value.empty()) return cookie_value;
 
     std::vector<std::string> parts;
@@ -1058,15 +692,12 @@ crow::response handle_proxy_request(
   }
 
   for (const auto &header : proxy_response.headers) {
-    if (header.first == "connection" ||
-        header.first == "transfer-encoding" ||
-        header.first == "set-cookie" ||
-        header.first == "x-frame-options" ||
+    if (header.first == "connection" || header.first == "transfer-encoding" ||
+        header.first == "set-cookie" || header.first == "x-frame-options" ||
         header.first == "frame-options" ||
         header.first == "content-security-policy" ||
         header.first == "x-content-security-policy" ||
-        header.first == "x-webkit-csp" ||
-        header.first == "content-length" ||
+        header.first == "x-webkit-csp" || header.first == "content-length" ||
         (should_rewrite_html && header.first == "content-encoding")) {
       continue;
     }
@@ -1123,67 +754,73 @@ void register_proxy_routes(CrowApp &app, AppContext &ctx) {
   CROW_ROUTE(app, "/proxy/<int>")
       .methods(crow::HTTPMethod::Get, crow::HTTPMethod::Post,
                crow::HTTPMethod::Put, crow::HTTPMethod::Delete,
-               crow::HTTPMethod::Head, crow::HTTPMethod::Patch)
-      ([&ctx](const crow::request &request, int resource_id) {
-        return handle_proxy_request(ctx, request, resource_id, "");
-      });
+               crow::HTTPMethod::Head, crow::HTTPMethod::Patch)(
+          [&ctx](const crow::request &request, int resource_id) {
+            return handle_proxy_request(ctx, request, resource_id, "");
+          });
 
   // NOTE: Crow's router 404s on a trailing-slash root like /proxy/<id>/ (the
-  // <path> tag below does not match an empty segment, and registering an explicit
+  // <path> tag below does not match an empty segment, and registering an
+  // explicit
   // "/proxy/<int>/" rule collides with "/proxy/<int>"). The frontend therefore
   // requests /proxy/<id> WITHOUT a trailing slash; the proxied HTML gets a
-  // <base href="/proxy/<id>/"> so relative assets resolve to /proxy/<id>/<path>.
+  // <base href="/proxy/<id>/"> so relative assets resolve to
+  // /proxy/<id>/<path>.
   CROW_ROUTE(app, "/proxy/<int>/<path>")
-      .methods(crow::HTTPMethod::Get, crow::HTTPMethod::Post,
-               crow::HTTPMethod::Put, crow::HTTPMethod::Delete,
-               crow::HTTPMethod::Head, crow::HTTPMethod::Patch)
-      ([&ctx](const crow::request &request, int resource_id, std::string path) {
+      .methods(
+          crow::HTTPMethod::Get, crow::HTTPMethod::Post, crow::HTTPMethod::Put,
+          crow::HTTPMethod::Delete, crow::HTTPMethod::Head,
+          crow::HTTPMethod::Patch)([&ctx](const crow::request &request,
+                                          int resource_id, std::string path) {
         return handle_proxy_request(ctx, request, resource_id, path);
       });
 }
 
 void register_web_resource_routes(CrowApp &app, AppContext &ctx) {
   CROW_ROUTE(app, "/api/web/resources/<int>/url")
-      .methods(crow::HTTPMethod::Get)
-      ([&ctx](const crow::request &request, int resource_id) {
-        auto auth = ctx.find_auth(request);
-        if (!auth) return crow::response(401, "Unauthorized");
+      .methods(crow::HTTPMethod::Get)(
+          [&ctx](const crow::request &request, int resource_id) {
+            auto auth = ctx.find_auth(request);
+            if (!auth) return crow::response(401, "Unauthorized");
 
-        std::vector<int> allowed_resource_ids;
-        if (ctx.has_permission(*auth, "resources.manage")) {
-          std::lock_guard<std::mutex> lock(ctx.resource_mutex);
-          for (const auto &entry : ctx.resources)
-            allowed_resource_ids.push_back(entry.first);
-        } else {
-          allowed_resource_ids = ctx.get_resource_permissions(auth->userId);
-        }
+            std::vector<int> allowed_resource_ids;
+            if (ctx.has_permission(*auth, "resources.manage")) {
+              std::lock_guard<std::mutex> lock(ctx.resource_mutex);
+              for (const auto &entry : ctx.resources)
+                allowed_resource_ids.push_back(entry.first);
+            } else {
+              allowed_resource_ids = ctx.get_resource_permissions(auth->userId);
+            }
 
-        bool has_permission = false;
-        for (int id : allowed_resource_ids) {
-          if (id == resource_id) { has_permission = true; break; }
-        }
-        if (!has_permission) return crow::response(403, "Access denied");
+            bool has_permission = false;
+            for (int id : allowed_resource_ids) {
+              if (id == resource_id) {
+                has_permission = true;
+                break;
+              }
+            }
+            if (!has_permission) return crow::response(403, "Access denied");
 
-        Resource target_resource;
-        {
-          std::lock_guard<std::mutex> lock(ctx.resource_mutex);
-          auto it = ctx.resources.find(resource_id);
-          if (it == ctx.resources.end())
-            return crow::response(404, "Resource not found");
-          target_resource = it->second;
-        }
+            Resource target_resource;
+            {
+              std::lock_guard<std::mutex> lock(ctx.resource_mutex);
+              auto it = ctx.resources.find(resource_id);
+              if (it == ctx.resources.end())
+                return crow::response(404, "Resource not found");
+              target_resource = it->second;
+            }
 
-        crow::json::wvalue payload;
-        payload["status"] = "ok";
-        payload["resourceId"] = resource_id;
-        payload["resourceName"] = target_resource.name;
-        payload["proxyUrl"] = "/proxy/" + std::to_string(resource_id);
-        // Token is NOT included in response — use cookie-based auth instead
-        return crow::response{payload};
-      });
+            crow::json::wvalue payload;
+            payload["status"] = "ok";
+            payload["resourceId"] = resource_id;
+            payload["resourceName"] = target_resource.name;
+            payload["proxyUrl"] = "/proxy/" + std::to_string(resource_id);
+            // Token is NOT included in response — use cookie-based auth instead
+            return crow::response{payload};
+          });
 
-  CROW_ROUTE(app, "/api/web/resources").methods(crow::HTTPMethod::Get)(
-      [&ctx](const crow::request &request) {
+  CROW_ROUTE(app, "/api/web/resources")
+      .methods(crow::HTTPMethod::Get)([&ctx](const crow::request &request) {
         auto auth = ctx.find_auth(request);
         if (!auth) return crow::response(401, "Unauthorized");
 
@@ -1202,8 +839,8 @@ void register_web_resource_routes(CrowApp &app, AppContext &ctx) {
           std::lock_guard<std::mutex> lock(ctx.resource_mutex);
           for (int rid : allowed_resource_ids) {
             auto it = ctx.resources.find(rid);
-            if (it != ctx.resources.end() &&
-                (it->second.protocol == "http" || it->second.protocol == "https")) {
+            if (it != ctx.resources.end() && (it->second.protocol == "http" ||
+                                              it->second.protocol == "https")) {
               web_resources.push_back(it->second);
             }
           }

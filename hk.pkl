@@ -1,0 +1,93 @@
+amends "package://github.com/jdx/hk/releases/download/v2.12.0/hk@2.12.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.12.0/hk@2.12.0#/Builtins.pkl"
+// Using a coding agent? See https://hk.jdx.dev/agents
+
+// Third-party code is never linted or rewritten.
+exclude = List("backend/lib/vendor/**")
+
+local linters = new Mapping {
+    ["clang_format"] = (Builtins.clang_format) {
+        glob = List("backend/**/*.cc", "backend/**/*.h")
+        // Vendored third-party source (backend/lib/vendor/README.md): never
+        // reformat it, the pre-commit hook runs with fix = true.
+        exclude = List("backend/lib/vendor/**")
+    }
+    ["dclint"] = Builtins.dclint
+    ["droast"] = Builtins.droast
+    ["go_fmt"] = Builtins.go_fmt
+    ["hadolint"] = Builtins.hadolint
+    ["jactionlint"] = Builtins.jactionlint
+    ["prettier"] = (Builtins.prettier) {
+        // Generated output, deploy/ (Helm Go templates), frontend/ (hand-formatted
+        // code that default prettier would rewrite wholesale) and Markdown (table
+        // re-padding; compliance/ docs are cited by auditors), and the RDP
+        // decoder fixtures (captured data pinned by rdpgate/rdp/testdata/golden.txt).
+        exclude = List("graphify-out/**", ".mise/**", "deploy/**", "frontend/**", "**/*.md", "**/package-lock.json", "rdpgate/rdp/testdata/**")
+    }
+    ["shellcheck"] = Builtins.shellcheck
+    ["shellharden"] = Builtins.shellharden
+    ["shfmt"] = Builtins.shfmt
+    // Repo hygiene (hk util, no extra tool needed).
+    ["check_added_large_files"] = (Builtins.check_added_large_files) {
+        // Generated graph and local build outputs (gitignored binaries).
+        exclude = List("graphify-out/**", "agent/endoriumfort-*", "release/**")
+    }
+    ["check_case_conflict"] = Builtins.check_case_conflict
+    ["check_merge_conflict"] = Builtins.check_merge_conflict
+    ["check_symlinks"] = Builtins.check_symlinks
+    ["forbid_submodules"] = Builtins.forbid_submodules
+    // This repo manages signing keys and licenses: never let key material in.
+    ["detect_private_key"] = Builtins.detect_private_key
+    ["taplo"] = Builtins.taplo
+    ["mise"] = Builtins.mise
+    // Project rules (scripts/checks/*.mjs, run with the mise-pinned node).
+    ["i18n_parity"] {
+        glob = List("frontend/src/shared/i18n/*.js")
+        check = "node scripts/checks/i18n-parity.mjs"
+    }
+    ["open_core_boundary"] {
+        // CE must never include/import the pro/ overlay (docs/OPEN-CORE.md).
+        glob = List("backend/src/**/*.cc", "backend/src/**/*.h", "frontend/src/**/*.js", "frontend/src/**/*.jsx")
+        check = "node scripts/checks/open-core-boundary.mjs"
+    }
+    ["compliance_symbols"] {
+        // Code symbols cited by compliance/compliance-mapping.md must exist.
+        glob = List("compliance/compliance-mapping.md", "backend/src/**/*.cc", "backend/src/**/*.h", "scripts/checks/compliance-symbols.*")
+        check = "node scripts/checks/compliance-symbols.mjs"
+    }
+}
+
+hooks {
+    // Conventional Commits (feat:, fix:, chore:, lint: ... as in git log).
+    ["commit-msg"] {
+        steps {
+            ["check_conventional_commit"] = Builtins.check_conventional_commit
+        }
+    }
+    ["pre-commit"] {
+        fix = true
+        stash = "git"
+        steps = (linters) {
+            // Scans only the staged diff (the builtin scans the whole directory,
+            // including gitignored keys/ and caches).
+            ["gitleaks"] {
+                check = "gitleaks git --staged --redact --no-banner"
+            }
+        }
+    }
+    ["pre-push"] {
+        steps = (linters) {
+            // Same rule as the Release Gate: runtime changes need a CHANGELOG entry.
+            ["changelog_gate"] {
+                check = "node scripts/checks/changelog-gate.mjs"
+            }
+        }
+    }
+    ["check"] {
+        steps = linters
+    }
+    ["fix"] {
+        fix = true
+        steps = linters
+    }
+}

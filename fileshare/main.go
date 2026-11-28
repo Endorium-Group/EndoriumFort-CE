@@ -31,6 +31,12 @@ type config struct {
 	quota         int64 // per user drive, 0 = unlimited
 	cookieSecure  string
 	maxZipEntries int
+	// File servers the SMB backend may reach; empty turns it off.
+	smbAllowedHosts string
+	// Document viewer (view.go): largest file shown, and the optional
+	// LibreOffice binary that turns Office documents into PDF.
+	viewMaxBytes  int64
+	officeConvert string
 }
 
 func envOr(name, def string) string {
@@ -76,6 +82,10 @@ func loadConfig() config {
 		quota:         envInt("EF_FS_QUOTA_MB", 10240) << 20,
 		cookieSecure:  envOr("EF_FS_COOKIE_SECURE", "auto"),
 		maxZipEntries: int(envInt("EF_FS_MAX_ZIP_ENTRIES", 20000)),
+
+		smbAllowedHosts: strings.TrimSpace(os.Getenv("EF_FS_SMB_ALLOWED_HOSTS")),
+		viewMaxBytes:    envInt("EF_FS_VIEW_MAX_MB", 50) << 20,
+		officeConvert:   strings.TrimSpace(os.Getenv("EF_FS_OFFICE_CONVERTER")),
 	}
 }
 
@@ -107,6 +117,14 @@ func main() {
 	}
 
 	srv := newServer(cfg, newStore(cfg.dataDir), audit)
+	smbAllow, err := parseSMBAllowlist(cfg.smbAllowedHosts)
+	if err != nil {
+		log.Fatal(err)
+	}
+	srv.backends[smbBackendName] = smbFactory(smbAllow)
+	if smbAllow.enabled() {
+		log.Printf("SMB backend enabled for %s", cfg.smbAllowedHosts)
+	}
 	httpServer := &http.Server{
 		Addr:              cfg.listen,
 		Handler:           srv.routes(),

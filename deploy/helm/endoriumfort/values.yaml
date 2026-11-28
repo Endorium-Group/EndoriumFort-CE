@@ -49,17 +49,17 @@ image:
   # image is published separately under the ":<ver>-ce" tag for source purists.
   repository: ghcr.io/endorium-group/endoriumfort
   # Empty → Chart.appVersion.
-  tag: ""
+  tag: ''
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
-nameOverride: ""
-fullnameOverride: ""
+nameOverride: ''
+fullnameOverride: ''
 
 serviceAccount:
   create: true
   annotations: {}
-  name: ""
+  name: ''
 
 podAnnotations: {}
 podLabels: {}
@@ -79,13 +79,13 @@ service:
 
 ingress:
   enabled: false
-  className: "nginx"
+  className: 'nginx'
   # The pod speaks HTTPS on :443 with a self-signed cert; tell the ingress to
   # re-encrypt to the backend over HTTPS (nginx-ingress annotation shown).
   annotations:
-    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/backend-protocol: 'HTTPS'
+    nginx.ingress.kubernetes.io/proxy-read-timeout: '3600'
+    nginx.ingress.kubernetes.io/proxy-send-timeout: '3600'
   hosts:
     - host: endoriumfort.local
       paths:
@@ -104,7 +104,7 @@ ingress:
 traefik:
   serversTransport:
     enabled: false
-    insecureSkipVerify: true  # the pod cert is self-signed; TLS still applies at ingress
+    insecureSkipVerify: true # the pod cert is self-signed; TLS still applies at ingress
 
 persistence:
   data:
@@ -113,18 +113,18 @@ persistence:
     # session recordings metadata. Still required with PostgreSQL.
     size: 2Gi
     accessMode: ReadWriteOnce
-    storageClass: ""
-    existingClaim: ""
+    storageClass: ''
+    existingClaim: ''
   recordings:
     enabled: true
     size: 10Gi
     accessMode: ReadWriteOnce
-    storageClass: ""
-    existingClaim: ""
+    storageClass: ''
+    existingClaim: ''
 
 resources:
   limits:
-    cpu: "1"
+    cpu: '1'
     memory: 1Gi
   requests:
     cpu: 250m
@@ -132,7 +132,7 @@ resources:
 
 # Application configuration (mapped to ENDORIUMFORT_* / ACME_* env vars).
 config:
-  timezone: "Europe/Paris"
+  timezone: 'Europe/Paris'
   # Addresses / CIDRs of the ingress or load balancer in front of the pod. Their
   # X-Forwarded-For is trusted so rate limits and the audit trail see the real
   # client IP; left empty, every request appears to come from the ingress.
@@ -143,8 +143,8 @@ config:
   webauthn:
     # MUST match the public hostname the browser uses, or WebAuthn/passkeys fail.
     challengeTtlSeconds: 180
-    rpId: ""      # e.g. "pam.example.com"
-    origin: ""    # e.g. "https://pam.example.com"
+    rpId: '' # e.g. "pam.example.com"
+    origin: '' # e.g. "https://pam.example.com"
   relay:
     certRequired: true
     certTtlSeconds: 2592000
@@ -154,49 +154,49 @@ config:
   # In-pod ACME/certbot is disabled on Kubernetes — use cert-manager at ingress.
   acme:
     enabled: false
-    domain: ""
-    email: ""
+    domain: ''
+    email: ''
   # Audit-event export to a SIEM or log platform (Enterprise licence required).
   # See docs/siem-logging.md for the field model and the VictoriaLogs recipes.
   # Credentials go through `secrets` below, never here.
   siem:
     # Stamped on every event as `host`; defaults to the pod hostname, which is
     # not stable across restarts — set it to the bastion's name.
-    hostname: ""
+    hostname: ''
     # Periodic "I am still shipping" event, so a SOC can alert on silence.
     # 0 disables it.
     heartbeatSeconds: 300
     # Events dropped (oldest first) once the in-memory queue is full.
-    queueLimit: 0        # 0 = keep the server default (20000)
-    retryAttempts: 0     # 0 = keep the server default (4)
+    queueLimit: 0 # 0 = keep the server default (20000)
+    retryAttempts: 0 # 0 = keep the server default (4)
     syslog:
       enabled: false
-      host: ""           # e.g. victorialogs.monitoring.svc.cluster.local
+      host: '' # e.g. victorialogs.monitoring.svc.cluster.local
       port: 514
-      protocol: udp      # udp | tcp | tls  (prefer tcp/tls for a SOC)
-      format: rfc5424    # rfc5424 | rfc3164
+      protocol: udp # udp | tcp | tls  (prefer tcp/tls for a SOC)
+      format: rfc5424 # rfc5424 | rfc3164
       # "cee" wraps the JSON in an @cee: cookie, which VictoriaLogs and rsyslog
       # expand back into real log fields.
       message: cee
-      framing: octet     # TCP/TLS framing: octet (RFC 6587) | lf
-      facility: 13       # RFC 5424 "log audit"
-      appName: ""        # defaults to "endoriumfort"
+      framing: octet # TCP/TLS framing: octet (RFC 6587) | lf
+      facility: 13 # RFC 5424 "log audit"
+      appName: '' # defaults to "endoriumfort"
       tlsVerify: true
-      caFile: ""         # path in the pod, e.g. a mounted CA bundle
-      serverName: ""     # expected certificate name / SNI, if not `host`
+      caFile: '' # path in the pod, e.g. a mounted CA bundle
+      serverName: '' # expected certificate name / SNI, if not `host`
     webhook:
       enabled: false
       # Full URL, query string included. For VictoriaLogs:
       #   http://victorialogs:9428/insert/jsonline?_time_field=_time&_msg_field=_msg&_stream_fields=host,event_category
-      url: ""
+      url: ''
       # One request per batch, one JSON object per line. Required for
       # /insert/jsonline to be efficient; a plain webhook usually wants one
       # object per request, so this stays off by default.
       ndjson: false
     splunk:
       enabled: false
-      url: ""            # e.g. https://splunk:8088/services/collector
-      index: ""
+      url: '' # e.g. https://splunk:8088/services/collector
+      index: ''
 
 # Secret values. Provide inline (rendered into a Secret) or reference an existing
 # Secret with the same keys. Leave blank to omit.
@@ -220,9 +220,9 @@ database:
   type: sqlite
   postgresql:
     # e.g. postgresql://endoriumfort:PASSWORD@pg-host:5432/endoriumfort?sslmode=require
-    dsn: ""
+    dsn: ''
     # Or keep the DSN in a Secret you manage yourself.
-    existingSecret: ""
+    existingSecret: ''
     existingSecretKey: ENDORIUMFORT_DB_DSN
 
 secrets:
@@ -230,16 +230,16 @@ secrets:
   # Keys read: ENDORIUMFORT_VAULT_KEY, ENDORIUMFORT_LICENSE,
   #            ENDORIUMFORT_RELAY_ENROLL_SECRET, ENDORIUMFORT_CLUSTER_SHARED_SECRET,
   #            ENDORIUMFORT_SIEM_WEBHOOK_TOKEN, ENDORIUMFORT_SIEM_SPLUNK_TOKEN
-  existingSecret: ""
+  existingSecret: ''
   # 64 hex chars (32 bytes) — enables AES-256-GCM vault encryption at rest.
-  vaultKey: ""
+  vaultKey: ''
   # Offline license token (compact .jws). Alternatively upload it via the admin UI.
-  license: ""
-  relayEnrollSecret: ""
-  clusterSharedSecret: ""
+  license: ''
+  relayEnrollSecret: ''
+  clusterSharedSecret: ''
   # Bearer token for the SIEM JSON webhook, and the Splunk HEC token.
-  siemWebhookToken: ""
-  siemSplunkToken: ""
+  siemWebhookToken: ''
+  siemSplunkToken: ''
 
 # Cluster DNS domain, used to build the fully qualified address of the file
 # share service (nginx resolves it per request, without search domains).
@@ -257,27 +257,27 @@ fileshare:
   image:
     repository: ghcr.io/endorium-group/endoriumfort-files
     # Empty → image.tag, then Chart.appVersion (same tags as the bastion).
-    tag: ""
+    tag: ''
     pullPolicy: IfNotPresent
   # Ticket key (≥ 32 chars). Empty → generated and stored in <release>-files-key.
-  secret: ""
+  secret: ''
   # Or an existing Secret holding the key ENDORIUMFORT_FILESHARE_SECRET.
-  existingSecret: ""
-  quotaMb: 10240          # per user drive, 0 = unlimited
-  maxUploadMb: 2048       # per file
-  maxBody: 2g             # nginx client_max_body_size for /files/
-  sessionTtlSeconds: 900  # drive cookie lifetime between renewals
+  existingSecret: ''
+  quotaMb: 10240 # per user drive, 0 = unlimited
+  maxUploadMb: 2048 # per file
+  maxBody: 2g # nginx client_max_body_size for /files/
+  sessionTtlSeconds: 900 # drive cookie lifetime between renewals
   persistence:
     enabled: true
     size: 20Gi
     accessMode: ReadWriteOnce
-    storageClass: ""
-    existingClaim: ""
+    storageClass: ''
+    existingClaim: ''
   networkPolicy:
     enabled: true
   resources:
     limits:
-      cpu: "1"
+      cpu: '1'
       memory: 512Mi
     requests:
       cpu: 50m
@@ -295,14 +295,14 @@ metrics:
     enabled: false
     # Secret holding the API token (required when enabled).
     tokenSecret:
-      name: ""
+      name: ''
       key: token
     interval: 30s
     scrapeTimeout: 10s
     # The image serves a self-signed certificate on :443. Set false and give
     # serverName when the pod presents a certificate your Prometheus trusts.
     insecureSkipVerify: true
-    serverName: ""
+    serverName: ''
     # Extra labels, e.g. `release: kube-prometheus-stack` for its selector.
     labels: {}
   prometheusRule:

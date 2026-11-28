@@ -1,7 +1,7 @@
 name: Idea / exploration
 description: A direction worth considering, not yet a specification. Cheap to file, no commitment implied.
-title: "[idea] "
-labels: ["idea", "needs-triage"]
+title: '[idea] '
+labels: ['idea', 'needs-triage']
 body:
   - type: markdown
     attributes:

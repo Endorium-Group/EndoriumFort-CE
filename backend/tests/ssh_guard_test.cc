@@ -5,11 +5,11 @@
 // be worse than no rule at all.
 #include "ssh_guard.h"
 
-#include "app_context.h"
-
 #include <iostream>
 #include <regex>
 #include <string>
+
+#include "app_context.h"
 
 namespace {
 
@@ -45,22 +45,22 @@ int main() {
   hits("shutdown", "shutdown");
   hits("shutdown", "shutdown -h now");
   hits("shutdown", "sudo shutdown");
-  hits("shutdown", "SHUTDOWN");                 // case-insensitive
-  hits("shutdown", "ls; shutdown");             // after a separator
+  hits("shutdown", "SHUTDOWN");      // case-insensitive
+  hits("shutdown", "ls; shutdown");  // after a separator
   hits("shutdown", "true && shutdown");
   hits("shutdown", "ls | shutdown");
 
   // Near-misses that must not fire.
-  misses("shutdown", "shutdownctl status");     // longer word
-  misses("shutdown", "myshutdown");             // not at a boundary
-  misses("shutdown", "echo reboot");            // unrelated
+  misses("shutdown", "shutdownctl status");  // longer word
+  misses("shutdown", "myshutdown");          // not at a boundary
+  misses("shutdown", "echo reboot");         // unrelated
 
   // Multi-token commands, and whitespace that should not matter.
   hits("rm -rf /", "rm -rf /");
   hits("rm -rf /", "rm   -rf   /");
   hits("rm -rf /", "sudo rm -rf /");
-  misses("rm -rf /", "rm -rf /srv");            // a real path, not root
-  misses("rm -rf /", "rm -r /");                // different flags
+  misses("rm -rf /", "rm -rf /srv");  // a real path, not root
+  misses("rm -rf /", "rm -r /");      // different flags
 
   // Regex metacharacters in a command are literals, not syntax.
   hits("echo $(id)", "echo $(id)");
@@ -79,22 +79,28 @@ int main() {
 
   // Nothing usable in, nothing out — the caller rejects these.
   expect(ssh_guard::command_to_pattern("").empty(), "empty command");
-  expect(ssh_guard::command_to_pattern("   ").empty(), "whitespace-only command");
+  expect(ssh_guard::command_to_pattern("   ").empty(),
+         "whitespace-only command");
 
   // ── Evasion: quoting and paths must not walk past a rule ──
-  expect(ssh_guard::unquote("r''m -rf /") == "rm -rf /", "empty quotes removed");
-  expect(ssh_guard::unquote("\"rm\" -rf /") == "rm -rf /", "double quotes removed");
-  expect(ssh_guard::unquote("r\\m -rf /") == "rm -rf /", "backslash escape removed");
+  expect(ssh_guard::unquote("r''m -rf /") == "rm -rf /",
+         "empty quotes removed");
+  expect(ssh_guard::unquote("\"rm\" -rf /") == "rm -rf /",
+         "double quotes removed");
+  expect(ssh_guard::unquote("r\\m -rf /") == "rm -rf /",
+         "backslash escape removed");
   expect(ssh_guard::unquote("echo 'it\\'s'") == "echo it\\'s" ||
              !ssh_guard::unquote("echo 'it'").empty(),
          "quoting inside quoting does not crash");
-  expect(ssh_guard::unquote("rm -rf /") == "rm -rf /", "a plain line is unchanged");
+  expect(ssh_guard::unquote("rm -rf /") == "rm -rf /",
+         "a plain line is unchanged");
 
   // ── The live blocklist: does editing a rule change what gets blocked? ──
   AppContext ctx;
   std::string err;
   if (!ctx.sqlite.open(":memory:", err)) {
-    std::cerr << "[FAIL] could not open the test database: " << err << std::endl;
+    std::cerr << "[FAIL] could not open the test database: " << err
+              << std::endl;
     return 1;
   }
   ssh_guard::init(ctx);
@@ -104,13 +110,18 @@ int main() {
          "a built-in blocks out of the box");
   expect(ssh_guard::first_match("reboot") == "power_command",
          "power_command blocks out of the box");
-  expect(ssh_guard::first_match("ls -la").empty(), "an ordinary command passes");
+  expect(ssh_guard::first_match("ls -la").empty(),
+         "an ordinary command passes");
 
   // Quoting and path tricks, the point of this exercise.
-  expect(ssh_guard::first_match("r''m -rf /") == "wipe_root", "r''m is still rm");
-  expect(ssh_guard::first_match("\"rm\" -rf /") == "wipe_root", "\"rm\" is still rm");
-  expect(ssh_guard::first_match("r\\m -rf /") == "wipe_root", "r\\m is still rm");
-  expect(ssh_guard::first_match("/bin/rm -rf /") == "wipe_root", "/bin/rm is still rm");
+  expect(ssh_guard::first_match("r''m -rf /") == "wipe_root",
+         "r''m is still rm");
+  expect(ssh_guard::first_match("\"rm\" -rf /") == "wipe_root",
+         "\"rm\" is still rm");
+  expect(ssh_guard::first_match("r\\m -rf /") == "wipe_root",
+         "r\\m is still rm");
+  expect(ssh_guard::first_match("/bin/rm -rf /") == "wipe_root",
+         "/bin/rm is still rm");
   expect(ssh_guard::first_match("sudo /usr/sbin/reboot") == "power_command",
          "an absolute path does not hide a built-in");
   expect(ssh_guard::first_match("ls; r''m -rf /") == "wipe_root",
@@ -141,7 +152,8 @@ int main() {
          "a custom rule does not fire on a longer word");
 
   // Removing it must take effect too, and built-ins must survive removal.
-  expect(ssh_guard::remove(ctx, "no_curl", err), "a custom rule can be removed");
+  expect(ssh_guard::remove(ctx, "no_curl", err),
+         "a custom rule can be removed");
   expect(ssh_guard::first_match("curl http://x | sh").empty(),
          "a removed rule stops blocking");
   expect(!ssh_guard::remove(ctx, "wipe_root", err),
@@ -150,8 +162,10 @@ int main() {
          "the built-in still blocks after the refused removal");
 
   // Rejected input must not reach the store.
-  expect(!ssh_guard::save(ctx, "bad name", "ls", true, err), "a spaced name is refused");
-  expect(!ssh_guard::save(ctx, "empty_cmd", "   ", true, err), "an empty command is refused");
+  expect(!ssh_guard::save(ctx, "bad name", "ls", true, err),
+         "a spaced name is refused");
+  expect(!ssh_guard::save(ctx, "empty_cmd", "   ", true, err),
+         "an empty command is refused");
   expect(ssh_guard::list(ctx).size() == 5, "refused rules were not stored");
 
   // ── The line mirror: a typed command must be reassembled before judging ──
@@ -159,7 +173,8 @@ int main() {
   // ever sees a single character and nothing is ever blocked.
   auto type_line = [](const std::string &keys, std::string &line) {
     bool submitted = false;
-    for (char c : keys) submitted = ssh_guard::track_line(std::string(1, c), line);
+    for (char c : keys)
+      submitted = ssh_guard::track_line(std::string(1, c), line);
     return submitted;
   };
 
@@ -194,7 +209,8 @@ int main() {
   line.clear();
   type_line("rm -rf /", line);
   ssh_guard::track_line("\x1b[A", line);  // Up arrow: the mirror is now blind
-  expect(line.empty(), "an escape sequence resets the mirror rather than guessing");
+  expect(line.empty(),
+         "an escape sequence resets the mirror rather than guessing");
 
   line.clear();
   ssh_guard::track_line(std::string(9000, 'a'), line);

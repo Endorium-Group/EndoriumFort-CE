@@ -12,14 +12,14 @@
 //     So the first step()/execute() sends the query and later step() calls just
 //     advance the row index.
 
-#include "db_backend.h"
-
 #include <libpq-fe.h>
 
 #include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
+
+#include "db_backend.h"
 
 namespace db::detail {
 namespace {
@@ -58,7 +58,8 @@ std::string translate_placeholders(const std::string &sql) {
     }
     size_t j = i + 1;
     std::string digits;
-    while (j < sql.size() && sql[j] >= '0' && sql[j] <= '9') digits.push_back(sql[j++]);
+    while (j < sql.size() && sql[j] >= '0' && sql[j] <= '9')
+      digits.push_back(sql[j++]);
     if (digits.empty()) {
       digits = std::to_string(++next_positional);
     } else {
@@ -137,8 +138,8 @@ class PgStatement final : public StatementImpl {
     if (!v) return {};
     // BYTEA comes back in text form (\x...); unescape it to raw bytes.
     size_t len = 0;
-    unsigned char *bytes = PQunescapeBytea(
-        reinterpret_cast<const unsigned char *>(v), &len);
+    unsigned char *bytes =
+        PQunescapeBytea(reinterpret_cast<const unsigned char *>(v), &len);
     if (!bytes) return {};
     std::vector<unsigned char> out(bytes, bytes + len);
     PQfreemem(bytes);
@@ -191,10 +192,10 @@ class PgStatement final : public StatementImpl {
       formats[i] = params_[i].binary ? 1 : 0;
     }
 
-    result_ = PQexecParams(conn_, sql_.c_str(), n, nullptr,
-                           n ? values.data() : nullptr,
-                           n ? lengths.data() : nullptr,
-                           n ? formats.data() : nullptr, /*resultFormat=*/0);
+    result_ =
+        PQexecParams(conn_, sql_.c_str(), n, nullptr,
+                     n ? values.data() : nullptr, n ? lengths.data() : nullptr,
+                     n ? formats.data() : nullptr, /*resultFormat=*/0);
     row_ = -1;
     if (!result_) return false;
 

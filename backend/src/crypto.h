@@ -1,6 +1,7 @@
 #pragma once
 // ─── EndoriumFort — Cryptographic utilities ─────────────────────────────
-// SHA-256 helpers, password hashing with migration support, and password policy.
+// SHA-256 helpers, password hashing with migration support, and password
+// policy.
 
 #include <openssl/evp.h>
 
@@ -51,30 +52,24 @@ inline uint32_t gamma1(uint32_t x) {
 }
 
 static constexpr uint32_t K[64] = {
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,
-    0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
-    0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
-    0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
-    0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
-    0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3,
-    0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5,
-    0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1,
+    0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+    0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
+    0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
+    0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+    0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
+    0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a,
+    0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
     0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
 
 }  // namespace detail
 
 /// Compute SHA-256 hash of arbitrary data.
 inline std::array<uint8_t, 32> sha256(const uint8_t *data, size_t len) {
-  uint32_t h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372,
-           h3 = 0xa54ff53a, h4 = 0x510e527f, h5 = 0x9b05688c,
-           h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+  uint32_t h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a,
+           h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
 
   uint64_t bit_len = static_cast<uint64_t>(len) * 8;
 
@@ -95,8 +90,8 @@ inline std::array<uint8_t, 32> sha256(const uint8_t *data, size_t len) {
              (static_cast<uint32_t>(msg[offset + i * 4 + 3]));
     }
     for (int i = 16; i < 64; ++i)
-      w[i] = detail::gamma1(w[i - 2]) + w[i - 7] +
-             detail::gamma0(w[i - 15]) + w[i - 16];
+      w[i] = detail::gamma1(w[i - 2]) + w[i - 7] + detail::gamma0(w[i - 15]) +
+             w[i - 16];
 
     uint32_t a = h0, b = h1, c = h2, d = h3;
     uint32_t e = h4, f = h5, g = h6, h = h7;
@@ -115,8 +110,14 @@ inline std::array<uint8_t, 32> sha256(const uint8_t *data, size_t len) {
       a = t1 + t2;
     }
 
-    h0 += a; h1 += b; h2 += c; h3 += d;
-    h4 += e; h5 += f; h6 += g; h7 += h;
+    h0 += a;
+    h1 += b;
+    h2 += c;
+    h3 += d;
+    h4 += e;
+    h5 += f;
+    h6 += g;
+    h7 += h;
   }
 
   std::array<uint8_t, 32> digest;
@@ -124,8 +125,14 @@ inline std::array<uint8_t, 32> sha256(const uint8_t *data, size_t len) {
     for (int i = 0; i < 4; ++i)
       digest[off + i] = static_cast<uint8_t>((val >> (24 - i * 8)) & 0xFF);
   };
-  put(0, h0);  put(4, h1);  put(8, h2);   put(12, h3);
-  put(16, h4); put(20, h5); put(24, h6);  put(28, h7);
+  put(0, h0);
+  put(4, h1);
+  put(8, h2);
+  put(12, h3);
+  put(16, h4);
+  put(20, h5);
+  put(24, h6);
+  put(28, h7);
   return digest;
 }
 
@@ -147,8 +154,9 @@ inline std::string hmac_sha256_hex(const std::string &key,
   constexpr size_t block_size = 64;
   std::string normalized_key = key;
   if (normalized_key.size() > block_size) {
-    auto key_hash = sha256(reinterpret_cast<const uint8_t *>(normalized_key.data()),
-                           normalized_key.size());
+    auto key_hash =
+        sha256(reinterpret_cast<const uint8_t *>(normalized_key.data()),
+               normalized_key.size());
     normalized_key.assign(reinterpret_cast<const char *>(key_hash.data()),
                           key_hash.size());
   }
@@ -165,14 +173,14 @@ inline std::string hmac_sha256_hex(const std::string &key,
   }
 
   std::string inner = i_key_pad + message;
-  auto inner_hash = sha256(reinterpret_cast<const uint8_t *>(inner.data()),
-                           inner.size());
+  auto inner_hash =
+      sha256(reinterpret_cast<const uint8_t *>(inner.data()), inner.size());
 
-  std::string outer = o_key_pad +
-                      std::string(reinterpret_cast<const char *>(inner_hash.data()),
-                                  inner_hash.size());
-  auto hmac = sha256(reinterpret_cast<const uint8_t *>(outer.data()),
-                     outer.size());
+  std::string outer =
+      o_key_pad + std::string(reinterpret_cast<const char *>(inner_hash.data()),
+                              inner_hash.size());
+  auto hmac =
+      sha256(reinterpret_cast<const uint8_t *>(outer.data()), outer.size());
 
   static const char hex[] = "0123456789abcdef";
   std::string out;
@@ -205,9 +213,9 @@ inline std::string generate_salt() {
   uint64_t a = dist(gen);
   uint64_t b = dist(gen);
   std::ostringstream oss;
-  oss << std::hex << std::setfill('0')
-      << std::setw(16) << static_cast<unsigned long long>(a)
-      << std::setw(16) << static_cast<unsigned long long>(b);
+  oss << std::hex << std::setfill('0') << std::setw(16)
+      << static_cast<unsigned long long>(a) << std::setw(16)
+      << static_cast<unsigned long long>(b);
   return oss.str();
 }
 
@@ -300,7 +308,8 @@ inline bool verify_password_legacy_sha256(const std::string &password,
   int iterations = 10000;
   try {
     iterations = std::stoi(stored.substr(7, p1 - 7));
-  } catch (...) {}
+  } catch (...) {
+  }
 
   std::string current = salt + ":" + password;
   for (int i = 0; i < iterations; ++i) {
@@ -327,7 +336,8 @@ inline bool verify_password_scrypt(const std::string &password,
   uint64_t r = 0;
   uint64_t p = 0;
   try {
-    n = static_cast<uint64_t>(std::stoull(stored.substr(prefix.size(), p1 - prefix.size())));
+    n = static_cast<uint64_t>(
+        std::stoull(stored.substr(prefix.size(), p1 - prefix.size())));
     r = static_cast<uint64_t>(std::stoull(stored.substr(p1 + 1, p2 - p1 - 1)));
     p = static_cast<uint64_t>(std::stoull(stored.substr(p2 + 1, p3 - p2 - 1)));
   } catch (...) {
@@ -398,8 +408,7 @@ inline PasswordPolicyResult validate_password(const std::string &password) {
     return {false, "Password must contain at least one uppercase letter"};
   if (!has_lower)
     return {false, "Password must contain at least one lowercase letter"};
-  if (!has_digit)
-    return {false, "Password must contain at least one digit"};
+  if (!has_digit) return {false, "Password must contain at least one digit"};
 
   return {true, "ok"};
 }
@@ -425,8 +434,8 @@ inline std::optional<std::string> get_vault_encryption_key() {
   return key_bytes;
 }
 
-/// Encrypt plaintext using AES-256-GCM; returns format "aes256:v1:iv:tag:ciphertext" (all hex).
-/// Returns empty string on error.
+/// Encrypt plaintext using AES-256-GCM; returns format
+/// "aes256:v1:iv:tag:ciphertext" (all hex). Returns empty string on error.
 inline std::string aes256_encrypt(const std::string &plaintext) {
   auto key_opt = get_vault_encryption_key();
   if (!key_opt) {
@@ -491,7 +500,8 @@ inline std::string aes256_encrypt(const std::string &plaintext) {
 /// Routes refuse a new secret (resource password, kubeconfig, dynamic vault
 /// admin secret) while no vault key is configured.
 inline constexpr const char *kNoVaultKeyError =
-    "no vault key configured: set ENDORIUMFORT_VAULT_KEY before storing a secret";
+    "no vault key configured: set ENDORIUMFORT_VAULT_KEY before storing a "
+    "secret";
 inline bool vault_key_configured() {
   return get_vault_encryption_key().has_value();
 }
@@ -531,7 +541,8 @@ inline std::string aes256_decrypt(const std::string &ciphertext_packed) {
   if (tag_end == std::string::npos) return {};
 
   std::string iv_hex = ciphertext_packed.substr(pos, iv_end - pos);
-  std::string tag_hex = ciphertext_packed.substr(iv_end + 1, tag_end - iv_end - 1);
+  std::string tag_hex =
+      ciphertext_packed.substr(iv_end + 1, tag_end - iv_end - 1);
   std::string ciphertext_hex = ciphertext_packed.substr(tag_end + 1);
 
   std::string iv_bytes, tag_bytes, ciphertext_bytes;
@@ -546,9 +557,10 @@ inline std::string aes256_decrypt(const std::string &ciphertext_packed) {
   int len = 0;
   int plaintext_len = 0;
 
-  if (EVP_DecryptInit_ex(ctx, EVP_aes_256_gcm(), nullptr,
-                         reinterpret_cast<const unsigned char *>(key.data()),
-                         reinterpret_cast<const unsigned char *>(iv_bytes.data())) != 1) {
+  if (EVP_DecryptInit_ex(
+          ctx, EVP_aes_256_gcm(), nullptr,
+          reinterpret_cast<const unsigned char *>(key.data()),
+          reinterpret_cast<const unsigned char *>(iv_bytes.data())) != 1) {
     EVP_CIPHER_CTX_free(ctx);
     return {};
   }
@@ -560,9 +572,10 @@ inline std::string aes256_decrypt(const std::string &ciphertext_packed) {
     return {};
   }
 
-  if (EVP_DecryptUpdate(ctx, plaintext.data(), &len,
-                        reinterpret_cast<const unsigned char *>(ciphertext_bytes.data()),
-                        ciphertext_bytes.size()) != 1) {
+  if (EVP_DecryptUpdate(
+          ctx, plaintext.data(), &len,
+          reinterpret_cast<const unsigned char *>(ciphertext_bytes.data()),
+          ciphertext_bytes.size()) != 1) {
     EVP_CIPHER_CTX_free(ctx);
     return {};
   }

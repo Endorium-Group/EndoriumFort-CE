@@ -1,0 +1,242 @@
+/* Workspace portal: a tile view for non-technical users. Theme tokens only, so
+   light and dark modes follow the console. */
+
+.ef-ws {
+  min-height: 100vh;
+  background: var(--ef-bg);
+  color: var(--ef-text);
+  font-family: var(--ef-font);
+}
+
+.ef-ws__hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px clamp(16px, 4vw, 40px);
+  border-bottom: 1px solid var(--ef-line);
+  background: var(--ef-panel);
+}
+
+.ef-ws__brand {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.ef-ws__main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 40px) clamp(16px, 4vw, 40px) 48px;
+}
+
+.ef-ws__hello {
+  margin: 0 0 24px;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 600;
+}
+
+.ef-ws__error {
+  margin: 0 0 20px;
+  padding: 10px 14px;
+  border: 1px solid var(--ef-danger-line);
+  border-radius: 8px;
+  background: var(--ef-danger-bg);
+  color: var(--ef-danger);
+}
+
+.ef-ws__empty {
+  padding: 40px 24px;
+  border: 1px dashed var(--ef-line-2);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.ef-ws__empty h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+
+.ef-ws__empty p {
+  margin: 0;
+}
+
+.ef-ws__group + .ef-ws__group {
+  margin-top: 32px;
+}
+
+.ef-ws__group h2 {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ef-muted);
+}
+
+.ef-ws__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ef-ws__tiles > li {
+  position: relative;
+  display: flex;
+}
+
+/* Secondary action, on a line kept free at the bottom of the tile (it is a
+   link, so it sits outside the tile's button). */
+.ef-ws-tile.ef-ws-tile--with-alt {
+  padding-bottom: 42px;
+}
+
+.ef-ws-tile__alt {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  color: var(--ef-text-2);
+  font-size: 13px;
+}
+
+.ef-ws-tile__alt:hover {
+  color: var(--ef-accent);
+}
+
+.ef-ws-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  flex: 1;
+  min-height: 150px;
+  padding: 16px;
+  border: 1px solid var(--ef-line);
+  border-radius: 12px;
+  background: var(--ef-panel);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+.ef-ws-tile:hover:not(:disabled) {
+  border-color: var(--ef-accent-line);
+  box-shadow: var(--ef-shadow);
+  transform: translateY(-1px);
+}
+
+.ef-ws-tile:focus-visible {
+  outline: 2px solid var(--ef-accent);
+  outline-offset: 2px;
+}
+
+.ef-ws-tile:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.ef-ws-tile__pic {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--ef-accent-bg);
+  color: var(--ef-accent);
+}
+
+.ef-ws-tile__pic--drive {
+  background: var(--ef-ok-bg);
+  color: var(--ef-ok);
+}
+
+.ef-ws-tile__pic--desktop {
+  background: var(--ef-priv-bg);
+  color: var(--ef-priv);
+}
+
+.ef-ws-tile__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ef-ws-tile__pic svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ef-ws-tile__name {
+  font-weight: 600;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.ef-ws-tile__desc {
+  color: var(--ef-text-2);
+  font-size: 13px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ef-ws-tile__state {
+  margin-top: auto;
+  padding-top: 6px;
+  color: var(--ef-accent);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ef-ws-tile--open {
+  border-color: var(--ef-ok);
+}
+
+.ef-ws-tile--open .ef-ws-tile__state {
+  color: var(--ef-ok);
+}
+
+@media (max-width: 480px) {
+  .ef-ws__tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .ef-ws-tile {
+    min-height: 130px;
+    padding: 12px;
+  }
+
+  .ef-ws-tile__desc {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ef-ws-tile {
+    transition: none;
+  }
+
+  .ef-ws-tile:hover:not(:disabled) {
+    transform: none;
+  }
+}

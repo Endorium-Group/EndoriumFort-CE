@@ -58,6 +58,11 @@ function Maybe-Bump {
 # ─── Backend ─────────────────────────────────────────────────────────────
 Write-Host "`n==> Checking backend sources" -ForegroundColor Cyan
 $backendHash = Get-SrcHash "$RootDir\backend\src" @(".cc", ".h", ".cmake") @("version.h")
+# Vendored third-party code (backend\lib): upgrading libssh2 changes the binary,
+# so it must bump the backend version too.
+if (Test-Path "$RootDir\backend\lib") {
+  $backendHash += Get-SrcHash "$RootDir\backend\lib" @(".c", ".h", ".cc", ".cmake", ".txt", ".in", ".am", ".md")
+}
 $backendVer = Maybe-Bump "$RootDir\backend\VERSION" "$RootDir\backend\.src_hash" $backendHash
 Write-Host "  Backend version: $backendVer"
 @"

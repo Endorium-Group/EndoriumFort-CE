@@ -23,5 +23,5 @@ ingress:
 # or WebAuthn enrolment/login will fail.
 config:
   webauthn:
-    rpId: ""      # e.g. 192.168.1.50  (or pam.homelab.lan)
-    origin: ""    # e.g. https://192.168.1.50
+    rpId: '' # e.g. 192.168.1.50  (or pam.homelab.lan)
+    origin: '' # e.g. https://192.168.1.50

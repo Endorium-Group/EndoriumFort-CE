@@ -1,0 +1,20 @@
+# Opt-in: let the file share service reach existing file servers, for
+# "fileshare" resources whose target is smb://server/share/folder. Add it to
+# either compose file:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.smb.yml up -d
+#
+# The service joins one extra network with outside access. It connects only to
+# the servers listed in EF_FS_SMB_ALLOWED_HOSTS (host names, IP addresses or
+# CIDR ranges, comma-separated), and only with settings sealed by the bastion.
+# Without this file the service keeps no outside access at all.
+services:
+  endoriumfort-files:
+    environment:
+      - EF_FS_SMB_ALLOWED_HOSTS=${EF_FS_SMB_ALLOWED_HOSTS:?set EF_FS_SMB_ALLOWED_HOSTS to the file servers to publish}
+    networks:
+      - files
+      - files-egress
+
+networks:
+  files-egress: {}

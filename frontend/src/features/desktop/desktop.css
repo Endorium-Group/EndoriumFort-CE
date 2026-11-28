@@ -1,0 +1,577 @@
+/* ─── Native jump host desktop (issue #86) ───────────────────────────────── */
+
+.ef-desk {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  font-family: var(--ef-font);
+  color: var(--ef-text);
+  background:
+    radial-gradient(1200px 700px at 15% 10%, rgba(58, 100, 240, 0.28), transparent 60%),
+    radial-gradient(900px 600px at 90% 90%, rgba(217, 101, 11, 0.16), transparent 60%),
+    linear-gradient(160deg, #1b2333 0%, #0f141d 100%);
+  user-select: none;
+}
+
+.ef-desk__icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ef-desk__area {
+  position: absolute;
+  inset: 0;
+}
+
+.ef-desk__shield {
+  position: absolute;
+  inset: 0;
+  z-index: 100000;
+  cursor: grabbing;
+}
+
+/* ── Desktop shortcuts ── */
+.ef-desk__shortcuts {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: grid;
+  grid-auto-rows: 84px;
+  gap: 6px;
+}
+
+.ef-desk__shortcut {
+  width: 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #eef1f6;
+  font: inherit;
+  font-size: 12px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  cursor: default;
+}
+.ef-desk__shortcut .ef-desk__icon { width: 34px; height: 34px; stroke-width: 1.4; }
+.ef-desk__shortcut:hover:not(:disabled),
+.ef-desk__shortcut:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+  outline: none;
+}
+.ef-desk__shortcut.is-soon { opacity: 0.45; }
+
+.ef-desk__empty {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: rgba(238, 241, 246, 0.6);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+/* ── Windows ── */
+.ef-desk__win {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--ef-panel);
+  border: 1px solid var(--ef-line-2);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38), 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+.ef-desk__win.is-max { border-radius: 0; border: none; }
+.ef-desk__win.is-active { border-color: var(--ef-accent-line); }
+/* Hidden, not unmounted nor display:none: the remote surface keeps its size
+   (and its server-side browser) while minimised. */
+.ef-desk__win.is-min { visibility: hidden; pointer-events: none; }
+
+.ef-desk__bar {
+  height: 34px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 0 12px;
+  background: var(--ef-sub);
+  border-bottom: 1px solid var(--ef-line);
+  color: var(--ef-text-2);
+  font-size: 13px;
+  cursor: default;
+}
+.ef-desk__win.is-active .ef-desk__bar { color: var(--ef-text); }
+.ef-desk__title { font-weight: 600; white-space: nowrap; }
+.ef-desk__msg {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ef-muted);
+  font-size: 12px;
+}
+
+.ef-desk__dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ef-line-2);
+}
+.ef-desk__dot.is-ok { background: var(--ef-ok); }
+.ef-desk__dot.is-busy { background: var(--ef-warn); }
+.ef-desk__dot.is-error { background: var(--ef-danger); }
+
+.ef-desk__ctl { margin-left: auto; display: flex; gap: 2px; }
+.ef-desk__ctl button {
+  width: 34px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+}
+.ef-desk__ctl button .ef-desk__icon { width: 14px; height: 14px; }
+.ef-desk__ctl button:hover { background: var(--ef-line); }
+.ef-desk__ctl button.is-close:hover { background: var(--ef-danger); color: #fff; }
+
+.ef-desk__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #000;
+}
+
+.ef-desk__grip { position: absolute; z-index: 2; }
+.ef-desk__grip.is-e { top: 0; right: 0; width: 6px; height: 100%; cursor: ew-resize; }
+.ef-desk__grip.is-s { left: 0; bottom: 0; width: 100%; height: 6px; cursor: ns-resize; }
+.ef-desk__grip.is-se { right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+
+/* ── "Session" window ── */
+.ef-desk__about {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 18px 20px;
+  background: var(--ef-panel);
+  color: var(--ef-text);
+  font-size: 13px;
+  user-select: text;
+}
+.ef-desk__about dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0;
+}
+.ef-desk__about dt { color: var(--ef-muted); }
+.ef-desk__about dd { margin: 0; word-break: break-all; }
+.ef-desk__note {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--ef-warn-bg);
+  color: var(--ef-warn);
+  border: 1px solid var(--ef-warn-line);
+  font-size: 12px;
+}
+
+/* ── Taskbar ── */
+.ef-desk__taskbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  background: rgba(16, 19, 26, 0.86);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: #e7e9ec;
+  font-size: 13px;
+  z-index: 200000;
+}
+
+.ef-desk__start,
+.ef-desk__task,
+.ef-desk__power {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.ef-desk__start { font-weight: 600; }
+.ef-desk__start:hover,
+.ef-desk__start.is-open,
+.ef-desk__task:hover,
+.ef-desk__power:hover { background: rgba(255, 255, 255, 0.1); }
+.ef-desk__power:hover { color: #ff8a8a; }
+
+.ef-desk__tasks {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 4px;
+  overflow: hidden;
+}
+.ef-desk__task { max-width: 200px; position: relative; }
+.ef-desk__task span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ef-desk__task.is-active {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.ef-desk__task.is-active::after {
+  content: '';
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ef-accent);
+}
+.ef-desk__task.is-min { opacity: 0.65; }
+
+.ef-desk__tray { display: flex; align-items: center; gap: 12px; }
+.ef-desk__res {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(231, 233, 236, 0.7);
+}
+.ef-desk__clock { font-variant-numeric: tabular-nums; }
+.ef-desk__power { padding: 0 9px; }
+
+/* ── Start menu ── */
+.ef-desk__menu {
+  position: absolute;
+  left: 8px;
+  bottom: calc(100% + 6px);
+  width: 280px;
+  padding: 6px;
+  border-radius: 10px;
+  background: rgba(22, 26, 34, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+.ef-desk__menu-head {
+  padding: 6px 10px 8px;
+  color: rgba(231, 233, 236, 0.55);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.ef-desk__menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.ef-desk__menu button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
+.ef-desk__menu button:disabled { opacity: 0.45; }
+.ef-desk__menu button.is-danger:hover { background: rgba(207, 34, 46, 0.25); }
+.ef-desk__menu-label { display: flex; flex-direction: column; }
+.ef-desk__menu-label small { color: rgba(231, 233, 236, 0.55); font-size: 11px; }
+.ef-desk__menu-sep { height: 1px; margin: 6px 4px; background: rgba(255, 255, 255, 0.08); }
+
+/* ── Ended ── */
+.ef-desk--ended { display: grid; place-items: center; }
+.ef-desk__ended { color: rgba(238, 241, 246, 0.75); font-size: 15px; }
+
+/* ── Browser window: tab strip + address bar ── */
+.ef-br {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ef-panel);
+}
+.ef-br__tabs {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 6px 8px 0;
+  background: var(--ef-sub);
+  overflow: hidden;
+}
+.ef-br__tab {
+  min-width: 0;
+  flex: 0 1 220px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 12px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  color: var(--ef-text-2);
+  font-size: 12.5px;
+  cursor: default;
+}
+.ef-br__tab:hover { background: var(--ef-line); }
+.ef-br__tab.is-active {
+  background: var(--ef-panel);
+  border-color: var(--ef-line);
+  color: var(--ef-text);
+}
+.ef-br__tab-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ef-br__tab-close {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+}
+.ef-br__tab-close .ef-desk__icon { width: 12px; height: 12px; }
+.ef-br__tab-close:hover { opacity: 1; background: var(--ef-line-2); }
+
+.ef-br__nav {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--ef-line);
+  background: var(--ef-panel);
+}
+.ef-br__btn {
+  width: 30px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ef-text-2);
+}
+.ef-br__btn .ef-desk__icon { width: 16px; height: 16px; }
+.ef-br__btn:hover:not(:disabled) { background: var(--ef-sub); color: var(--ef-text); }
+.ef-br__btn:disabled { opacity: 0.4; }
+.ef-br__new { margin: 0 0 3px 2px; }
+
+.ef-br__address {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  margin-left: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--ef-line);
+  border-radius: 15px;
+  background: var(--ef-sub);
+  color: var(--ef-muted);
+}
+.ef-br__address:focus-within { border-color: var(--ef-accent); background: var(--ef-panel); }
+.ef-br__address .ef-desk__icon { width: 14px; height: 14px; }
+.ef-br__address input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ef-text);
+  font: inherit;
+  font-size: 13px;
+  user-select: text;
+}
+
+.ef-br__view { position: relative; flex: 1; min-height: 0; background: #000; }
+.ef-br__toast {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 80%;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  z-index: 5;
+}
+.ef-br__toast.is-error { background: var(--ef-danger-bg); color: var(--ef-danger); border: 1px solid var(--ef-danger-line); }
+.ef-br__toast.is-info { background: var(--ef-panel); color: var(--ef-text); border: 1px solid var(--ef-line); }
+.ef-br__pages {
+  flex: none;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--ef-accent-bg);
+  color: var(--ef-accent);
+  font-size: 12px;
+}
+
+/* ── Files window (#182) ── */
+.ef-files {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ef-panel);
+  color: var(--ef-text);
+  font-size: 13px;
+}
+.ef-files.is-drop { outline: 2px dashed var(--ef-accent); outline-offset: -6px; }
+.ef-files__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ef-line);
+}
+.ef-files__spacer { flex: 1; }
+.ef-files__btn {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--ef-line);
+  border-radius: 6px;
+  background: var(--ef-panel);
+  color: var(--ef-text);
+  font: inherit;
+  font-size: 12.5px;
+}
+.ef-files__btn .ef-desk__icon { width: 14px; height: 14px; }
+.ef-files__btn:hover:not(:disabled) { background: var(--ef-sub); }
+.ef-files__btn:disabled { opacity: 0.45; }
+.ef-files__btn.is-danger:hover:not(:disabled) { color: var(--ef-danger); border-color: var(--ef-danger-line); }
+.ef-files__btn.is-primary { background: var(--ef-accent); border-color: var(--ef-accent); color: #fff; }
+.ef-files__btn.is-primary:hover:not(:disabled) { background: var(--ef-accent); filter: brightness(1.08); }
+.ef-files__list { flex: 1; min-height: 0; overflow: auto; user-select: none; }
+.ef-files__list table { width: 100%; border-collapse: collapse; }
+.ef-files__list th {
+  position: sticky;
+  top: 0;
+  padding: 6px 12px;
+  background: var(--ef-sub);
+  color: var(--ef-muted);
+  font-weight: 500;
+  text-align: left;
+}
+.ef-files__list td { padding: 6px 12px; border-bottom: 1px solid var(--ef-line); white-space: nowrap; }
+.ef-files__list tr:hover td { background: var(--ef-panel-2); }
+.ef-files__list tr.is-selected td { background: var(--ef-accent-bg); }
+.ef-files__name { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ef-files__name input { width: 100%; font: inherit; }
+.ef-files__empty { padding: 24px; color: var(--ef-muted); text-align: center; }
+.ef-files__foot {
+  flex: none;
+  padding: 6px 12px;
+  border-top: 1px solid var(--ef-line);
+  color: var(--ef-muted);
+  font-size: 12px;
+}
+
+/* ── File picker for the page (#182) ── */
+.ef-desk__modal {
+  position: absolute;
+  inset: 0;
+  z-index: 300000;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+.ef-desk__modal-panel {
+  width: min(520px, 92vw);
+  padding: 18px 20px;
+  border-radius: 10px;
+  background: var(--ef-panel);
+  color: var(--ef-text);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+}
+.ef-desk__modal-panel h3 { margin: 0 0 4px; font-size: 15px; }
+.ef-desk__modal-hint { margin: 0 0 12px; color: var(--ef-muted); font-size: 12.5px; }
+.ef-desk__pick-list {
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--ef-line);
+  border-radius: 6px;
+}
+.ef-desk__pick-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--ef-line); font-size: 13px; }
+.ef-desk__pick-item:last-child { border-bottom: none; }
+.ef-desk__modal-actions { display: flex; gap: 6px; margin-top: 14px; }
+.ef-desk__pick-item { justify-content: flex-start; cursor: pointer; }
+.ef-desk__pick-item input { width: auto; flex: none; margin: 0; }
+.ef-desk__pick-item span { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+
+/* ── Terminal window (#183) ── */
+.ef-term { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ef-panel); color: var(--ef-text); }
+.ef-term.is-live { background: #101216; }
+.ef-term__form {
+  width: min(420px, 90%);
+  margin: 28px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+}
+.ef-term__form h3 { margin: 0; font-size: 15px; }
+.ef-term__form label { display: flex; flex-direction: column; gap: 4px; color: var(--ef-text-2); }
+.ef-term__warn { margin: 0; padding: 8px 10px; border-radius: 6px; background: var(--ef-warn-bg); color: var(--ef-warn); border: 1px solid var(--ef-warn-line); }
+.ef-term__error { margin: 0; color: var(--ef-danger); }
+.ef-term__actions { display: flex; justify-content: flex-end; }
+.ef-term__screen { flex: 1; min-height: 0; padding: 6px; }
+.ef-term__status { flex: none; padding: 6px 10px; background: #1b1f26; color: #b4bac3; font-size: 12px; }
+.ef-term__status.is-error { color: #ff8a8a; }
+
+/* ── Drive pane of the Files window (#187) ── */
+.ef-files-split { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; }
+.ef-files-split > .ef-files { position: relative; inset: auto; border-right: 1px solid var(--ef-line); }
+.ef-drive { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--ef-panel); color: var(--ef-text); font-size: 13px; }
+.ef-drive__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 41px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--ef-line);
+  font-weight: 600;
+}
+.ef-drive__name { white-space: nowrap; }
+.ef-drive__path { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ef-muted); font-weight: 400; }
+.ef-drive__open { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.ef-files__bar { flex-wrap: wrap; }
+.ef-files__btn { white-space: nowrap; }

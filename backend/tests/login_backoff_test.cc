@@ -2,12 +2,12 @@
 // so a block would also stop everyone behind the same address); from 10
 // consecutive failures the backoff applies; a successful sign-in clears it.
 
-#include "app_context.h"
-
 #include <chrono>
 #include <iostream>
 #include <mutex>
 #include <string>
+
+#include "app_context.h"
 
 namespace {
 
@@ -73,12 +73,14 @@ int main() {
   swept.check_rate_limit("login:stale");
   const std::string blocked = "login_ip:198.51.100.9";
   for (int i = 0; i < 10; ++i) swept.record_failed_login_attempt(blocked);
-  const auto later = std::chrono::steady_clock::now() + std::chrono::seconds(400);
+  const auto later =
+      std::chrono::steady_clock::now() + std::chrono::seconds(400);
   {
     std::lock_guard<std::mutex> lock(swept.rate_limit_mutex);
     swept.sweep_rate_limits_locked(later);  // past the 5 min window
   }
-  expect(swept.rate_limit_map.count("login:stale") == 0, "stale entry not swept");
+  expect(swept.rate_limit_map.count("login:stale") == 0,
+         "stale entry not swept");
   expect(swept.rate_limit_map.count(blocked) == 1,
          "recent failure history swept too early");
   {

@@ -36,4 +36,22 @@ ENV RUNNER_TOOL_CACHE=/opt/hostedtoolcache \
     AGENT_TOOLSDIRECTORY=/opt/hostedtoolcache \
     ImageOS=ubuntu24
 
+# Rust, for the mise tools built with `cargo install` (dockerfile-roast).
+# Outside HOME, which is the mounted runner directory; owned by the runner so
+# `cargo install` can write its registry cache.
+# rustup-init is pinned by version and SHA-256 (from static.rust-lang.org).
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+ARG RUSTUP_VERSION=1.29.3
+ARG RUSTUP_SHA256=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
+ENV RUSTUP_HOME=/opt/rust/rustup \
+    CARGO_HOME=/opt/rust/cargo \
+    PATH=/opt/rust/cargo/bin:$PATH
+RUN curl -fsSL -o /tmp/rustup-init \
+      "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init" \
+    && echo "${RUSTUP_SHA256}  /tmp/rustup-init" | sha256sum -c - \
+    && chmod +x /tmp/rustup-init \
+    && /tmp/rustup-init -y --profile minimal --no-modify-path \
+    && rm /tmp/rustup-init \
+    && chown -R runner:runner /opt/rust
+
 USER runner

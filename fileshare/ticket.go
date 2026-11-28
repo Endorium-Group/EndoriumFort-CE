@@ -19,12 +19,15 @@ import (
 	"time"
 )
 
-// Ticket types: a drive session ticket (browser) or a purge order (bastion,
-// when a fileshare resource is deleted). A ticket of one type is never
+// Ticket types: a drive session ticket (browser), a purge order (bastion,
+// when a fileshare resource is deleted) or an audit order (bastion, file
+// traceability search). A ticket of one type is never
 // accepted as the other.
 const (
 	ticketSession = ""
 	ticketPurge   = "purge"
+	ticketAudit   = "audit"
+	ticketView    = "view"
 )
 
 type ticketClaims struct {
@@ -40,6 +43,20 @@ type ticketClaims struct {
 	// outlives it, whatever the renewals.
 	SessionExpires int64  `json:"sexp"`
 	Nonce          string `json:"jti"`
+	// Storage backend of the resource (backend.go); empty means local.
+	Backend string `json:"be,omitempty"`
+	// Its settings, sealed for this service (backend_config.go).
+	BackendConfig string `json:"bec,omitempty"`
+	// WebDAV allowed (EE bastion only, dav.go).
+	Dav bool `json:"dav,omitempty"`
+	// View order (EE bastion only, view.go): the document to show, as the
+	// drive UI names it (root + path), and a label for the watermark.
+	ViewRoot  string `json:"vroot,omitempty"`
+	ViewPath  string `json:"vpath,omitempty"`
+	ViewLabel string `json:"vlabel,omitempty"`
+	// Days to keep versions of overwritten and deleted files (EE bastion
+	// only, versions.go); 0 = none kept.
+	Ver int `json:"ver,omitempty"`
 }
 
 var (
@@ -111,11 +128,16 @@ func decodeSigned(secret []byte, ticket string) (ticketClaims, error) {
 
 // verifyPurge checks a purge order: same signature, type "purge".
 func verifyPurge(secret []byte, ticket string, now time.Time) (ticketClaims, error) {
+	return verifyOrder(secret, ticket, ticketPurge, now)
+}
+
+// verifyOrder checks a bastion-signed order of the given type.
+func verifyOrder(secret []byte, ticket, typ string, now time.Time) (ticketClaims, error) {
 	claims, err := decodeSigned(secret, ticket)
 	if err != nil {
 		return claims, err
 	}
-	if claims.Version != 1 || claims.Type != ticketPurge || claims.User == "" ||
+	if claims.Version != 1 || claims.Type != typ || claims.User == "" ||
 		claims.Resource <= 0 || claims.Nonce == "" {
 		return claims, errTicketMalformed
 	}

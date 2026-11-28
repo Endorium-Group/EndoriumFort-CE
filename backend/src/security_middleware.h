@@ -4,15 +4,15 @@
 // All route files should use CrowApp (= crow::App<SecurityHeadersMiddleware>)
 // instead of crow::SimpleApp.
 
-#include "crow.h"
-#include "api_tokens.h"
-#include "metrics.h"
-#include "utils.h"
-
 #include <algorithm>
 #include <cctype>
 #include <chrono>
 #include <string>
+
+#include "api_tokens.h"
+#include "crow.h"
+#include "metrics.h"
+#include "utils.h"
 
 namespace security_headers {
 
@@ -101,7 +101,8 @@ bool gate_before(const crow::request &req, crow::response &res);
 inline bool api_token_gate(const crow::request &req, crow::response &res) {
   const auto bearer = extract_bearer_token(req);
   if (!bearer || !api_tokens::looks_like_api_token(*bearer)) return false;
-  if (api_tokens::path_allowed(crow::method_name(req.method), req.url)) return false;
+  if (api_tokens::path_allowed(crow::method_name(req.method), req.url))
+    return false;
   res.code = 403;
   res.body = "Not available to API tokens";
   return true;
@@ -109,11 +110,11 @@ inline bool api_token_gate(const crow::request &req, crow::response &res) {
 
 struct SecurityHeadersMiddleware {
   struct context {
-    std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
+    std::chrono::steady_clock::time_point started =
+        std::chrono::steady_clock::now();
   };
 
-  void before_handle(crow::request &req, crow::response &res,
-                     context &ctx) {
+  void before_handle(crow::request &req, crow::response &res, context &ctx) {
     ctx.started = std::chrono::steady_clock::now();
     if (api_token_gate(req, res)) {
       res.end();  // short-circuit: endpoint not reachable with an API token
@@ -124,8 +125,7 @@ struct SecurityHeadersMiddleware {
     }
   }
 
-  void after_handle(crow::request &req, crow::response &res,
-                    context &ctx) {
+  void after_handle(crow::request &req, crow::response &res, context &ctx) {
     {
       // Route group and status class only: bounded labels (see metrics.h).
       const std::string group = metrics::route_group(req.url);
@@ -134,16 +134,19 @@ struct SecurityHeadersMiddleware {
                                  .count();
       auto &registry = metrics::registry();
       registry.inc(metrics::kHttpRequests,
-                   {{"route_group", group}, {"status", metrics::status_class(res.code)}});
-      registry.observe(metrics::kHttpDuration, {{"route_group", group}}, seconds);
+                   {{"route_group", group},
+                    {"status", metrics::status_class(res.code)}});
+      registry.observe(metrics::kHttpDuration, {{"route_group", group}},
+                       seconds);
     }
 
     // Reverse-proxied third-party apps (/proxy/*) must NOT inherit the SPA's
     // strict CSP / X-Frame-Options / Cache-Control, or they break — e.g. the
-    // embedded app's login form POST is blocked by `form-action 'self'`, and the
-    // duplicated Cache-Control confuses caches. Access to these routes is already
-    // gated by auth in the proxy handler, and the proxied response carries the
-    // target app's own headers. Add only MIME sniffing protection here.
+    // embedded app's login form POST is blocked by `form-action 'self'`, and
+    // the duplicated Cache-Control confuses caches. Access to these routes is
+    // already gated by auth in the proxy handler, and the proxied response
+    // carries the target app's own headers. Add only MIME sniffing protection
+    // here.
     if (req.url.rfind("/proxy/", 0) == 0) {
       res.add_header("X-Content-Type-Options", "nosniff");
       return;
@@ -160,21 +163,23 @@ struct SecurityHeadersMiddleware {
     res.add_header("Cross-Origin-Opener-Policy", "same-origin");
     res.add_header("Cross-Origin-Resource-Policy", "same-origin");
     res.add_header("X-Permitted-Cross-Domain-Policies", "none");
-    res.add_header("Content-Security-Policy",
-                    "default-src 'self'; "
-                    "base-uri 'self'; "
-                    "object-src 'none'; "
-                    "frame-ancestors 'self'; "
-                    "script-src 'self' 'unsafe-inline'; "
-                    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-                    "font-src 'self' https://fonts.gstatic.com; "
-                    "img-src 'self' data: https:; "
-                    "connect-src 'self' ws: wss:; "
-                    "frame-src 'self'; "
-                    "form-action 'self'; "
-                    "worker-src 'self' blob:");
-    res.add_header("Permissions-Policy",
-                    "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+    res.add_header(
+        "Content-Security-Policy",
+        "default-src 'self'; "
+        "base-uri 'self'; "
+        "object-src 'none'; "
+        "frame-ancestors 'self'; "
+        "script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "img-src 'self' data: https:; "
+        "connect-src 'self' ws: wss:; "
+        "frame-src 'self'; "
+        "form-action 'self'; "
+        "worker-src 'self' blob:");
+    res.add_header(
+        "Permissions-Policy",
+        "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
 
     const bool https = security_headers::request_uses_https(req);
     const std::string host = security_headers::host_without_port(req);

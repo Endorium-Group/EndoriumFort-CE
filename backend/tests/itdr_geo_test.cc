@@ -1,10 +1,10 @@
 // Unit tests for the ITDR geo helpers (pro/itdr.h): lookup, haversine distance
 // and impossible-travel detection. Pure, dependency-free.
 
-#include "pro/itdr.h"
-
 #include <iostream>
 #include <string>
+
+#include "pro/itdr.h"
 
 namespace {
 bool expect(bool condition, const std::string &message) {
@@ -21,14 +21,18 @@ int main() {
 
   // Lookup: known prefixes resolve, unknown/loopback do not.
   ok &= expect(itdr::geo_lookup("8.8.8.8").found, "8.8.8.8 should resolve");
-  ok &= expect(itdr::geo_lookup("195.154.10.1").found, "195.154.* should resolve");
-  ok &= expect(!itdr::geo_lookup("127.0.0.1").found, "loopback should not resolve");
-  ok &= expect(!itdr::geo_lookup("10.0.0.5").found, "private IP should not resolve");
+  ok &= expect(itdr::geo_lookup("195.154.10.1").found,
+               "195.154.* should resolve");
+  ok &= expect(!itdr::geo_lookup("127.0.0.1").found,
+               "loopback should not resolve");
+  ok &= expect(!itdr::geo_lookup("10.0.0.5").found,
+               "private IP should not resolve");
 
   // Distance sanity: Paris ↔ Mountain View is ~8000-9500 km.
   const auto paris = itdr::geo_lookup("195.154.0.1");
   const auto mtview = itdr::geo_lookup("8.8.8.8");
-  const double d = itdr::haversine_km(paris.lat, paris.lon, mtview.lat, mtview.lon);
+  const double d =
+      itdr::haversine_km(paris.lat, paris.lon, mtview.lat, mtview.lon);
   ok &= expect(d > 8000.0 && d < 9500.0, "Paris↔MtnView distance in range");
 
   // Impossible travel: Paris then Mountain View 10 minutes apart → impossible.
@@ -42,8 +46,9 @@ int main() {
   ok &= expect(!itdr::is_impossible_travel(paris, paris2, 60),
                "same metro should not be impossible");
   // Unresolved endpoint → no detection (avoid false positives on private IPs).
-  ok &= expect(!itdr::is_impossible_travel(itdr::geo_lookup("10.0.0.1"), mtview, 1),
-               "unresolved endpoint should not trigger");
+  ok &= expect(
+      !itdr::is_impossible_travel(itdr::geo_lookup("10.0.0.1"), mtview, 1),
+      "unresolved endpoint should not trigger");
 
   if (!ok) return 1;
   std::cout << "All ITDR geo tests passed." << std::endl;

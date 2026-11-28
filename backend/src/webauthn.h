@@ -1,9 +1,5 @@
 #pragma once
 
-#include "crypto.h"
-#include "crow.h"
-#include "models.h"
-
 #include <openssl/evp.h>
 #include <openssl/x509.h>
 
@@ -15,6 +11,10 @@
 #include <sstream>
 #include <string>
 #include <vector>
+
+#include "crow.h"
+#include "crypto.h"
+#include "models.h"
 
 namespace webauthn {
 
@@ -91,7 +91,8 @@ inline bool is_valid_rp_id(const std::string &value) {
   if (value.empty()) return false;
   if (value == "localhost" || is_loopback_ipv4(value)) return true;
   if (is_ipv4_address(value)) return false;
-  if (value.front() == '.' || value.back() == '.' || value.find('.') == std::string::npos) {
+  if (value.front() == '.' || value.back() == '.' ||
+      value.find('.') == std::string::npos) {
     return false;
   }
   for (char ch : value) {
@@ -103,11 +104,12 @@ inline bool is_valid_rp_id(const std::string &value) {
 
 inline std::string request_scheme(const crow::request &request) {
   std::string proto = request.get_header_value("X-Forwarded-Proto");
-  std::transform(proto.begin(), proto.end(), proto.begin(),
-                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  std::transform(
+      proto.begin(), proto.end(), proto.begin(),
+      [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
   if (proto == "https" || proto == "http") return proto;
   return request.get_header_value("Origin").rfind("https://", 0) == 0 ? "https"
-                                                                       : "http";
+                                                                      : "http";
 }
 
 inline std::string request_host(const crow::request &request) {
@@ -115,10 +117,12 @@ inline std::string request_host(const crow::request &request) {
   if (host.empty()) host = request.get_header_value("Host");
   const size_t comma = host.find(',');
   if (comma != std::string::npos) host = host.substr(0, comma);
-  while (!host.empty() && std::isspace(static_cast<unsigned char>(host.front()))) {
+  while (!host.empty() &&
+         std::isspace(static_cast<unsigned char>(host.front()))) {
     host.erase(host.begin());
   }
-  while (!host.empty() && std::isspace(static_cast<unsigned char>(host.back()))) {
+  while (!host.empty() &&
+         std::isspace(static_cast<unsigned char>(host.back()))) {
     host.pop_back();
   }
   return host;
@@ -130,15 +134,18 @@ inline bool is_valid_origin(const std::string &origin) {
          origin.rfind("http://127.0.0.1", 0) == 0;
 }
 
-// Dev/proxy helper: a reverse proxy (e.g. Vite on :5173 → backend :8080) forwards
-// the browser's Origin header verbatim but rewrites Host to the proxy target. For
-// local development we therefore trust a *loopback* Origin so WebAuthn works out of
-// the box without extra config; production must set the explicit override.
+// Dev/proxy helper: a reverse proxy (e.g. Vite on :5173 → backend :8080)
+// forwards the browser's Origin header verbatim but rewrites Host to the proxy
+// target. For local development we therefore trust a *loopback* Origin so
+// WebAuthn works out of the box without extra config; production must set the
+// explicit override.
 inline std::string dev_loopback_origin(const crow::request &request) {
   std::string origin = request.get_header_value("Origin");
-  while (!origin.empty() && std::isspace(static_cast<unsigned char>(origin.front())))
+  while (!origin.empty() &&
+         std::isspace(static_cast<unsigned char>(origin.front())))
     origin.erase(origin.begin());
-  while (!origin.empty() && std::isspace(static_cast<unsigned char>(origin.back())))
+  while (!origin.empty() &&
+         std::isspace(static_cast<unsigned char>(origin.back())))
     origin.pop_back();
   if (origin.rfind("http://localhost", 0) == 0 ||
       origin.rfind("http://127.0.0.1", 0) == 0) {
@@ -162,7 +169,8 @@ inline std::string expected_rp_id(const crow::request &request,
   if (!override_rp_id.empty()) return override_rp_id;
   const std::string dev = dev_loopback_origin(request);
   if (!dev.empty()) {
-    std::string host = dev.substr(std::string("http://").size());  // strip scheme
+    std::string host =
+        dev.substr(std::string("http://").size());  // strip scheme
     const size_t colon = host.find(':');
     if (colon != std::string::npos) host = host.substr(0, colon);  // strip port
     return host;  // "localhost" or "127.0.0.1"
@@ -173,8 +181,7 @@ inline std::string expected_rp_id(const crow::request &request,
 inline uint32_t read_u32_be(const unsigned char *data) {
   return (static_cast<uint32_t>(data[0]) << 24) |
          (static_cast<uint32_t>(data[1]) << 16) |
-         (static_cast<uint32_t>(data[2]) << 8) |
-         static_cast<uint32_t>(data[3]);
+         (static_cast<uint32_t>(data[2]) << 8) | static_cast<uint32_t>(data[3]);
 }
 
 struct ParsedClientData {
@@ -193,9 +200,11 @@ inline std::optional<ParsedClientData> parse_client_data(
   ParsedClientData result;
   result.rawJson = *decoded;
   result.type = json.has("type") ? std::string(json["type"].s()) : "";
-  result.challenge = json.has("challenge") ? std::string(json["challenge"].s()) : "";
+  result.challenge =
+      json.has("challenge") ? std::string(json["challenge"].s()) : "";
   result.origin = json.has("origin") ? std::string(json["origin"].s()) : "";
-  if (result.type.empty() || result.challenge.empty() || result.origin.empty()) {
+  if (result.type.empty() || result.challenge.empty() ||
+      result.origin.empty()) {
     return std::nullopt;
   }
   return result;
@@ -212,29 +221,29 @@ inline std::optional<ParsedAuthenticatorData> parse_authenticator_data(
   const auto decoded = base64url_decode(authenticator_data_b64url);
   if (!decoded || decoded->size() < 37) return std::nullopt;
 
-  const auto expected_hash =
-      crypto::sha256(reinterpret_cast<const uint8_t *>(rp_id.data()), rp_id.size());
+  const auto expected_hash = crypto::sha256(
+      reinterpret_cast<const uint8_t *>(rp_id.data()), rp_id.size());
   // Compare as unsigned bytes: `decoded` is a std::string (signed char), so a
   // plain std::equal against uint8_t mismatches on any hash byte >= 0x80.
-  if (!std::equal(expected_hash.begin(), expected_hash.end(), decoded->begin(),
-                  [](uint8_t a, char b) {
-                    return a == static_cast<uint8_t>(b);
-                  })) {
+  if (!std::equal(
+          expected_hash.begin(), expected_hash.end(), decoded->begin(),
+          [](uint8_t a, char b) { return a == static_cast<uint8_t>(b); })) {
     return std::nullopt;
   }
 
   ParsedAuthenticatorData result;
   result.raw = *decoded;
   result.flags = static_cast<uint8_t>((*decoded)[32]);
-  result.signCount =
-      read_u32_be(reinterpret_cast<const unsigned char *>(decoded->data() + 33));
+  result.signCount = read_u32_be(
+      reinterpret_cast<const unsigned char *>(decoded->data() + 33));
   return result;
 }
 
-inline bool verify_assertion_signature(const std::string &public_key_spki_b64url,
-                                       const std::string &authenticator_data_raw,
-                                       const std::string &client_data_json_raw,
-                                       const std::string &signature_b64url) {
+inline bool verify_assertion_signature(
+    const std::string &public_key_spki_b64url,
+    const std::string &authenticator_data_raw,
+    const std::string &client_data_json_raw,
+    const std::string &signature_b64url) {
   const auto public_key_der = base64url_decode(public_key_spki_b64url);
   const auto signature = base64url_decode(signature_b64url);
   if (!public_key_der || !signature) return false;
@@ -285,7 +294,8 @@ inline std::string transports_to_csv(const crow::json::rvalue &value) {
   return oss.str();
 }
 
-inline crow::json::wvalue credential_to_json(const WebAuthnCredential &credential) {
+inline crow::json::wvalue credential_to_json(
+    const WebAuthnCredential &credential) {
   crow::json::wvalue payload;
   payload["id"] = credential.id;
   payload["label"] = credential.label;

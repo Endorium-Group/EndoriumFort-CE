@@ -38,7 +38,7 @@ test('fetchSessions sends auth header when token is set', { concurrency: false }
     };
   };
 
-  const api = await import('../src/api.js');
+  const api = await import('../src/shared/api.js');
   api.setAuthToken('eft_test');
   await api.fetchSessions();
 
@@ -62,7 +62,7 @@ test('fetchSessions handles 401 by clearing auth and throwing session-expired er
     text: async () => 'Unauthorized'
   });
 
-  const api = await import('../src/api.js');
+  const api = await import('../src/shared/api.js');
   api.setAuthToken('eft_expired');
 
   await assert.rejects(
@@ -101,7 +101,7 @@ test('setMfaPreference sends JSON body and auth header', { concurrency: false },
     };
   };
 
-  const api = await import('../src/api.js');
+  const api = await import('../src/shared/api.js');
   api.setAuthToken('eft_pref');
   const result = await api.setMfaPreference('webauthn');
 
@@ -134,7 +134,7 @@ test('deleteWebAuthnCredential uses DELETE with auth header', { concurrency: fal
     };
   };
 
-  const api = await import('../src/api.js');
+  const api = await import('../src/shared/api.js');
   api.setAuthToken('eft_passkey');
   await api.deleteWebAuthnCredential(7);
 
@@ -163,7 +163,7 @@ test('fetchReport builds the period query and sends the auth header', { concurre
     };
   };
 
-  const api = await import('../src/api.js');
+  const api = await import('../src/shared/api.js');
   api.setAuthToken('eft_report');
   // An empty value is left out so the server applies its own default.
   const result = await api.fetchReport({ period: 'quarter', date: '2026-10-30', top: 10, cursor: '' });
@@ -197,7 +197,7 @@ test('fetchReportCsv reads the filename from Content-Disposition', { concurrency
     };
   };
 
-  const api = await import('../src/api.js');
+  const api = await import('../src/shared/api.js');
   api.setAuthToken('eft_report_csv');
   const { blob, filename } = await api.fetchReportCsv({ period: 'month', date: '2026-10-01' });
 

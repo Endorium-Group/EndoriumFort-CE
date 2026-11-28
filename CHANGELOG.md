@@ -2,8 +2,467 @@
 
 ## Unreleased
 
+## 1.1.0 - 2026-11-26
+
+First release since 1.0.60 (the 1.0.61 tag was never published). Highlights:
+native jump host desktop (Community), browser RDP with RemoteApp, outbound
+relays and their appliance, persistent ITDR with behaviour baselines,
+searchable recordings, database proxy with dynamic roles, SIEM export,
+Prometheus metrics, API tokens and reporting (Enterprise items are marked
+below). No macOS agent installers in this release: build them from
+`agent/packaging/macos` if needed.
+
+### Security — agent and relay WebSocket client (Community + Enterprise, #220)
+
+- `github.com/gorilla/websocket` moves from v1.5.3 to
+  `v1.5.4-0.20240701034025-d67f41855da4` in `agent/` (agent tunnel and
+  relay link): v1.5.3 drew the client frame mask key from a weak
+  pseudo-random generator (GO-2026-6278). No tagged release carries the fix
+  yet. `golang.org/x/net`, newly pulled in by it, is pinned to v0.62.0 like
+  `appgate/` and `fileshare/`.
+
+### Fixed — file share ransomware unlock (Enterprise, #212)
+
+- Lifting a ransomware lockdown with the unlock command could go unnoticed by
+  the running file service when `lockdowns.json` kept the same modification
+  time (coarse timestamps on bind mounts or WSL): the user stayed read-only.
+  The service now also re-reads the file when it was replaced or changed size.
+
+### ITDR behaviour baselines (Enterprise — #204, part of #75)
+
+- Per-user baselines learnt from the journal: networks or countries signed in
+  from, resources used, hours worked, last sign-in (`itdr_seen`, kept 400
+  days). A user is judged only after 7 days of history; deviations are
+  recorded once, while reading the journal (`itdr_novelty`).
+- New rules, all configurable like the others (enabled, threshold, window,
+  response):
+  - `new_network`: sign-in from a network or country never used (geo label,
+    else the IPv4 /24 or IPv6 /64);
+  - `unusual_hour`: session at an hour never worked (UTC);
+  - `new_sensitive_resource`: first session on a high- or critical-risk
+    resource;
+  - `slow_password_spray`: one source failing on many accounts (10 over 7
+    days by default);
+  - `dormant_account`: sign-in after a long inactivity (threshold in days,
+    60 by default);
+  - `file_exfiltration`: files downloaded over SSH or through the isolated
+    browser above both a floor (threshold in MiB, 500) and five times the
+    user's usual volume over the previous month.
+- Threats page: labels for the new rules, windows up to 30 days, thresholds
+  with their unit (days, MiB).
+
+### ITDR on the persisted audit journal (Enterprise — #203, part of #75)
+
+- The ITDR engine no longer scans the in-memory audit buffer (the last ~200
+  events since the server started). Each scan reads the on-disk journal
+  (active file and archives) forward from a position saved in the database,
+  so a restart resumes exactly where the last scan stopped: no event is
+  counted twice or missed. A position whose archive was purged restarts at the
+  oldest remaining file and journals `itdr.journal.restarted`.
+- What the rules need is kept as compact aggregates (`itdr_counters`: hourly
+  counters per kind and subject; `itdr_logins`: successful logins with their
+  IP), purged beyond the longest enabled window. Rule windows can now span up
+  to 30 days (rounded up to whole hours); the four existing rules
+  (`auth_failure_burst`, `command_spike`, `impossible_travel`,
+  `off_hours_access`) read them.
+- Each scan reads at most 50,000 journal lines; a backlog is caught up over
+  the following scans. The scheduler job reports the lines read.
+- Core: `read_audit_forward()` in `audit_query.h` reads the journal oldest
+  first from a saved position, across rotations.
+
+### Native jump host desktop (Community — #86)
+
+- New resource type **`jumphost`**: a disposable desktop drawn by the console
+  (`/?desk=<sessionId>`) with a window manager, a taskbar and a start menu. Its
+  browser is the RBI engine (CDP), started on the resource's home page
+  (`target` holds a full `http(s)` URL; the SSRF guard applies to its host and
+  the port comes from it). Closing the session destroys the browser profile,
+  cookies and downloads.
+- **Allowlist-only browsing**: `jumphostAllowlist` on the resource (one entry
+  per line: `host`, `*.domain`, `host:port`, `host:*`, IPv4 CIDR; the home page
+  is always allowed). Chromium is confined to a per-session loopback egress
+  proxy (`--proxy-server`, loopback forced through it, no local name
+  resolution, no non-proxied WebRTC UDP). The proxy lets only allowlisted
+  `host:port` through, resolves names itself and refuses addresses the SSRF
+  guard refuses (the bastion's own loopback API included).
+- New audit events: `jumphost.navigate` (main-frame URL) and
+  `jumphost.blocked` (host, port, reason — once per host per session);
+  `rbi.open` carries `kind` (`web` or `jumphost`).
+- Browser window: address bar, back, forward, reload, home, "new page" (shown
+  over the current one, like pages the site opens).
+- RBI: Chromium no longer inherits the bastion's file descriptors (sockets,
+  database handles); stdin is `/dev/null`.
+- **Two-way clipboard on the jump host (#181)**: text copied in the page
+  (`Ctrl+C`, `Ctrl+X`, context menu, `execCommand('copy')`,
+  `navigator.clipboard.writeText`) reaches the operator's clipboard; when the
+  operator's browser wants a click first, the viewer offers one. Paste works as
+  before. Every transfer is journaled `rbi.clipboard` (direction, length,
+  SHA-256, never the text); in Enterprise `ENDORIUMFORT_RBI_ALLOW_COPY` can
+  forbid copying out. A plain isolated web resource still lets nothing but
+  pixels out.
+- Isolated browser: `Ctrl/Cmd+C`, `X` and `A` now run the copy, cut and
+  select-all commands inside the remote page (headless Chromium ignored them).
+- **Files window on the jump host (#182)**: a disposable session folder on the
+  bastion (destroyed with the session). Downloads of the jump host browser land
+  there instead of going straight to the operator; from the Files window the
+  operator saves files to their computer (transfer policy applies), sends files
+  from it (button or drag and drop), renames and deletes them. When a page asks
+  for a file, a dialog offers the session folder or the operator's computer.
+  Every action is journaled `jumphost.file` (`browser-download`,
+  `to-operator`, `from-operator`, `rename`, `delete`, `to-page`). Closing the
+  browser window now only hides it; the session ends from the taskbar.
+- **Terminal windows on the jump host (#183)**: from the start menu, an SSH
+  terminal on any SSH server the user may reach (reason and ticket asked when
+  the resource requires them, password only when the bastion holds none).
+  Each window is an ordinary SSH session: same opening rules, recording and
+  journal as from the map, and closing the window ends it. Several terminals
+  can be open side by side. Servers needing an approved access request are
+  shown but must be requested from the console first.
+- **Jump host behind a relay (#184, Enterprise relay)**: a jump host bound to
+  a relay now opens; every destination of its allowlist is reached through
+  that relay (`relay_route::dial_to`), never directly, and the relay's own
+  `--allow-target` still applies. A relay offline refuses the opening with the
+  usual message. ADR 0002 is amended accordingly. The browser now tells apart a
+  refused site, an unreachable one and a relay failure.
+- **File share drive in the jump host Files window (#187)**: a second pane opens
+  one of the user's file share drives (an ordinary fileshare session, same
+  rules as from the map) and copies files between it and the session folder.
+  The bastion is the file service's client on the user's behalf
+  (`fileshare_session_ticket_as`, `fileshare_service_request`): nothing goes
+  through the operator's computer. Both journals record each copy
+  (`jumphost.file` `drive-open`/`to-drive`/`from-drive` here, `upload`/
+  `download` in the drive's `audit.jsonl`). Copies are capped at
+  `ENDORIUMFORT_JUMPHOST_DRIVE_MAX_MB` (default 256).
+
+### Added
+
+- **Browser RDP, application only (Enterprise, #177)**:
+  - a browser RDP resource with a RemoteApp program (`||compta` or a path) now opens that application alone in the console: no desktop, Start menu or taskbar;
+  - its windows can be moved and resized, and a minimized window comes back;
+  - the session ends when the application closes;
+  - shortcuts that would open something else are blocked (Windows keys, Ctrl+Alt+Del, Ctrl+Shift+Esc);
+  - starts, refusals and the end of the application are journaled.
+
+- **The relay as an appliance (Enterprise, #163)**: a site is connected in a
+  few minutes by someone on site, without a command line:
+  - mini PC disk image (Debian 13, Secure Boot on, security updates by
+    themselves, boot menu entry to reset), Synology DSM 7 package (x86_64,
+    ARM 64, install wizard), container image, and the relay `.deb` now
+    installs a service;
+  - a setup page on the local network asks for the bastion address, the
+    one-time code and the allowed targets, explains refusals, then only
+    shows whether the site is connected;
+  - guide for the person on site: `docs/relay-quickstart.md`.
+
+- **Every connector through the outbound relay (Enterprise, #162)**: SSH file
+  transfers, VNC, the agent's tunnel, the PostgreSQL proxy, `smb://` file
+  shares, password rotation and ephemeral accounts on a relay-bound resource
+  now go through the relay too (never directly; refused while it is offline).
+  The relay keeps two links by default (`--links`, 1 to 4).
+
+- **Relay enrollment with a one-time code (Enterprise, #161)**:
+  - Administration › Relays › *Enroll a relay* gives a short code (`K7Q2-9XMD`), single use, valid 10 min, plus the command to run;
+  - the relay needs only `--server` and `--code`. It keeps its identity and a long-term credential in a 0600 state file, comes back by itself after a restart, and needs no shared secret or relay certificate;
+  - the card follows the enrollment; relays can be renamed and revoked. A revoked relay's resources stay bound, so they are unreachable rather than reached directly;
+  - all of it is journaled, and wrong codes are rate-limited.
+  - The console no longer offers the inbound mode (listen address, TLS files).
+
+- **Sessions through the outbound relay (Enterprise, #160)**: SSH, browser
+  RDP and web applications (isolated browser and direct access) on a
+  resource bound to a relay now reach it through the relay's link, never
+  directly; while the relay is offline the session is refused with a clear
+  message. `rdpgate` and `appgate` go through a new internal proxy of the
+  bastion (`ENDORIUMFORT_RELAY_PROXY_LISTEN` / `_ADDR`, set in
+  `docker-compose.yml`), with a token per session. The other connectors followed in #162 (see
+  "Every connector through the outbound relay" above).
+
+- **Outbound relay link (Enterprise, #159)**: started without `--listen` or
+  `--tls-cert`, the relay now dials the bastion
+  (`wss://<bastion>/api/relays/tunnel`) and keeps one link open, so no port
+  has to be opened at the remote site. It reconnects by itself after a cut.
+  - The bastion opens TCP streams to bound resources over that link
+    (multiplexed, with flow control).
+  - The relay still only opens its `--allow-target` destinations.
+  - Each stream is journaled (`relay.stream.open` / `close` / `refused`).
+  - `/api/relays/probe/<resourceId>` (POST to start, GET for the result)
+    checks a resource through its relay.
+  - Sessions use the link from #160.
+
+  The inbound mode (the bastion dials the relay's CONNECT proxy) is
+  deprecated; a resource bound to an inbound relay is now refused (#160).
+- **Isolated browser ready for office applications**: with the default
+  engine, a web application can now:
+  - receive files through its own button (the device's file picker opens,
+    one or several files) or by drag and drop;
+  - download files, 100 MB checked;
+  - print: `window.print()` gives a PDF downloaded on the device;
+  - ask questions: `alert` / `confirm` / `prompt` are shown in the viewer and
+    answered there;
+  - open popups and new tabs (`target=_blank`): they are shown in its place,
+    with a *Close this window* button.
+
+  Shortcuts handled by the page (`Ctrl+S`…) now reach it after a click.
+  Transfers stay subject to the Enterprise transfer settings. A compatibility
+  matrix lists what works and which applications were checked
+  (`docs/rbi-compatibility.md`); an end-to-end test (`rbi-compat`) covers it.
+- **Browser RDP (Enterprise)**: an RDP resource can open in the console
+  instead of the agent (Administration › Resources › Open in the browser),
+  for devices that cannot receive the agent. The session runs through the
+  in-house RDP gateway `rdpgate` (Go, standard library only, its own
+  container, one process per session, ADR 0001) with the resource's vaulted
+  account, which never reaches the browser; the server's certificate is
+  verified, pinned by fingerprint or (lab only) not checked. Display at 16, 24
+  and 32 bits, keyboard by key position (the server's layout applies), mouse,
+  wheel and Ctrl+Alt+Del. Deployment: `docker-compose.rdp.yml`.
+- **Browser RDP governance (Enterprise)**: text copy/paste between the
+  browser and the remote desktop when the resource allows the clipboard (off
+  by default; a Clipboard panel in the viewer, Ctrl+V sends the browser's
+  clipboard when the browser allows it), each transfer journaled with its
+  direction, length and fingerprint, never the text; graphical recording of
+  every session, replayed from Evidence; live, read-only observation by
+  administrators and auditors from the Sessions page. The gateway's events
+  appear in the bastion's audit trail (`rdpgate.*`).
+- **Browser RDP comfort (Enterprise)**: the remote desktop follows the size
+  of the browser window (Display Control, or a reconnection at the new size
+  on servers without it); the remote application's mouse cursor is shown; a
+  short network cut no longer ends the session (the viewer reconnects within
+  a minute, the gateway reconnects to the server); image quality and frame
+  rate can be set per resource (Administration › Resources › Open in the
+  browser).
+- **Published RDP applications (Enterprise)**: an RDP resource can open one
+  application of the server as a local window instead of the whole desktop
+  (Administration › Resources › Published application: RemoteApp alias or
+  program path, arguments, working directory). The agent generates a RemoteApp
+  `.rdp` file for `mstsc` on Windows, or the matching FreeRDP 2/3 options on
+  macOS and Linux. Clipboard, printer and drive redirections are chosen per
+  resource, off by default; resources without these settings keep the agent's
+  local ones.
+- **Transfer rules for direct web access (Enterprise)**: per application
+  (Administration › Resources › Transfer rules), downloads and uploads can be
+  allowed, limited to some file types and a size, or blocked; a read-only mode
+  lets only reads through; caching on the device can be turned off and a
+  Content-Security-Policy imposed. The gate inspects uploads before relaying
+  them and replaces a refused download with an explanatory page, so nothing
+  leaves when a rule says no. Every blocked transfer is journaled
+  (`webapp.dlp.blocked`) and raised in the security center.
+- **Automatic sign-in to web applications (Enterprise)**: a web resource can
+  open already signed in with its vaulted account (Administration › Resources
+  › Automatic sign-in: sign-in form, with optional CSS selectors, or HTTP
+  authentication). In the isolated browser the bastion fills and submits the
+  form before the first image is streamed (single-page applications and
+  JavaScript redirects included); in direct access the application access gate
+  signs in and keeps the application's cookies to itself, so neither the
+  password nor the application's session cookie reaches the device. A failed
+  sign-in leaves the page as it is and is journaled (`webapp.autologin.failed`,
+  gate `app.login`).
+- **Automatic application certificates (Enterprise)**: Administration ›
+  Application access can obtain the `*.<applications domain>` certificate by
+  itself with ACME (DNS-01 challenge; Let's Encrypt by default, any RFC 8555
+  authority) and renew it before expiry, and can create the wildcard DNS
+  record. DNS providers: Cloudflare, OVHcloud, Gandi LiveDNS, Infomaniak,
+  Amazon Route 53 and any server accepting RFC 2136 updates with TSIG (BIND,
+  Knot, PowerDNS…). Provider credentials are settings stored encrypted with
+  the vault key. The bastion runs no command: the certificate is installed
+  like an imported one and applied by the container. Audit:
+  `apps.acme.issued`, `apps.acme.failed`, `apps.dns.record_created`.
+- **Application access administration**: Administration › Application
+  access sets the applications domain and HTTPS mode without a restart,
+  checks the wildcard DNS record (and gives the record to create), imports a
+  wildcard certificate (key, coverage and expiry checked), lists published
+  applications with their DNS and certificate status, and raises a daily audit
+  alert when the certificate is about to expire. The container applies domain
+  and certificate changes to nginx by itself (validated, rolled back on error).
+- **Direct web access**: a web resource can open on its own subdomain
+  (`compta.apps.example.com`) instead of the isolated browser, through a new
+  separate service, `endoriumfort-appgate` (compose profile `apps`). The
+  bastion signs a single-use ticket after the usual access policy; the gate
+  trades it for a cookie scoped to that subdomain and relays the application
+  streamed, WebSockets included, with no URL rewriting, as long as the bastion
+  session is active. Pages, writes, downloads and WebSockets are journaled.
+  Choose the mode per resource (Administration › Resources); high-risk
+  resources stay in the isolated browser. See
+  [docs/web-access.md](docs/web-access.md).
+- **Known devices for office resources**: a resource with the office access
+  profile opens without friction only from a browser its user trusts (ticked
+  "Trust this browser" at an MFA sign-in, or remembered after a check). From a
+  new browser the first opening asks for a TOTP code or a passkey, once; the
+  device is an HttpOnly cookie whose hash only is stored. Users list and revoke
+  their trusted browsers on the account page, admins on the user's Access tab;
+  revoking brings the check back. Every decision is audited. With an
+  Enterprise license (`office.anomaly`), an unusual country, network or hour
+  asks for the same check from a known device, with a security center alert.
+  See [docs/configuration.md](docs/configuration.md).
+- **Secure document preview (Enterprise)**: a new "View only" share mode
+  and a "Secure preview" action on drive files. The document opens in the
+  isolated browser on the bastion, watermarked with the user's name, the drive
+  and the time; only pixels reach the workstation. Download, printing,
+  clipboard, typing and shortcuts are disabled, and the isolated browser can
+  only reach that viewer. PDF, images and text out of the box; Office
+  documents through LibreOffice (`EF_FS_OFFICE_CONVERTER`).
+- **Journal > Files: per-file traceability**: pick a drive and a file or
+  folder to see who opened, uploaded, renamed, shared or deleted it, through
+  the owner's drive or a share alike (renames followed on both names, folder
+  downloads and deletions shown on what they contained). The file service
+  now records the owner and real path of every operation, answers signed
+  audit orders, and checks its whole hash chain on each search; CSV export.
+  With an Enterprise license, a **signed evidence pack** of the same history
+  (digest, HMAC signature, chain head, bastion sessions).
+- **Ransomware detection and cut-off (Enterprise)**: on drives that keep
+  versions, the file share service scores every write per user over a sliding
+  window (overwrites turning ordinary content into near-random bytes, known
+  ransomware extensions, ransom notes, mass deletes). Crossing the threshold
+  journals `ransomware.suspected` and turns the drive read-only for that user
+  (`EF_FS_RANSOMWARE_MODE=block`, or `alert` to only journal); the drive then
+  offers to restore everything to just before the first signal. In tests a
+  script encrypting 500 files was stopped after 20, all restored in one
+  action. `endoriumfort-files unlock` lifts a block. See
+  [docs/fileshare.md](docs/fileshare.md#12-détection-de-ransomware-enterprise).
+- **Drive versions and recycle bin (Enterprise)**: before a file is
+  overwritten or deleted (web interface or WebDAV) the file share service keeps
+  its content on its own volume, out of users' reach, for
+  `ENDORIUMFORT_FILESHARE_VERSION_DAYS` (default 30). Users restore a version,
+  restore deleted files from the recycle bin, or restore a whole folder as it
+  was at a date (the way back after a mass encryption). If a version cannot be
+  kept, the change is refused. Licensed as `fileshare.versions`, through a new
+  `fileshare_ticket_claims` seam. See
+  [docs/fileshare.md](docs/fileshare.md#11-versions-et-corbeille-enterprise).
+- **Workspace portal: open a drive natively**: with an Enterprise license,
+  drive tiles carry an "Open as a drive" link
+  (`endoriumfort://drive?server=…&resource=…`) that the agent turns into a
+  native drive (see the agent's `drive` command).
+- **Agent: native drives (Enterprise)**: `endoriumfort-agent drive --resource
+  <id>` (and `endoriumfort://drive?...`) mounts a file share drive with the
+  system's own WebDAV client (`net use`, `mount_webdav`, `gio mount`). The
+  agent opens the bastion session, gets the WebDAV token, serves the drive on a
+  loopback port that adds the token (refusing web pages, foreign Host headers
+  and other paths), renews it, and unmounts when the bastion ends the session
+  or on Ctrl+C. See [docs/agent.md](docs/agent.md#native-drives-enterprise).
+- **WebDAV access to drives (Enterprise)**: a file share drive, local or on a
+  file server, can be mounted as a native drive. The EE bastion signs a
+  WebDAV ticket (`POST /api/fileshare-dav/sessions/<id>/ticket`, feature
+  `fileshare.dav`); the file share service trades it for a bearer token
+  (`mode: "token"`) and serves WebDAV under `/files/dav/r/<id>/`. Token and
+  cookie sessions never cross. Same confinement, quota, size limit and audit
+  as the web drive; a cut upload keeps the previous file; in-memory locks for
+  Office. The ticket logic is now `issue_fileshare_ticket()` in
+  `backend/src/fileshare.cc`, shared by the core and EE routes.
+- **File server drives (SMB)**: a `fileshare` resource whose target is
+  `smb://server[:port]/share[/folder]` publishes that folder of an existing
+  file server (Windows Server, Synology, Samba) as a common drive, through the
+  same session, policies and audit as any drive. The service account is the
+  resource's vaulted credential; the bastion seals the server settings into
+  the drive ticket (AES-256-GCM, key derived from the shared secret, bound to
+  the resource), and the file share service keeps them in memory only. SMB 2/3
+  in pure Go, no kernel mount; reparse points are never followed. The service
+  reaches only the servers listed in `EF_FS_SMB_ALLOWED_HOSTS` (SMB is off
+  without it), and `docker-compose.smb.yml` gives it the network access.
+  Common drives have no quota and no sharing between users; the drive screen
+  shows "Common drive". See [docs/fileshare.md](docs/fileshare.md#9-publier-un-serveur-de-fichiers-existant-smb).
+- **Office access profile**: drives, web applications and remote computers
+  can use the **office** access profile instead of standard rules: they open
+  with nothing to fill in (no reason, ticket, second approval or purpose), the
+  session lasts a working day (`ENDORIUMFORT_WORKDAY_HOURS`, default 10 h,
+  instead of 1 h) and they open only during office hours in the server's local
+  time (`ENDORIUMFORT_OFFICE_HOURS`, `ENDORIUMFORT_OFFICE_DAYS`; outside them
+  the request is refused with `policy.decision.deny` / `office_hours` in the
+  audit). Access policies still apply. Users with the Workspace role now stay
+  signed in for a working day instead of the 1 h token lifetime.
+- **Publishing to the Workspace portal**: each drive, web application or
+  remote computer has a "Workspace portal" section in its resource screen:
+  show it as a tile (on by default for new resources), a section to group
+  tiles under (e.g. "Accounting"; empty = grouped by kind) and an order. The
+  portal shows only published resources. The same section lists who sees the
+  tile, to give the resource to several users at once from its own screen
+  (new `GET /api/resources/<id>/assignees`, `resources.assign`). Resources
+  created before this change are not published until an admin ticks the box.
+  Access profiles (Enterprise) still assign resources by tag to many users.
+- **Workspace portal** (`/workspace`): a tile view for non-technical users,
+  next to the console in the same frontend. Each assigned drive, web
+  application or remote computer is a tile (the resource's name, description
+  and image) grouped by kind; one click opens it through the same session path
+  as the console, so assignments, access policies, approvals and the audit
+  trail are unchanged, and a tile with an open session resumes it. SSH,
+  Kubernetes and database resources stay in the console. The account menu
+  switches between the console and the portal. Works on phones and tablets.
+- **Workspace role**: a fourth role, next to operator, admin and auditor, for
+  non-technical users. It is created and assigned from the same users screen
+  and accepted wherever a role is (LDAP and SSO default roles and group
+  mappings, SCIM provisioning, access policy filters); an account changes role
+  without being recreated. A Workspace user only ever gets the Workspace
+  portal: any console URL leads back to it, and their account page opens
+  inside it without API tokens. Default permissions: their own resources and
+  sessions, access requests, RDP, VNC, web proxy and agent tunnel; no SSH,
+  audit, statistics, recordings or credential leases. The SCIM error for an
+  invalid role now reads `operator/admin/auditor/workspace`.
+
+### Changed
+
+- **README: browser RDP is not available yet.** The capability table claimed
+  "Browser RDP via FreeRDP" while the module was a stub. Browser RDP is planned
+  as an in-house gateway (`rdpgate`, Go, no external dependency); the decision
+  is recorded in `docs/adr/0001-rdp-navigateur.md`.
+- **File share storage backends**: the file share service reads and writes
+  drive contents through a `Backend` interface (`fileshare/backend.go`); the
+  local volume is its first implementation. A session ticket may name the
+  backend of its resource (`be` claim, empty = `local`), and an unknown name
+  refuses the session instead of falling back to another store. Shares and the
+  audit journal stay on the service's volume. No behavior or on-disk format
+  change for existing drives. Groundwork for exposing an existing NAS or file
+  server.
+- **Backend structure**: the large backend files are split by domain, with no
+  behavior change. `routes.cc` becomes `src/routes/*_routes.cc` (session access
+  policy in `routes/session_policy.cc`), `app_context.cc` becomes
+  `src/context/app_context_*.cc`, and `settings.cc`, `http_proxy.cc`, `rbi.cc` and
+  the premium `tunnel`, `enterprise` and `siem` modules are divided the same way
+  (source lists are CMake variables such as `ENDORIUMFORT_ROUTES_SRCS`). Route
+  paths, handler code, audit events and the license gate are unchanged.
+- **Backend tests**: `backend_route_characterization_test` pins the HTTP status
+  of every core route for anonymous, operator, auditor and admin callers, plus
+  login, logout, rate limiting and resource create/update/delete behavior.
+  `backend/scripts/refactor-gate.sh` rebuilds both editions and compares the
+  route table and exported symbols against a baseline, for future refactors.
+- **libssh2 is vendored** in `backend/lib/vendor/libssh2` (1.11.1, built
+  statically against OpenSSL): no libssh2 package is needed to build or run, and
+  the Docker image and the `.deb` no longer depend on one. Use
+  `-DENDORIUMFORT_VENDORED_LIBSSH2=OFF` to link a system copy. The build needs
+  OpenSSL 3.5+ (the license verifier uses ML-DSA).
+- **Dev license issuer**: `scripts/gen-dev-license.sh` writes the public keys to
+  the gitignored `keys/dev/license-dev.env`, which `mise` loads and CMake reads
+  (`ENDORIUMFORT_LICENSE_LOCAL_{KID,ED25519,MLDSA}`). `backend/src/license.h` no
+  longer has to be edited per developer. `build-all.sh` now also hashes
+  `backend/lib`, so a vendored library upgrade bumps the backend version.
+- **Dev launcher**: `run-dev.sh` is replaced by `pitchfork.toml` (run with
+  `mise run dev`). Same ports and environment variables. See
+  [docs/development.md](docs/development.md#dev-stack-pitchfork).
+- **Tooling**: git hooks (pre-commit, pre-push) now defined in `hk.pkl`;
+  GitHub workflows are linted with jactionlint (replaces actionlint and zizmor),
+  with existing findings recorded in `.github/jactionlint-baseline.json`.
+- **Tooling**: tool versions are pinned in `mise.lock`; CI installs them with
+  `jdx/mise-action` and runs `mise run lint|frontend:test|agent:test`. hk gains
+  repo-hygiene checks, secret/private-key detection, a Conventional Commits
+  `commit-msg` hook and project rules (i18n parity, open-core boundary,
+  compliance symbol references, changelog gate). Operational scripts are mise
+  tasks (`mise tasks`), `mise run dev:pg` runs the backend on PostgreSQL.
+
 ### Fixed
 
+- **Relays survive a bastion restart (Enterprise, #170)**: relays and their
+  resource bindings were kept in memory only. After a restart every resource
+  was unbound, so its sessions no longer went through the relay. They are now
+  stored (SQLite or PostgreSQL); a relay is listed offline until it
+  reconnects, and a bound resource stays unreachable until then.
+- **Isolated browser: a page sometimes never loaded** (blank screen) when
+  the viewport size reached Chromium in the middle of the first navigation,
+  which cancelled it. The browser now navigates once the viewport is set.
+- **Outbound HTTPS checked the certificate chain but not the host name**: the
+  bastion's own HTTPS client (OIDC token and userinfo calls, SIEM and ITSM
+  webhooks, mobile push, the HTTP proxy of web resources, and now ACME and DNS
+  providers) accepted any certificate from a trusted authority, whatever name it
+  was issued to. The certificate must now name the host dialled (or its IP
+  address). A web resource reached by IP address needs a certificate carrying
+  that IP.
+- **File share**: overwriting a file from the web interface on a file server
+  (SMB) failed, since an SMB rename never replaces an existing file.
 - **v1.0.60 froze the bastion when a terminal recording closed** (end of an SSH
   or Kubernetes session): the new search-index hook ran under the database lock
   and woke the scheduler, which takes that lock too. The hook now runs after the
@@ -95,7 +554,8 @@
   within a second.
 - Metrics: `endoriumfort_db_queries_total{result}`,
   `endoriumfort_db_query_duration_seconds`, `endoriumfort_db_connections_active`.
-- Not yet: dynamic per-session database roles, MySQL/MariaDB, web SQL console.
+- Not yet: MySQL/MariaDB (#78), web SQL console (#79). Dynamic per-session
+  roles came later (see "Database proxy — dynamic roles").
   See [docs/database-proxy.md](docs/database-proxy.md).
 
 ### Prometheus metrics (Community)
@@ -399,7 +859,7 @@ a store in front of the environment.
   the settings route answers 400 rather than 422. Note that `pro/cluster.cc`
   (412) and `pro/relay.cc` (412, 426) still hit this and surface as 500.
 
-## 1.2.3 - 2026-09-24
+## Agent 1.2.3 - 2026-09-24
 
 ### Security
 
@@ -407,7 +867,7 @@ a store in front of the environment.
 - Deep-links now ask for confirmation before doing anything, showing the target server/resource/protocol (anti-phishing against handler abuse). Configurable via `deeplink.confirm`, skipped when there is no terminal.
 - Optional server TLS certificate pinning: `server.tls-pin` (base64 SHA-256 SPKI, comma-separated for rotation) is enforced on both API requests and the tunnel handshake, even in lab TLS mode. A new `pin <server>` command prints the server's current pin.
 
-## 1.2.2 - 2026-09-24
+## Agent 1.2.2 - 2026-09-24
 
 ### RDP options and certificate handling
 
@@ -415,7 +875,7 @@ a store in front of the environment.
 - On the loopback tunnel the certificate warning is suppressed by default (FreeRDP `/cert:ignore`, mstsc `authentication level:i:0`), with clipboard redirection and dynamic resolution enabled.
 - The release workflow bundles a self-contained FreeRDP into both macOS `.pkg` architectures via a per-arch runner matrix (`macos-13` for amd64, `macos-14` for arm64).
 
-## 1.2.1 - 2026-09-24
+## Agent 1.2.1 - 2026-09-24
 
 ### Local configuration and settings command
 
@@ -426,7 +886,7 @@ a store in front of the environment.
 
 - Refactor the deep-link auto-close into a pure state machine with injected clock and health probe, covered by unit tests (no behavior change).
 
-## 1.2.0 - 2026-09-23
+## Agent 1.2.0 - 2026-09-23
 
 ### RDP support
 
@@ -443,7 +903,7 @@ a store in front of the environment.
 
 - On a session end, distinguish a clean disconnect (backend reachable) from a backend outage (unreachable): a clean exit closes after a short grace period, while an outage keeps the listener and log window open for a 60s reconnect window so a new client can reconnect on the same local port without reopening the deep-link.
 
-## 1.1.1 - 2026-09-22
+## Agent 1.1.1 - 2026-09-22
 
 ### Deep-link auto-close and terminal lifecycle
 
@@ -452,7 +912,7 @@ a store in front of the environment.
 - The SSH window closes when ssh exits (exit, dropped session, or Ctrl+C at a prompt): macOS waits for the tab to finish then closes it, Windows uses `cmd /c`, and Linux emulators already close on command exit.
 - Pin SSH host-key verification to a stable `HostKeyAlias` per resource (`accept-new`) instead of the ephemeral `[127.0.0.1]:port`, avoiding repeated prompts and known_hosts churn.
 
-## 1.1.0 - 2026-09-22
+## Agent 1.1.0 - 2026-09-22
 
 ### Agent target browser protocol
 
@@ -520,12 +980,15 @@ a store in front of the environment.
 - Replace the incompatible Unix permission check on Windows; preserve strict permissions on Linux and macOS.
 - Reject legacy unencrypted Windows credentials with a request to log in again.
 - Add native Windows encryption regression tests and run agent CI on Windows, macOS and Linux.
+
 ### Agent management shutdown
+
 - Fixed the double-close panic when leaving `--manage` through `quit`, `exit`, or end-of-input.
 - Unified management and signal shutdown through context cancellation, retaining signal handlers until cleanup completes.
 - Added shutdown regression tests for management commands, EOF, concurrent cancellation, SIGINT, and SIGTERM.
 
 ### Agent credential scope and deep-link security
+
 - Bound saved credentials to their server and required a fresh login for legacy unbound token files.
 - Required matching `EF_TOKEN_SERVER` bindings for environment tokens used by deep-links and automatic retries.
 - Enforced HTTPS and certificate validation for deep-links, independently of link parameters and CLI lab settings.
@@ -533,13 +996,16 @@ a store in front of the environment.
 - Added regression tests for credential scope, token refresh, transport overrides, redirects, and rejection before network access.
 
 ### macOS Intel and Apple Silicon
+
 - Fixed macOS installer launchers to target the package architecture instead of the build host, with macOS 12 as the minimum deployment target.
 - Added architecture checks for the agent and launcher, including verification of both packaged executables in CI.
 - Updated local cross-compilation to produce both Intel and Apple Silicon agent binaries.
 - Updated the packaging helper to build both macOS installers, with support for local binary outputs and single-architecture selection.
 
 ## v1.1.1-dev - 2026-04-19
+
 ### Build Stability (WSL / Low-Memory Environments)
+
 - Updated `build-all.sh` with WSL-safe defaults to reduce crash/OOM risk during full builds.
 - Added configurable build throttling controls:
   - `ENDORIUMFORT_BUILD_JOBS` to cap CMake/Go parallelism.
@@ -549,6 +1015,7 @@ a store in front of the environment.
 - Updated `run-dev.sh` backend bootstrap build to use the same configurable `BUILD_TESTING` and `BUILD_JOBS` controls.
 
 ### Cluster / HA Foundations
+
 - Added dedicated backend cluster control-plane routes:
   - `GET /api/cluster/status`
   - `GET /api/cluster/config`
@@ -569,12 +1036,15 @@ a store in front of the environment.
 - Updated README feature matrix, runtime/API docs, and roadmap completion state for Cluster/HA mode.
 
 ## v1.1.0-dev - 2026-03-11
+
 ### Go Toolchain Security Patch
+
 - Upgraded Go toolchain baseline to `1.25.9` across agent and CI workflows to address `govulncheck` findings in Go standard library (`GO-2026-4947`, `GO-2026-4946`, `GO-2026-4870`).
 - Updated `actions/setup-go` references in CI/release workflows and `agent/go.mod` toolchain directive to `1.25.9`.
 - Updated README Go version references to match the new minimum patched baseline.
 
 ### LDAP / Active Directory Integration
+
 - Added LDAP runtime configuration parsing and bind validation helper in backend enterprise routes (`backend/src/routes.cc`) with support for environment-driven host/base DN/auth mode/default role settings.
 - Added enterprise directory endpoints:
   - `GET /api/auth/directory/providers`
@@ -597,6 +1067,7 @@ a store in front of the environment.
 - Updated README enterprise capability documentation, endpoint matrix, LDAP quick-start configuration, and roadmap progress state.
 
 ### VNC Browser Support
+
 - Added dedicated backend VNC browser bridge routes:
   - `GET /api/vnc/capabilities`
   - `WS /api/ws/vnc`
@@ -607,6 +1078,7 @@ a store in front of the environment.
 - Updated frontend dependency graph with `@novnc/novnc` and added dedicated VNC viewer i18n/style coverage.
 
 ### Sovereign JIT PAM Foundations
+
 - Added enterprise foundation API group `register_enterprise_routes` and registered it in backend startup.
 - Added SSO capability endpoints:
   - `GET /api/auth/sso/providers`
@@ -629,6 +1101,7 @@ a store in front of the environment.
 - Added missing development launcher script `run-dev.sh` (build-on-demand backend + frontend dev server orchestration).
 
 ### Sovereign JIT PAM Roadmap Continuation (Q2)
+
 - Added OIDC login orchestration endpoints:
   - `GET /api/auth/sso/oidc/start` (authorization redirect with state + PKCE)
   - `GET /api/auth/sso/oidc/callback` (token exchange, JIT provisioning, role sync, local session bootstrap)
@@ -661,6 +1134,7 @@ a store in front of the environment.
   - SIEM event forwarding drill form (channel/delivery mode/simulated failure)
 
 ### SCIM API Contract Hardening
+
 - Added in-memory SCIM route integration tests in `backend/tests/scim_routes_test.cc` covering:
   - pagination/list metadata behavior for `GET /api/scim/v2/Users` and `GET /api/scim/v2/Groups` (`totalResults`, `startIndex`, `itemsPerPage`)
   - `count` clamp behavior and out-of-range `startIndex` semantics
@@ -696,6 +1170,7 @@ a store in front of the environment.
 - Added CTest target `backend_scim_routes_test` and CMake target `endoriumfort_backend_scim_routes_tests`.
 
 ### Vault Encryption (AES-256-GCM)
+
 - Implemented at-rest encryption for resource credentials using **AES-256-GCM**.
 - Added `crypto::aes256_encrypt()` and `crypto::aes256_decrypt()` helpers in `backend/src/crypto.h` with support for:
   - 256-bit encryption key sourced from `ENDORIUMFORT_VAULT_KEY` environment variable (hex-encoded 64 chars / 32 bytes)
@@ -709,6 +1184,7 @@ a store in front of the environment.
 - No database schema changes required; encryption is transparent at the application layer.
 
 ### Rate Limiting & Brute-Force Protection
+
 - Implemented dual-track rate limiting to protect against brute-force attacks on authentication endpoints.
 - Added **username-based rate limiting**: tracks failed attempts per username across a 5-minute sliding window (max 10 attempts).
 - Added **IP-based rate limiting**: tracks failed attempts per source IP across a 5-minute sliding window (max 10 attempts), protecting against distributed attacks.
@@ -736,6 +1212,7 @@ a store in front of the environment.
 - All rate limit events emitted to audit trail with type `auth.login.rate_limited` for security monitoring.
 
 ### CSP Headers & Security Hardening
+
 - Strengthened global backend security middleware in `backend/src/security_middleware.h`.
 - Expanded `Content-Security-Policy` with explicit hardening directives (`base-uri 'self'`, `object-src 'none'`, `frame-ancestors 'self'`, `form-action 'self'`, `worker-src 'self' blob:`).
 - Added cross-origin isolation headers:
@@ -752,6 +1229,7 @@ a store in front of the environment.
 - Updated README with a dedicated hardening section and marked roadmap item `CSP headers & security hardening` as complete.
 
 ### Anomaly Detection & Alerting
+
 - Added correlated anomaly signal tracking in `AppContext` with rolling-window counters and cooldown-based deduplication:
   - `record_anomaly_signal(...)`
   - `should_emit_anomaly_signal(...)`
@@ -772,18 +1250,21 @@ a store in front of the environment.
 - Updated README and marked roadmap item `Anomaly detection & alerting` as complete.
 
 ### Resource Tile UX Refresh
+
 - Redesigned the access workspace resource tiles to improve readability and reduce truncation under dense metadata.
 - Added a structured tile header (resource visual, name, protocol chip, endpoint, launch/connect mode badge).
 - Reworked tile metadata rendering so access-policy and security tags wrap cleanly and remain fully readable on desktop and mobile.
 - Updated dark-mode variants for the new tile chips/tags to preserve contrast and status semantics.
 
 ### Agent Tunnel UX (RDP/VNC)
+
 - Frontend now routes `rdp` and `vnc` resources through the same agent deep-link tunnel flow as `agent` resources, avoiding SSH-terminal startup attempts for non-SSH protocols.
 - Added protocol-aware agent modal guidance: browser auto-redirect remains for web-style usage, while RDP/VNC now show direct local endpoint instructions for native clients.
 - Added deep-link `no-browser=1` support in the Go agent to keep the tunnel running without auto-opening a browser (useful for RDP/SSH/VNC workflows).
 - Added unit test coverage for deep-link `no-browser` flag parsing in `agent/main_test.go`.
 
 ### Agent Distribution & Packaging
+
 - Fixed Windows MSI CI/install script compatibility with WiX v7 OSMF enforcement by accepting EULA ID `wix7` in automation paths.
 - Normalized WiX version parsing before installing `WixToolset.UI.wixext`, improving extension resolution when `wix --version` includes metadata.
 - Added native packaging scripts for the agent:
@@ -800,6 +1281,7 @@ a store in front of the environment.
 - Added dedicated CI workflow `.github/workflows/agent-installers-ci.yml` to build installers on each push/PR (`dev`, `master`) and publish them as workflow artifacts.
 
 ### Distributed Bastion Foundations
+
 - Added **Relay Control Plane (v1)** backend routes for secure relay-node lifecycle and resource routing decisions.
 - Added relay enrollment endpoint `POST /api/relays/enroll` guarded by `X-EndoriumFort-Relay-Secret`.
 - Added one-time short-lived relay enrollment token flow:
@@ -834,6 +1316,7 @@ a store in front of the environment.
 - Added session-card relay path hints (`direct route` vs `via relay`) with relay label/status visibility in the Sessions workspace.
 
 ### Session Operations UX
+
 - Added **SSH Snippets Studio** in the live terminal panel (`frontend/src/App.jsx`).
 - Introduced prebuilt operational snippets (health snapshot, network checks, disk pressure, top processes) with one-click inject/run actions.
 - Added custom snippet creation and deletion with browser-local persistence for each operator workstation.
@@ -847,13 +1330,17 @@ a store in front of the environment.
 - Added **Session SLO Insights** panel in Sessions workspace (completion rate, average closed-session duration, stale active sessions).
 
 ## v1.0.0 - 2026-03-10
+
 ### General Availability
+
 - Declared EndoriumFort `v1.0.0` as the first stable GA release.
 - Aligned root and component version files to `1.0.0` (`VERSION`, `backend/VERSION`, `frontend/VERSION`, `agent/VERSION`, `frontend/package.json`).
 - Consolidated release readiness baseline after CI hardening, CodeQL fixes, keyless Cosign verification updates, and signed artifact pipeline stabilization.
 
 ## v0.5.29 - 2026-03-10
+
 ### Go Toolchain Security Baseline
+
 - Upgraded Go toolchain baseline to `1.25.8` for the agent and CI pipelines to address standard-library vulnerabilities reported by `govulncheck` (`GO-2026-4601`, `GO-2026-4602`).
 - Updated workflows using Go (`ci.yml`, `release-gate.yml`, `release-agent.yml`, `codeql.yml`) to use `actions/setup-go` with `1.25.8`.
 - Updated `agent/go.mod` toolchain directive and README references to match the new minimum Go version.
@@ -861,17 +1348,23 @@ a store in front of the environment.
 - Removed remaining `snprintf` formatting in backend (`crypto.h`, `totp.h`, `session_recording.cc`, `main.cc.bak`) to prevent additional `cpp/overflowing-snprintf` findings.
 
 ## v0.5.25 - 2026-03-10
+
 ### GitHub Actions Reliability
+
 - Docker publish workflow now creates Cosign attestations with explicit `--type slsaprovenance`, matching the attestation verification gate.
 - CodeQL upload category now uses a unique namespace (`/endoriumfort-codeql/...`) to avoid category collisions with other code-scanning workflows on the same commit.
 
 ## v0.5.24 - 2026-03-10
+
 ### Final CI/Container Compatibility Fixes
+
 - Frontend unit test command is now Node 20 compatible in CI by using an explicit test file path (`node --test ./test/api.test.mjs`) instead of a shell-dependent glob.
 - Docker image backend build now explicitly sets `-DBUILD_TESTING=OFF` to prevent test target resolution failures in container build contexts that only copy runtime sources.
 
 ## v0.5.22 - 2026-03-10
+
 ### CI/Release Stabilization
+
 - CI backend build now compiles both `endoriumfort_backend` and `endoriumfort_backend_tests` before running `ctest`, avoiding missing-test executable failures in clean runners.
 - Release agent Cosign blob verification now includes explicit keyless certificate identity/issuer constraints for checksums, binary signature, and SBOM verification.
 - Docker publish workflow now degrades gracefully when Docker Hub secrets are absent:
@@ -880,7 +1373,9 @@ a store in front of the environment.
   - GHCR publication, signing, and attestation remain enforced
 
 ## v0.5.21 - 2026-03-09
+
 ### Security UX: Live Notification Stream
+
 - Added in-app **live security toast notifications** in the main console.
 - New high-signal audit events now raise immediate user-facing alerts:
   - authentication anomalies (`auth.login.failure`, `auth.rate_limit`)
@@ -910,6 +1405,7 @@ a store in front of the environment.
   - `GET /api/security/alerts?sinceId=<id>`
 
 ### Bastion-Agent Hardening: One-Time Tunnel Tickets
+
 - Removed token-in-URL tunnel authentication path for bastion-agent WebSocket connections.
 - Added one-time short-lived ticket issuance endpoint for tunnel establishment:
   - `POST /api/tunnel/ticket`
@@ -959,6 +1455,7 @@ a store in front of the environment.
 - Hardened local secret handling: token file is now read only if permissions are strict (`600`), and interactive password input uses best-effort byte zeroization after use.
 
 ### Release Readiness Gates
+
 - Added `Release Gate` workflow for PRs with blocking checks:
   - changelog/migration enforcement for runtime-impacting changes
   - backend build + tests
@@ -977,7 +1474,9 @@ a store in front of the environment.
 - Release Gate supply-chain checks now include keyless SBOM signature generation + verification before publishing artifacts.
 
 ## v0.5.20 - 2026-03-09
+
 ### Bastion Innovation: Session DNA + Purpose-Bound Access + Risk Preview
+
 - Added backend **Session DNA** chain storage and APIs for tamper-evident per-session lineage:
   - `GET /api/sessions/:id/dna`
   - chain entries include `prev_hash`, `payload_hash`, `chain_hash`
@@ -994,14 +1493,18 @@ a store in front of the environment.
   - sessions panel includes **Session DNA** modal viewer with integrity status
 
 ## v0.5.19 - 2026-03-09
+
 ### Admin UX: Granular Permission Management Panel
+
 - Added a new **Granular Action Permissions** section in the Admin user-permission panel.
 - Admins can now manage per-user permission overrides directly from the UI with `inherit`, `allow`, or `deny` for each action-level permission.
 - Resource assignment and action-level permission management are now loaded together when selecting a user.
 - Permission override updates now refresh effective permission state in-place after each change.
 
 ## v0.5.18 - 2026-03-09
+
 ### Security Model: Granular Permission Overrides
+
 - Added a permission catalog for backend authorization checks (sessions/resources/users/audit/recordings/tunnel/proxy/SSH/RDP/ephemeral credentials).
 - Added per-user permission overrides in SQLite:
   - table: `user_permission_overrides`
@@ -1012,15 +1515,18 @@ a store in front of the environment.
 - Login response now includes effective permissions for the authenticated user.
 
 ### Backend Authorization Migration
+
 - Migrated major backend route guards from role-only checks to permission checks.
 - Updated SSH, RDP, tunnel, and proxy gates to rely on permission evaluation.
 - Preserved role aliases and role baselines for compatibility, while enabling fine-grained per-user exceptions.
 
 ### Frontend Authorization Behavior
+
 - Frontend capabilities now consume backend-provided `permissions` from login payload.
 - Added compatibility fallback to role-based capabilities when no permissions are present.
 
 ### Validation
+
 - Runtime smoke test verified with `admin/admin`:
   - login success
   - resource creation success
@@ -1028,7 +1534,9 @@ a store in front of the environment.
   - ephemeral lease consume success
 
 ## v0.5.17 - 2026-03-09
+
 ### UX Refactor: Access-First User Console
+
 - Removed command palette workflow from user console.
 - Removed user-facing innovation-lab flow from primary navigation.
 - User experience now centers on **single-page direct access**:
@@ -1039,6 +1547,7 @@ a store in front of the environment.
 - Platform stats moved to the **Admin dashboard**.
 
 ### Bastion Innovation: Access Justification Trail
+
 - Session creation now supports optional:
   - `justification`
   - `ticketId`
@@ -1049,6 +1558,7 @@ a store in front of the environment.
 - Backend now enforces this policy server-side when `resourceId` is provided at session creation.
 
 ### Bastion Innovation: Dual Control, Adaptive Policy, and Guard Rails
+
 - Added per-resource governance flags:
   - `requireDualApproval`
   - `enableCommandGuard`
@@ -1066,6 +1576,7 @@ a store in front of the environment.
 - Recording closure now emits a lightweight `recording.watermark` audit marker.
 
 ### Files Updated
+
 - `frontend/src/App.jsx`: user flow redesign, inline web access, admin stats placement, resource-level justification popup
 - `backend/src/routes.cc`: session policy enforcement + access request routes + resource governance fields
 - `backend/src/app_context.cc`, `backend/src/models.h`, `backend/src/utils.h`: resource policy persistence, access-request persistence, behavior telemetry
@@ -1073,7 +1584,9 @@ a store in front of the environment.
 - `README.md`: updated usage model and bastion feature set
 
 ## v0.5.16 - 2026-03-06
+
 ### UX Redesign: Mission Board + Command Palette (Option B)
+
 - **Radical navigation change**:
   - removed tab/rail-style workspace navigation from the main console
   - introduced a **Mission Board** with large stage cards for context switching
@@ -1087,12 +1600,15 @@ a store in front of the environment.
   - `Escape` closes command palette
 
 ### Files Updated
+
 - `frontend/src/App.jsx`: mission board navigation, command palette state/actions, keyboard shortcuts
 - `frontend/src/styles.css`: mission board, command palette, responsive and dark-mode styling
 - `README.md`: navigation and usage model updated
 
 ## v0.5.15 - 2026-03-06
+
 ### UX Redesign: Workflow-First Navigation
+
 - **Navigation model replaced**: moved from flat tab strip to a **workflow rail** with staged workspaces:
   - Stage 1: Command Deck
   - Stage 2: Live Access
@@ -1104,12 +1620,15 @@ a store in front of the environment.
 - **Responsive behavior improved**: workflow rail adapts into compact grid/stack on tablet and mobile.
 
 ### Files Updated
+
 - `frontend/src/App.jsx`: workflow rail state mapping, contextual brief, header action simplification
 - `frontend/src/styles.css`: new workflow layout/components + responsive/dark-mode support
 - `README.md`: usage flow and navigation documentation updated
 
 ## v0.5.14 - 2026-03-06
+
 ### Security Hardening: Auth Transport and WebSocket Hygiene
+
 - **Auth cookie hardened at login/logout**:
   - `HttpOnly` session cookie for `endoriumfort_token`
   - `SameSite=Strict` by default
@@ -1123,6 +1642,7 @@ a store in front of the environment.
   - proxy/tunnel/RDP paths aligned to favor header/cookie auth over legacy query-token patterns
 
 ### Files Updated
+
 - `backend/src/utils.h`: secure auth helpers (`extract_auth_token_from_request`, cookie parsing, cookie builders)
 - `backend/src/routes.cc`: secure cookie set/clear + no-store cache directive on auth routes
 - `backend/src/app_context.cc`: centralized auth token extraction usage
@@ -1131,7 +1651,9 @@ a store in front of the environment.
 - `frontend/src/App.jsx`: removed WS token query parameters for SSH and shadow sockets
 
 ## v0.5.13 - 2026-03-06
+
 ### Feature: RBAC Clarity and Console Orientation
+
 - **RBAC clarity pass** with explicit role naming in UI:
   - `Platform Admin` (governance), `Session Operator` (operations), `Security Auditor` (traceability)
   - Added a dedicated **RBAC Blueprint** panel in the Admin Console with role descriptions and permission scope
@@ -1143,10 +1665,12 @@ a store in front of the environment.
   - Upgraded tab labels with action-oriented context (`Plan`, `Operate`, `Trace`, `Replay`, `Explore`)
 
 ### Fixes
+
 - **Permission UX consistency**: session actions in the UI are now disabled when the current role cannot operate sessions
 - **Role-aware filtering consistency**: audit and recordings visibility now rely on capability checks instead of scattered string comparisons
 
 ### Files Updated
+
 - `backend/src/utils.h`: role normalization helpers and role-aware permission checks
 - `backend/src/routes.cc`: role checks migrated to normalized helpers; user role persistence normalized
 - `backend/src/http_proxy.cc`, `backend/src/tunnel.cc`, `backend/src/ssh.cc`, `backend/src/rdp.cc`: normalized role checks for access gates
@@ -1155,7 +1679,9 @@ a store in front of the environment.
 - `README.md`: documentation updates for role model and workspace orientation
 
 ## v0.5.12 - 2026-03-06
+
 ### Feature: Tabbed Console Navigation Redesign
+
 - **Major UI refactor**: main console moved from toggled cards to a **persistent tabbed navbar** model
   - Tabs: `Overview`, `Sessions`, `Audit`, `Recordings`, `Innovation Lab`
   - Improved operator flow: no more hide/show card juggling while investigating incidents
@@ -1163,16 +1689,20 @@ a store in front of the environment.
 - **Cross-tab actions**: session actions can jump directly to audit/recordings context
 
 ### Feature: Innovation Lab
+
 - **Smart Launcher**: unified search to find and connect resources by name/target/protocol
 - **Resource Favorites**: pin preferred resources with local persistence (`localStorage`)
 - **Exposure Analytics**: protocol distribution + runtime risk index based on resources and active sessions
 
 ### Frontend Changes
+
 - `frontend/src/App.jsx`: added tab state machine, tab-aware data loading, innovation modules, and refactored main rendering flow
 - `frontend/src/styles.css`: added navbar/tab UI styles, innovation panel styles, and responsive/dark mode variants
 
 ## v0.5.11 - 2026-03-06
+
 ### Feature: Security Operations Dashboard Enhancements
+
 - **New: Security Center panel** on the main console with live posture cards:
   - Login failures in the last 30 minutes
   - Long-running active sessions detection
@@ -1184,11 +1714,14 @@ a store in front of the environment.
 - **Responsive + dark mode support** added for all new dashboard panels
 
 ### Frontend Changes
+
 - `frontend/src/App.jsx`: Added security feed state, polling logic, quick refresh workflow, derived security signals, and new dashboard sections
 - `frontend/src/styles.css`: Added styles for Security Center and Recent Sessions, plus responsive and dark-theme variants
 
 ## v0.5.0 - 2025-07-17
+
 ### Feature: Docker & Production Deployment
+
 - **Docker multi-stage build**: 3-stage Dockerfile (C++ backend build → React frontend build → production image with nginx)
 - **docker-compose.yml**: Single-service deployment with configurable env vars (`EF_PORT`, `TZ`, `DOCKER_IMAGE`, `DOCKER_TAG`), persistent volumes (`ef-data`, `ef-recordings`)
 - **Docker Hub CI/CD**: GitHub Actions workflow (`docker-publish.yml`) auto-builds and pushes on tag `v*` to Docker Hub (`nergyr/endoriumfort`) and GHCR, with GHA build cache
@@ -1197,6 +1730,7 @@ a store in front of the environment.
 - **Build tag safety**: Tags are no longer force-overwritten; build scripts check existence before creating
 
 ### New Files
+
 - `Dockerfile` — Multi-stage production build
 - `docker/entrypoint.sh` — Container entrypoint (backend + nginx, health check, graceful shutdown)
 - `docker/nginx.conf` — Nginx reverse proxy config (API, WebSocket, web proxy, SPA fallback)
@@ -1207,11 +1741,14 @@ a store in front of the environment.
 - `deploy-prod.sh` — Production deployment script (Linux)
 
 ### UI Changes
+
 - **Logo integration**: Full blue logo on login page, icon dark logo in headers and as favicon
 - **Brand identity**: `.brand-logo` with hover animation, dark mode inversion
 
 ## v0.4.0 - 2025-07-17
+
 ### Security: Comprehensive Security Hardening
+
 - **Security headers middleware**: X-Content-Type-Options, X-Frame-Options, CSP, Referrer-Policy, Cache-Control, Permissions-Policy applied on every response via Crow middleware
 - **Rate limiting**: Sliding window (10 attempts / 5 min) on login endpoint with 429 response and audit event
 - **CSPRNG token generation**: `/dev/urandom` 256-bit tokens with `eft_` prefix (replaces mt19937_64)
@@ -1227,10 +1764,12 @@ a store in front of the environment.
 - **Agent security**: `EF_TOKEN`/`EF_PASSWORD` env vars, token file `~/.endoriumfort_token` (0600), TLS warning, masked token output
 
 ### New Files
+
 - `SECURITY.md`: Full security policy with vulnerability table, RBAC matrix, deployment recommendations
 - `security_middleware.h`: Crow middleware struct + `CrowApp` type alias
 
 ### Backend Changes
+
 - `main.cc`: Uses `CrowApp` (middleware-enabled) instead of `crow::SimpleApp`
 - `app_context.h`: `RateLimitEntry`, rate limit fields, `invalidate_user_tokens()`, `check_rate_limit()`, `is_safe_target()`
 - `app_context.cc`: CSPRNG `generate_token()`, rate limiter, SSRF checker, token invalidation
@@ -1240,13 +1779,17 @@ a store in front of the environment.
 - `ssh.cc`: Token masking in logs
 
 ### Frontend Changes
+
 - `WebProxyViewer.jsx`: Relative URLs, hardened iframe sandbox
 
 ### Agent Changes
+
 - `main.go`: `warnIfInsecure()`, `EF_TOKEN`/`EF_PASSWORD` env vars, token file storage, masked output
 
 ## v0.3.0 - 2026-02-28
+
 ### Feature: Credential Vault (Coffre-fort d'identifiants)
+
 - **New: SSH credential storage** on resources (`sshUsername`, `sshPassword`)
   - Credentials stored in SQLite, password never exposed in standard API responses
   - Dedicated `GET /api/resources/<id>/credentials` endpoint with audit logging
@@ -1257,6 +1800,7 @@ a store in front of the environment.
 - **Admin form**: SSH Username & Password fields in resource creation/edit (SSH protocol)
 
 ### Feature: Dashboard Statistics
+
 - **New: `GET /api/stats` endpoint** — Aggregated metrics refreshed every 15 seconds
   - Active sessions, total sessions, resource count (by protocol)
   - User count, recording count, active token count
@@ -1265,17 +1809,20 @@ a store in front of the environment.
   - Real-time polling with 15-second interval
 
 ### Feature: Animated Asciinema Player
+
 - **New: xterm.js-based session replay** replaces static text dump
   - Parses .cast files and replays events with real timing (capped at 2s per delay)
   - Play / Pause / Close controls
   - Full terminal emulation during playback
 
 ### Feature: Audit Search & Filters
+
 - **Text search**: Filter audit events by keyword across all fields
 - **Type filter**: Dropdown to filter by event type (auth.login, session.open, etc.)
 - Filters combine for precise audit investigation
 
 ### Feature: Session Shadowing (Live Observation)
+
 - **New: WebSocket `/api/ws/shadow`** for real-time read-only session observation
   - Authentication required (Bearer token via query param)
   - Restricted to admin and auditor roles
@@ -1290,6 +1837,7 @@ a store in front of the environment.
   - Fully read-only — input is silently discarded
 
 ### Backend Changes
+
 - `models.h`: Added `sshUsername`, `sshPassword` to `Resource` struct
 - `app_context.h/cc`: Shadow connections map, DB migration for SSH credential columns
 - `routes.cc`: Stats routes, credential retrieval endpoint, SSH cred handling in resource CRUD
@@ -1297,12 +1845,15 @@ a store in front of the environment.
 - `utils.h`: `resource_to_json()` includes `sshUsername`, `hasCredentials`
 
 ### Frontend Changes
+
 - `api.js`: `fetchStats()`, `fetchResourceCredentials()` functions
 - `App.jsx`: Stats dashboard, animated player, audit filters, shadow panel, vault UI
 - `styles.css`: Stats grid, shadow panel styles, shadow button accent
 
 ## v0.2.0 - 2026-02-27
+
 ### Security: Password Hashing (SHA-256 + salt)
+
 - **New: All passwords are now hashed** using iterated SHA-256 with random 128-bit salt (10000 iterations)
   - Format: `sha256:10000:<salt>:<hash>` — no external crypto library needed
   - Legacy plaintext passwords are auto-migrated on first login
@@ -1311,6 +1862,7 @@ a store in front of the environment.
 - **Admin password update** hashes the new password
 
 ### Security: Token Expiration & Server-Side Logout
+
 - **Tokens now expire after 1 hour** (configurable `token_ttl_seconds`)
   - `expiresAt` field returned at login, checked on every API call
   - Expired tokens are automatically pruned on login
@@ -1321,6 +1873,7 @@ a store in front of the environment.
   - Audit event `auth.logout` recorded
 
 ### Security: Login Audit Trail
+
 - **Login success** creates audit event `auth.login.success` with userId and username
 - **Login failure** creates audit event `auth.login.failure` with reason and attempted username
 - **2FA failure** creates audit event `auth.login.2fa_failure`
@@ -1328,11 +1881,13 @@ a store in front of the environment.
 - **Password change** creates audit event `user.password.change`
 
 ### Security: Password Policy Validation
+
 - **Minimum 8 characters**, at least 1 uppercase, 1 lowercase, 1 digit
 - Applied on: user creation, user update, password change
 - Clear error messages returned to frontend
 
 ### Feature: Change Password
+
 - **New: `POST /api/auth/change-password`** endpoint
   - Requires current password verification
   - Validates new password against policy
@@ -1343,6 +1898,7 @@ a store in front of the environment.
   - Real-time validation feedback
 
 ### Feature: Dark Mode
+
 - **Dark mode toggle** (🌙/☀️) on login page, main console, and admin console
 - Persisted in localStorage across sessions
 - Complete dark theme with Endorium-branded color palette
@@ -1351,7 +1907,9 @@ a store in front of the environment.
   - Resource tiles, session cards, audit/recording panels styled
 
 ## v0.1.0 - 2026-02-27
+
 ### Feature: Two-Factor Authentication (TOTP/2FA)
+
 - **New: TOTP 2FA support** with built-in SHA1/HMAC-SHA1 implementation (zero external crypto dependency)
   - `/api/auth/setup-2fa` generates a TOTP secret and otpauth:// URI for QR code scanning
   - `/api/auth/verify-2fa` verifies the code and enables 2FA
@@ -1367,6 +1925,7 @@ a store in front of the environment.
 - **Database**: New `totp_enabled` and `totp_secret` columns on users table (auto-migrated)
 
 ### Feature: SSH Session Recording (Asciinema .cast format)
+
 - **New: Automatic SSH session recording** in Asciinema v2 (.cast) format
   - All SSH sessions are automatically recorded to `recordings/` directory
   - Output events (terminal display) and input events (keystrokes) are timestamped
@@ -1385,6 +1944,7 @@ a store in front of the environment.
   - "Recordings" button in navigation bar (auditor/admin only)
 
 ### Feature: RDP Proxy Framework (FreeRDP stub)
+
 - **New: RDP WebSocket endpoint** `/api/ws/rdp` with authentication
   - Framework ready for FreeRDP integration
   - WebSocket-based protocol designed for bitmap streaming and input forwarding
@@ -1393,6 +1953,7 @@ a store in front of the environment.
 - **New source files**: `rdp.h`, `rdp.cc`
 
 ### Backend Architecture
+
 - Added `totp.h` — Self-contained TOTP (RFC 6238) with SHA1, HMAC-SHA1, Base32
 - Added `session_recording.h/cc` — Asciinema v2 recorder
 - Added `rdp.h/cc` — RDP proxy framework
@@ -1403,13 +1964,16 @@ a store in front of the environment.
 - Updated `CMakeLists.txt` — Added new source files
 
 ## v0.0.120 - 2026-02-27
+
 ### Agent v0.3.0 - Mot de passe masqué
+
 - **Fix: Saisie du mot de passe masquée** dans l'agent interactif
   - Utilisation de `golang.org/x/term` pour désactiver l'écho terminal
   - Le mot de passe n'est plus visible lors de la saisie
   - Fallback automatique pour les entrées non-interactives (pipes, tests)
 
 ### Frontend - Corrections CSS majeures
+
 - **Fix: Débordements de contenu** sur tous les composants
   - Ajout de `overflow: hidden` et `min-width: 0` sur les panels, cards, tiles
   - `text-overflow: ellipsis` sur les titres et infos de ressources
@@ -1424,7 +1988,9 @@ a store in front of the environment.
 - **Fix: WebProxy header** avec `flex-wrap` et texte tronqué
 
 ## v0.0.111 - 2025-02-27
+
 ### Architecture: Agent-Based TCP Tunnel (Systancia-style)
+
 - **New: WebSocket TCP tunnel endpoint** (`/ws/tunnel`)
   - Backend accepts authenticated WebSocket connections and creates transparent TCP tunnels to target resources
   - Binary data forwarded bidirectionally: Agent ↔ WebSocket ↔ Target TCP
@@ -1446,7 +2012,9 @@ a store in front of the environment.
   - Agent build is optional (skipped if Go not available)
 
 ### Why this change
+
 The reverse HTTP proxy approach (v0.0.56–v0.0.108) suffered from inherent limitations:
+
 - URL/cookie/header rewriting conflicts with complex web apps (phpMyAdmin, etc.)
 - AJAX responses returning HTML instead of JSON due to X-Requested-With issues
 - Socket blocking and Host header mismatches
@@ -1455,7 +2023,9 @@ The reverse HTTP proxy approach (v0.0.56–v0.0.108) suffered from inherent limi
 The agent-based tunnel eliminates all these issues: the browser connects to 127.0.0.1 and sees the app natively, with zero rewriting needed.
 
 ## v0.0.72 - 2026-02-26
+
 ### Web Proxy: fix 401 on phpMyAdmin static assets
+
 - **Fixed chained `401 Unauthorized` on proxied CSS/JS/images** (phpMyAdmin, similar apps)
   - Added proxy auth fallback from `Referer` query token (`?token=...`) for iframe subresource requests.
   - This covers cases where upstream app cookies and bastion auth cookie cannot coexist in a single header map implementation.
@@ -1482,11 +2052,14 @@ The agent-based tunnel eliminates all these issues: the browser connects to 127.
   - Result: browser accepts session cookies and phpMyAdmin login flow can persist session state through the bastion.
 
 ### Technical note
+
 - Crow response headers in current setup do not preserve multiple `Set-Cookie` values under the same key in a straightforward way.
 - Bastion now authenticates subresources reliably without depending only on cookie persistence.
 
 ## v0.0.67 - 2026-02-26
+
 ### Web Proxy: phpMyAdmin / iframe compatibility fixes
+
 - **Fixed iframe blocking for proxied web apps**
   - Proxy now strips upstream `X-Frame-Options` and `Content-Security-Policy` headers that prevent embedding in the bastion iframe.
   - Resolves errors like: `Refused to display ... in a frame because it set 'X-Frame-Options' to 'deny'`.
@@ -1500,7 +2073,9 @@ The agent-based tunnel eliminates all these issues: the browser connects to 127.
   - Allows browser to persist/send cookie correctly on `http://localhost:8080` during development.
 
 ## v0.0.61+ - 2026-02-16
+
 ### Critical Bug Fix: POST 400 Bad Request Response Handling
+
 - **Fixed critical bug causing HTTP 400 on POST requests through proxy**
   - Issue: POST requests were returning `HTTP 400 Bad Request` instead of proper OpenWRT responses
   - Root cause: Orphaned code at end of `http_proxy_request()` was unconditionally overwriting response body with empty dechunked string
@@ -1521,13 +2096,15 @@ The agent-based tunnel eliminates all these issues: the browser connects to 127.
   - Prevents double-proxification while maintaining full URL rewriting
 
 ## v0.0.56 - 2026-02-15
+
 ### Web Proxy Cookie-Based Authentication & HTML Path Rewriting
+
 - **Implemented cookie-based authentication for web proxy** to eliminate token injection in every URL
   - Tokens now stored in `endoriumfort_token` cookie automatically sent with all requests
   - Cookie path set to `/proxy/X/` for per-resource isolation
   - Token extraction fallback chain: Authorization Bearer → query param → Cookie header
   - `Set-Cookie` header returned in responses to establish authentication state
-  
+
 - **Fixed HTML path rewriting for static resources**
   - Backend now properly converts absolute paths (`href="/path"`, `src="/path"`) to proxified paths (`/proxy/X/path`)
   - Base tag injection: `<base href="http://localhost:8080/proxy/X/">` enables relative URL resolution
@@ -1550,11 +2127,13 @@ The agent-based tunnel eliminates all these issues: the browser connects to 127.
   - All tests passing (v0.0.56)
 
 ## v0.0.30 - 2026-02-15
+
 - Ajout de `allow-modals` au sandbox de l'iframe pour autoriser les popups d'authentification HTTP
 - Ajout d'un bouton "↗ Nouvel onglet" pour ouvrir les ressources web hors iframe (contourne les restrictions sandbox)
 - Solution pour les interfaces nécessitant une authentification HTTP Basic interactive
 
 ## v0.0.27 - 2026-02-15
+
 - Proxy transmet maintenant le header Authorization du navigateur vers le serveur cible
 - Permet l'authentification HTTP Basic manuelle via popup du navigateur
 - Les credentials peuvent être entrés soit :
@@ -1563,13 +2142,15 @@ The agent-based tunnel eliminates all these issues: the browser connects to 127.
 - Le proxy distingue intelligemment entre le token Bearer EndoriumFort et l'auth Basic de l'utilisateur
 
 ## v0.0.24 - 2026-02-15
+
 - Added HTTP Basic Authentication support for web proxy resources
 - Resources can now have optional `httpUsername` and `httpPassword` fields
-- Frontend form conditionally shows auth fields for HTTP/HTTPS resources  
+- Frontend form conditionally shows auth fields for HTTP/HTTPS resources
 - Proxy automatically adds `Authorization: Basic` header when credentials are configured
 - Fixed 401 Unauthorized errors when accessing web interfaces that require authentication (e.g., LuCI)
 
 ## 2026-02-13
+
 - Major UI refresh for the WebBastion dashboard with session management, access control, audit timeline, alerts, integrations, and personalization panels.
 - Visual theme refresh to align with bastion console look-and-feel.
 - Simplified UI to core session management and live SSH console, aligned to Endorium colors.

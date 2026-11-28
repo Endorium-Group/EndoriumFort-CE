@@ -22,11 +22,10 @@ int main() {
   {
     ScimListQuery query;
     std::string error;
-    ok &= expect(parse_scim_list_query_params(nullptr, nullptr, nullptr, query,
-                                              error),
-                 "default SCIM query params should be accepted");
-    ok &= expect(query.startIndex == 1,
-                 "default startIndex should remain 1");
+    ok &= expect(
+        parse_scim_list_query_params(nullptr, nullptr, nullptr, query, error),
+        "default SCIM query params should be accepted");
+    ok &= expect(query.startIndex == 1, "default startIndex should remain 1");
     ok &= expect(query.count == 100, "default count should remain 100");
     ok &= expect(query.filter.empty(), "default filter should stay empty");
   }
@@ -34,8 +33,8 @@ int main() {
   {
     ScimListQuery query;
     std::string error;
-    ok &= expect(parse_scim_list_query_params("3", "20", " userName co \"admin\" ",
-                                              query, error),
+    ok &= expect(parse_scim_list_query_params(
+                     "3", "20", " userName co \"admin\" ", query, error),
                  "explicit SCIM query params should be accepted");
     ok &= expect(query.startIndex == 3,
                  "startIndex should parse from query params");
@@ -47,9 +46,9 @@ int main() {
   {
     ScimListQuery query;
     std::string error;
-    ok &= expect(!parse_scim_list_query_params("0", "20", nullptr, query,
-                                               error),
-                 "startIndex=0 should be rejected");
+    ok &=
+        expect(!parse_scim_list_query_params("0", "20", nullptr, query, error),
+               "startIndex=0 should be rejected");
     ok &= expect(error == "startIndex must be >= 1",
                  "startIndex validation message should be explicit");
   }
@@ -57,9 +56,9 @@ int main() {
   {
     ScimListQuery query;
     std::string error;
-    ok &= expect(!parse_scim_list_query_params("1", "-1", nullptr, query,
-                                               error),
-                 "negative count should be rejected");
+    ok &=
+        expect(!parse_scim_list_query_params("1", "-1", nullptr, query, error),
+               "negative count should be rejected");
     ok &= expect(error == "count must be >= 0",
                  "count validation message should be explicit");
   }
@@ -67,9 +66,9 @@ int main() {
   {
     ScimListQuery query;
     std::string error;
-    ok &= expect(parse_scim_list_query_params("2", "999", nullptr, query,
-                                              error),
-                 "large count should be accepted then clamped");
+    ok &=
+        expect(parse_scim_list_query_params("2", "999", nullptr, query, error),
+               "large count should be accepted then clamped");
     ok &= expect(query.count == 200,
                  "count should be clamped to SCIM maxResults=200");
   }
@@ -90,10 +89,10 @@ int main() {
     const std::size_t total =
         static_cast<std::size_t>(std::numeric_limits<int>::max()) + 100;
     const auto window = scim_page_window(query, total);
-    ok &= expect(window.start ==
-                     static_cast<std::size_t>(std::numeric_limits<int>::max()) -
-                         1,
-                 "huge startIndex should convert to a safe size_t offset");
+    ok &= expect(
+        window.start ==
+            static_cast<std::size_t>(std::numeric_limits<int>::max()) - 1,
+        "huge startIndex should convert to a safe size_t offset");
     ok &= expect(window.end == window.start + 101,
                  "SCIM page window should add only the remaining result count");
   }
@@ -101,13 +100,12 @@ int main() {
   {
     ScimListQuery query;
     std::string error;
-    ok &= expect(parse_scim_list_query_params("NaN", "x", nullptr, query,
-                                              error),
-                 "non-numeric params should fall back to defaults");
+    ok &=
+        expect(parse_scim_list_query_params("NaN", "x", nullptr, query, error),
+               "non-numeric params should fall back to defaults");
     ok &= expect(query.startIndex == 1,
                  "invalid startIndex should keep default value");
-    ok &= expect(query.count == 100,
-                 "invalid count should keep default value");
+    ok &= expect(query.count == 100, "invalid count should keep default value");
   }
 
   {
@@ -130,7 +128,8 @@ int main() {
 
   {
     std::string error;
-    auto expression = parse_scim_filter_expression("displayName sw 'Ops'", error);
+    auto expression =
+        parse_scim_filter_expression("displayName sw 'Ops'", error);
     ok &= expect(expression.has_value(),
                  "single-quoted SCIM filter should parse successfully");
     if (expression) {

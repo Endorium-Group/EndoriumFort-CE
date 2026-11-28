@@ -5,12 +5,12 @@
 // overlay. These helpers therefore live in a shared, core-linked TU so both
 // editions can call them. Extracted from routes.cc.
 
-#include "models.h"  // UserAccount
-
 #include <optional>
 #include <string>
 #include <utility>
 #include <vector>
+
+#include "models.h"  // UserAccount
 
 struct AppContext;
 

@@ -29,37 +29,37 @@ Points à retenir :
 
 Chaque événement devient **un objet JSON plat**. Les noms sont stables : ce sont eux que tes règles de détection utilisent.
 
-| Champ | Exemple | Signification |
-|---|---|---|
-| `_time` | `2026-10-14T08:30:00Z` | horodatage de l'événement (RFC 3339, UTC) |
-| `_msg` | `session.create by alice (admin) on srv-01 from 192.0.2.9` | résumé lisible, pour l'œil humain |
-| `event_type` | `auth.login.failure` | type complet |
-| `event_category` | `auth` | premier segment du type |
-| `event_action` | `login.failure` | le reste du type |
-| `outcome` | `success` \| `failure` \| `denied` | verdict |
-| `severity` / `level` | `critical` \| `error` \| `warning` \| `notice` \| `info` | criticité déduite du type |
-| `event_id` | `4821` | identifiant d'audit (compteur **par démarrage**, pas unique entre redémarrages) |
-| `actor` | `alice` | qui a agi |
-| `actor_role` | `admin` | rôle de l'acteur |
-| `product` | `endoriumfort` | émetteur |
-| `host` | `bastion-1` | nom d'hôte du bastion (`ENDORIUMFORT_SIEM_HOSTNAME` sinon le hostname système) |
-| `node_id` | `node-a` | nœud du cluster, pour distinguer les membres en HA |
-| `version` | `1.0.35` | version du bastion |
+| Champ                | Exemple                                                    | Signification                                                                   |
+| -------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `_time`              | `2026-10-14T08:30:00Z`                                     | horodatage de l'événement (RFC 3339, UTC)                                       |
+| `_msg`               | `session.create by alice (admin) on srv-01 from 192.0.2.9` | résumé lisible, pour l'œil humain                                               |
+| `event_type`         | `auth.login.failure`                                       | type complet                                                                    |
+| `event_category`     | `auth`                                                     | premier segment du type                                                         |
+| `event_action`       | `login.failure`                                            | le reste du type                                                                |
+| `outcome`            | `success` \| `failure` \| `denied`                         | verdict                                                                         |
+| `severity` / `level` | `critical` \| `error` \| `warning` \| `notice` \| `info`   | criticité déduite du type                                                       |
+| `event_id`           | `4821`                                                     | identifiant d'audit (compteur **par démarrage**, pas unique entre redémarrages) |
+| `actor`              | `alice`                                                    | qui a agi                                                                       |
+| `actor_role`         | `admin`                                                    | rôle de l'acteur                                                                |
+| `product`            | `endoriumfort`                                             | émetteur                                                                        |
+| `host`               | `bastion-1`                                                | nom d'hôte du bastion (`ENDORIUMFORT_SIEM_HOSTNAME` sinon le hostname système)  |
+| `node_id`            | `node-a`                                                   | nœud du cluster, pour distinguer les membres en HA                              |
+| `version`            | `1.0.35`                                                   | version du bastion                                                              |
 
 Puis les clés du payload, **promues** vers des noms stables quand elles sont connues :
 
-| Clé du payload | Champ exporté |
-|---|---|
-| `sessionId` | `session_id` |
-| `resourceId`, `resourceName` | `resource_id`, `resource_name` |
-| `sourceIp`, `ip` | `source_ip` |
-| `sourceUserAgent`, `userAgent` | `user_agent` |
-| `target`, `protocol`, `port` | `target`, `protocol`, `target_port` |
-| `username`, `user`, `userId`, `role` | `target_user`, `target_user_id`, `target_role` |
-| `status`, `reason`, `justification`, `error` | idem (`status`, `reason`, …) |
-| `riskLevel`, `policyDecision` | `risk_level`, `policy_decision` |
-| `ticketId`, `leaseId`, `recordingId` | `ticket_id`, `lease_id`, `recording_id` |
-| `path`, `method` | `http_path`, `http_method` |
+| Clé du payload                               | Champ exporté                                  |
+| -------------------------------------------- | ---------------------------------------------- |
+| `sessionId`                                  | `session_id`                                   |
+| `resourceId`, `resourceName`                 | `resource_id`, `resource_name`                 |
+| `sourceIp`, `ip`                             | `source_ip`                                    |
+| `sourceUserAgent`, `userAgent`               | `user_agent`                                   |
+| `target`, `protocol`, `port`                 | `target`, `protocol`, `target_port`            |
+| `username`, `user`, `userId`, `role`         | `target_user`, `target_user_id`, `target_role` |
+| `status`, `reason`, `justification`, `error` | idem (`status`, `reason`, …)                   |
+| `riskLevel`, `policyDecision`                | `risk_level`, `policy_decision`                |
+| `ticketId`, `leaseId`, `recordingId`         | `ticket_id`, `lease_id`, `recording_id`        |
+| `path`, `method`                             | `http_path`, `http_method`                     |
 
 Toute autre clé est conservée **préfixée** `ef_` (`ttlSeconds` → `ef_ttlSeconds`), y compris les sous-objets aplatis en `ef_policy_mfa_required`. Le préfixe garantit qu'un payload ne peut jamais écraser un champ réservé de la plateforme — ni usurper `actor`, `host` ou `severity`.
 
@@ -67,59 +67,59 @@ Toute autre clé est conservée **préfixée** `ef_` (`ttlSeconds` → `ef_ttlSe
 
 ### Criticité attribuée
 
-| `severity` | syslog | Déclencheurs (motifs dans le type) |
-|---|---|---|
-| `critical` | 2 | `incident`, `containment`, `compromise`, `breakglass`, `tamper` |
-| `error` | 3 | échecs et refus : `auth.login.failure`, `command_guard.block`, `*.rejected`, `*.rate_limited` |
-| `warning` | 4 | `anomaly`, `detection`, `expired`, `revoked`, `quarantine` |
-| `notice` | 5 | changements d'administration : `resource.*`, `user.*`, `license.*`, `cluster.*` |
-| `info` | 6 | activité ordinaire : `session.create`, `session.close`, … |
+| `severity` | syslog | Déclencheurs (motifs dans le type)                                                            |
+| ---------- | ------ | --------------------------------------------------------------------------------------------- |
+| `critical` | 2      | `incident`, `containment`, `compromise`, `breakglass`, `tamper`                               |
+| `error`    | 3      | échecs et refus : `auth.login.failure`, `command_guard.block`, `*.rejected`, `*.rate_limited` |
+| `warning`  | 4      | `anomaly`, `detection`, `expired`, `revoked`, `quarantine`                                    |
+| `notice`   | 5      | changements d'administration : `resource.*`, `user.*`, `license.*`, `cluster.*`               |
+| `info`     | 6      | activité ordinaire : `session.create`, `session.close`, …                                     |
 
 ---
 
 ## 3. Canaux
 
-| Canal | `id` | Transport | État |
-|---|---|---|---|
-| Syslog | `syslog` | RFC 5424 ou RFC 3164, en UDP / TCP / TLS | disponible |
-| JSON Webhook | `json_webhook` | `POST` HTTP(S), objet JSON ou NDJSON | disponible |
-| Splunk HEC | `splunk` | `POST` HTTP(S) vers le collecteur HEC | disponible |
-| Microsoft Sentinel | `sentinel` | — | pas encore implémenté (grisé dans l'UI) |
+| Canal              | `id`           | Transport                                | État                                    |
+| ------------------ | -------------- | ---------------------------------------- | --------------------------------------- |
+| Syslog             | `syslog`       | RFC 5424 ou RFC 3164, en UDP / TCP / TLS | disponible                              |
+| JSON Webhook       | `json_webhook` | `POST` HTTP(S), objet JSON ou NDJSON     | disponible                              |
+| Splunk HEC         | `splunk`       | `POST` HTTP(S) vers le collecteur HEC    | disponible                              |
+| Microsoft Sentinel | `sentinel`     | —                                        | pas encore implémenté (grisé dans l'UI) |
 
 Chaque canal est **activé** par un drapeau et **configuré** par son adresse. Les deux sont nécessaires.
 
 ### Variables communes
 
-| Variable | Défaut | Rôle |
-|---|---|---|
-| `ENDORIUMFORT_SIEM_HOSTNAME` | hostname système | nom d'hôte estampillé sur les événements |
-| `ENDORIUMFORT_SIEM_QUEUE_LIMIT` | `20000` | taille de la file ; au-delà, les plus anciens sont abandonnés |
-| `ENDORIUMFORT_SIEM_BATCH_MAX` | `50` | événements regroupés par envoi |
-| `ENDORIUMFORT_SIEM_RETRY_ATTEMPTS` | `4` | tentatives par lot |
-| `ENDORIUMFORT_SIEM_RETRY_BASE_MS` | `1000` | premier délai de back-off (doublé ensuite) |
-| `ENDORIUMFORT_SIEM_RETRY_MAX_MS` | `30000` | plafond du back-off |
-| `ENDORIUMFORT_SIEM_HEARTBEAT_SECONDS` | `300` | battement `integration.siem.heartbeat` ; `0` pour désactiver |
-| `ENDORIUMFORT_SIEM_DRAIN_SECONDS` | `5` | budget de vidage de la file à l'arrêt |
+| Variable                              | Défaut           | Rôle                                                          |
+| ------------------------------------- | ---------------- | ------------------------------------------------------------- |
+| `ENDORIUMFORT_SIEM_HOSTNAME`          | hostname système | nom d'hôte estampillé sur les événements                      |
+| `ENDORIUMFORT_SIEM_QUEUE_LIMIT`       | `20000`          | taille de la file ; au-delà, les plus anciens sont abandonnés |
+| `ENDORIUMFORT_SIEM_BATCH_MAX`         | `50`             | événements regroupés par envoi                                |
+| `ENDORIUMFORT_SIEM_RETRY_ATTEMPTS`    | `4`              | tentatives par lot                                            |
+| `ENDORIUMFORT_SIEM_RETRY_BASE_MS`     | `1000`           | premier délai de back-off (doublé ensuite)                    |
+| `ENDORIUMFORT_SIEM_RETRY_MAX_MS`      | `30000`          | plafond du back-off                                           |
+| `ENDORIUMFORT_SIEM_HEARTBEAT_SECONDS` | `300`            | battement `integration.siem.heartbeat` ; `0` pour désactiver  |
+| `ENDORIUMFORT_SIEM_DRAIN_SECONDS`     | `5`              | budget de vidage de la file à l'arrêt                         |
 
 ### Syslog
 
-| Variable | Défaut | Rôle |
-|---|---|---|
-| `ENDORIUMFORT_SIEM_SYSLOG_ENABLED` | `0` | active le canal |
-| `ENDORIUMFORT_SIEM_SYSLOG_HOST` | — | hôte du collecteur (**requis**) |
-| `ENDORIUMFORT_SIEM_SYSLOG_PORT` | `514` | port |
-| `ENDORIUMFORT_SIEM_SYSLOG_PROTOCOL` | `udp` | `udp` \| `tcp` \| `tls` |
-| `ENDORIUMFORT_SIEM_SYSLOG_FORMAT` | `rfc5424` | `rfc5424` \| `rfc3164` |
-| `ENDORIUMFORT_SIEM_SYSLOG_MESSAGE` | `cee` | `cee` (JSON préfixé `@cee:`) \| `json` \| `text` |
-| `ENDORIUMFORT_SIEM_SYSLOG_FACILITY` | `13` | facility RFC 5424 (`13` = *log audit*) |
-| `ENDORIUMFORT_SIEM_SYSLOG_APP_NAME` | `endoriumfort` | APP-NAME |
-| `ENDORIUMFORT_SIEM_SYSLOG_FRAMING` | `octet` | TCP/TLS : `octet` (RFC 6587) \| `lf` |
-| `ENDORIUMFORT_SIEM_SYSLOG_TLS_VERIFY` | `1` | vérifie la chaîne **et** le nom du certificat |
-| `ENDORIUMFORT_SIEM_SYSLOG_CA_FILE` | — | bundle CA (sinon les CA système) |
-| `ENDORIUMFORT_SIEM_SYSLOG_SERVER_NAME` | — | nom attendu / SNI, si différent de l'hôte |
-| `ENDORIUMFORT_SIEM_SYSLOG_MAX_BYTES` | `8192` (UDP) / `65000` | troncature de la ligne |
-| `ENDORIUMFORT_SIEM_SYSLOG_CONNECT_TIMEOUT_MS` | `5000` | un collecteur injoignable ne doit pas figer le worker |
-| `ENDORIUMFORT_SIEM_SYSLOG_WRITE_TIMEOUT_MS` | `10000` | délai d'écriture |
+| Variable                                      | Défaut                 | Rôle                                                  |
+| --------------------------------------------- | ---------------------- | ----------------------------------------------------- |
+| `ENDORIUMFORT_SIEM_SYSLOG_ENABLED`            | `0`                    | active le canal                                       |
+| `ENDORIUMFORT_SIEM_SYSLOG_HOST`               | —                      | hôte du collecteur (**requis**)                       |
+| `ENDORIUMFORT_SIEM_SYSLOG_PORT`               | `514`                  | port                                                  |
+| `ENDORIUMFORT_SIEM_SYSLOG_PROTOCOL`           | `udp`                  | `udp` \| `tcp` \| `tls`                               |
+| `ENDORIUMFORT_SIEM_SYSLOG_FORMAT`             | `rfc5424`              | `rfc5424` \| `rfc3164`                                |
+| `ENDORIUMFORT_SIEM_SYSLOG_MESSAGE`            | `cee`                  | `cee` (JSON préfixé `@cee:`) \| `json` \| `text`      |
+| `ENDORIUMFORT_SIEM_SYSLOG_FACILITY`           | `13`                   | facility RFC 5424 (`13` = _log audit_)                |
+| `ENDORIUMFORT_SIEM_SYSLOG_APP_NAME`           | `endoriumfort`         | APP-NAME                                              |
+| `ENDORIUMFORT_SIEM_SYSLOG_FRAMING`            | `octet`                | TCP/TLS : `octet` (RFC 6587) \| `lf`                  |
+| `ENDORIUMFORT_SIEM_SYSLOG_TLS_VERIFY`         | `1`                    | vérifie la chaîne **et** le nom du certificat         |
+| `ENDORIUMFORT_SIEM_SYSLOG_CA_FILE`            | —                      | bundle CA (sinon les CA système)                      |
+| `ENDORIUMFORT_SIEM_SYSLOG_SERVER_NAME`        | —                      | nom attendu / SNI, si différent de l'hôte             |
+| `ENDORIUMFORT_SIEM_SYSLOG_MAX_BYTES`          | `8192` (UDP) / `65000` | troncature de la ligne                                |
+| `ENDORIUMFORT_SIEM_SYSLOG_CONNECT_TIMEOUT_MS` | `5000`                 | un collecteur injoignable ne doit pas figer le worker |
+| `ENDORIUMFORT_SIEM_SYSLOG_WRITE_TIMEOUT_MS`   | `10000`                | délai d'écriture                                      |
 
 Le mode `cee` produit une ligne de la forme :
 
@@ -127,28 +127,28 @@ Le mode `cee` produit une ligne de la forme :
 <107>1 2026-10-14T08:30:00Z bastion-1 endoriumfort 1842 auth.login.failure [endoriumfort@0 severity="error" event="auth.login.failure" actor="alice" outcome="failure" node="node-a"] @cee: {"_time":"…","event_type":"auth.login.failure",…}
 ```
 
-- le bloc `[endoriumfort@0 …]` (*structured data*) répète les champs de routage, pour un collecteur qui ne lit pas le message ;
+- le bloc `[endoriumfort@0 …]` (_structured data_) répète les champs de routage, pour un collecteur qui ne lit pas le message ;
 - le cookie **`@cee:`** indique à VictoriaLogs (et à `mmjsonparse` de rsyslog) que le message est un objet JSON **à réintégrer comme champs de log**. C'est ce qui rend les requêtes par champ possibles au-dessus de syslog.
 
 > En TCP/TLS, garde le cadrage `octet` (RFC 6587) : le récepteur lit exactement N octets, donc aucun message ne peut être coupé en deux. Le mode `lf` n'existe que pour les collecteurs qui ne savent pas faire autrement.
 
 ### JSON Webhook
 
-| Variable | Défaut | Rôle |
-|---|---|---|
-| `ENDORIUMFORT_SIEM_WEBHOOK_ENABLED` | `0` | active le canal |
-| `ENDORIUMFORT_SIEM_WEBHOOK_URL` | — | URL complète, query string comprise (**requis**) |
-| `ENDORIUMFORT_SIEM_WEBHOOK_TOKEN` | — | envoyé en `Authorization: Bearer …` |
-| `ENDORIUMFORT_SIEM_WEBHOOK_NDJSON` | `0` | `1` = un lot par requête, un objet JSON par ligne |
+| Variable                            | Défaut | Rôle                                              |
+| ----------------------------------- | ------ | ------------------------------------------------- |
+| `ENDORIUMFORT_SIEM_WEBHOOK_ENABLED` | `0`    | active le canal                                   |
+| `ENDORIUMFORT_SIEM_WEBHOOK_URL`     | —      | URL complète, query string comprise (**requis**)  |
+| `ENDORIUMFORT_SIEM_WEBHOOK_TOKEN`   | —      | envoyé en `Authorization: Bearer …`               |
+| `ENDORIUMFORT_SIEM_WEBHOOK_NDJSON`  | `0`    | `1` = un lot par requête, un objet JSON par ligne |
 
 ### Splunk HEC
 
-| Variable | Défaut | Rôle |
-|---|---|---|
-| `ENDORIUMFORT_SIEM_SPLUNK_ENABLED` | `0` | active le canal |
-| `ENDORIUMFORT_SIEM_SPLUNK_URL` | — | ex. `https://splunk:8088/services/collector` |
-| `ENDORIUMFORT_SIEM_SPLUNK_TOKEN` | — | jeton HEC |
-| `ENDORIUMFORT_SIEM_SPLUNK_INDEX` | — | index cible, facultatif |
+| Variable                           | Défaut | Rôle                                         |
+| ---------------------------------- | ------ | -------------------------------------------- |
+| `ENDORIUMFORT_SIEM_SPLUNK_ENABLED` | `0`    | active le canal                              |
+| `ENDORIUMFORT_SIEM_SPLUNK_URL`     | —      | ex. `https://splunk:8088/services/collector` |
+| `ENDORIUMFORT_SIEM_SPLUNK_TOKEN`   | —      | jeton HEC                                    |
+| `ENDORIUMFORT_SIEM_SPLUNK_INDEX`   | —      | index cible, facultatif                      |
 
 Le `sourcetype` est `endoriumfort:audit`.
 
@@ -282,7 +282,7 @@ groups:
         for: 5m
         labels: { severity: critical }
         annotations:
-          summary: "Plus aucun battement du bastion depuis 15 min"
+          summary: 'Plus aucun battement du bastion depuis 15 min'
 ```
 
 > Adapte l'expression à ta source de métriques (vmalert sur VictoriaLogs utilise `-datasource.url` vers VictoriaLogs et la syntaxe LogsQL dans `expr`). Le principe compte plus que la ligne exacte : **alerter sur l'absence**, pas seulement sur la présence.
@@ -295,27 +295,27 @@ groups:
 
 `GET /api/integrations/siem/channels` (permission `resources.manage`) :
 
-| Champ | Lecture |
-|---|---|
-| `items[].configured` / `enabled` / `implemented` | pourquoi un canal n'envoie rien |
-| `items[].target` | destination effective, identifiants retirés |
-| `items[].delivered` / `failed` / `retried` | volumétrie et santé |
+| Champ                                                  | Lecture                                                 |
+| ------------------------------------------------------ | ------------------------------------------------------- |
+| `items[].configured` / `enabled` / `implemented`       | pourquoi un canal n'envoie rien                         |
+| `items[].target`                                       | destination effective, identifiants retirés             |
+| `items[].delivered` / `failed` / `retried`             | volumétrie et santé                                     |
 | `items[].lastError`, `lastFailedAt`, `lastDeliveredAt` | diagnostic ; comparer les deux dates dit si c'est réglé |
-| `queued`, `dropped`, `lastDropAt` | saturation : `dropped > 0` = perte d'historique |
-| `heartbeatSeconds`, `lastHeartbeatAt` | la chaîne est-elle vivante |
-| `running` | le worker tourne |
+| `queued`, `dropped`, `lastDropAt`                      | saturation : `dropped > 0` = perte d'historique         |
+| `heartbeatSeconds`, `lastHeartbeatAt`                  | la chaîne est-elle vivante                              |
+| `running`                                              | le worker tourne                                        |
 
 ### Symptômes courants
 
-| Symptôme | Cause probable |
-|---|---|
-| `configured: false` | adresse absente (`…_HOST` / `…_URL` vide) |
-| `enabled: false` | drapeau `…_ENABLED` non positionné |
-| `implemented: false` | canal pas encore disponible (Sentinel) |
-| `lastError: connection timed out after 5000 ms` | pare-feu qui **DROP**, mauvais port, ou service k8s inexistant |
-| `lastError: TLS certificate rejected: …` | CA absente du bundle, ou nom du certificat ≠ hôte configuré |
-| `dropped` qui grimpe | collecteur indisponible trop longtemps ; augmenter `QUEUE_LIMIT` ou réparer le collecteur |
-| rien n'arrive, aucune erreur | licence EE absente ou expirée : l'export est une fonction Enterprise |
+| Symptôme                                        | Cause probable                                                                            |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `configured: false`                             | adresse absente (`…_HOST` / `…_URL` vide)                                                 |
+| `enabled: false`                                | drapeau `…_ENABLED` non positionné                                                        |
+| `implemented: false`                            | canal pas encore disponible (Sentinel)                                                    |
+| `lastError: connection timed out after 5000 ms` | pare-feu qui **DROP**, mauvais port, ou service k8s inexistant                            |
+| `lastError: TLS certificate rejected: …`        | CA absente du bundle, ou nom du certificat ≠ hôte configuré                               |
+| `dropped` qui grimpe                            | collecteur indisponible trop longtemps ; augmenter `QUEUE_LIMIT` ou réparer le collecteur |
+| rien n'arrive, aucune erreur                    | licence EE absente ou expirée : l'export est une fonction Enterprise                      |
 
 ### Volumétrie
 

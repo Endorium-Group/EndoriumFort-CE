@@ -16,5 +16,5 @@ config:
     rpId: pam.example.com
     origin: https://pam.example.com
 secrets:
-  vaultKey: "0000000000000000000000000000000000000000000000000000000000000000"
-  license: "dummy.license.token"
+  vaultKey: '0000000000000000000000000000000000000000000000000000000000000000'
+  license: 'dummy.license.token'

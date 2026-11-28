@@ -8,6 +8,7 @@ synthetic `endoriumfort_rbi_stub` — same wire protocol — so the backend rela
 the frontend canvas are unchanged.
 
 ## Enabling it at runtime
+
 The backend picks the engine via env:
 
 ```
@@ -21,6 +22,7 @@ Leaving `ENDORIUMFORT_RBI_ENGINE` unset (or `cdp`) keeps the built-in
 Chromium/CDP MJPEG path.
 
 ## Building
+
 Needs a CEF binary distribution (minimal is enough) and a **C++20** compiler
 (recent CEF headers use `std::same_as`/`std::derived_from`). libjpeg is optional:
 with it, tiles are JPEG (format 0); without it, the helper streams raw-RGBA tiles
@@ -43,6 +45,7 @@ In Docker this is done by the `rbi-cef` build stage; the production image bundle
 the helper + CEF runtime under `/app/bin/` and sets the env above.
 
 ## Headless / GPU tuning (env, browser process)
+
 - `ENDORIUMFORT_RBI_OZONE` — Ozone platform (default **`headless`**, required in
   containers; without it CEF aborts with "Missing X server or $DISPLAY"). Set
   `x11` when a display is available, `off` to omit.
@@ -53,6 +56,7 @@ the helper + CEF runtime under `/app/bin/` and sets the env above.
   the leading `--`.
 
 ## Link/runtime dependencies
+
 libcef.so needs its DT_NEEDED libs present to link AND run. The build stage needs
 `libx11-dev` (for `-lX11`) plus the runtime set; the runtime image needs the set:
 `libasound2 libatk1.0-0 libatk-bridge2.0-0 libatspi2.0-0 libcairo2 libcups2
@@ -61,6 +65,7 @@ libudev1 libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3
 libxkbcommon0 libxrandr2` (see the Dockerfile `rbi-cef` stages).
 
 ## Validation status (2026-10-05)
+
 Built AND run in a **clean Debian trixie container** against CEF 154 via the exact
 Dockerfile dependency path: the helper **renders offscreen headless and emits
 valid JPEG tiles** (verified: SURFACE 500x350 + TILE fmt=0 with JPEG magic FF D8),
@@ -69,7 +74,9 @@ valid JPEG tiles** (verified: SURFACE 500x350 + TILE fmt=0 with JPEG magic FF D8
 WSL/WSLg **x11** path; the default headless Ozone path exits cleanly.
 
 ## File transfer + clipboard paste
+
 The helper also carries files in/out of the isolated page and pastes text:
+
 - **Upload** (hôte → cible): a `U <id> <x> <y> <pathB64> <nameB64>` line drops a
   local file at (x,y) via `CefDragData`; a `F <seq> <pathsB64CSV|->` line completes
   a file-picker the page opened (intercepted in `CefDialogHandler::OnFileDialog`,
@@ -93,6 +100,7 @@ a version bump: `CefDialogHandler::OnFileDialog` (its `accept_extensions` /
 `CefDownloadHandler::OnBeforeDownload` (its void-vs-bool return type).
 
 ## Notes / TODO
+
 - Encoding is JPEG per tile (libjpeg). WebP (format 1) can be added later for
   smaller tiles.
 - A file dialog completes with a single file (v1); multi-select picks the first.

@@ -1,18 +1,18 @@
 // ─── EndoriumFort — personal API token routes ───────────────────────────────
 // Lets a signed-in person mint, list and revoke tokens for automation (CI,
-// Terraform), and an administrator do the same for service accounts. Core. The rules a token is held to (scopes,
-// reachable endpoints, source addresses) live in api_tokens.h; these routes
-// themselves are never reachable with a token, so one cannot mint another.
+// Terraform), and an administrator do the same for service accounts. Core. The
+// rules a token is held to (scopes, reachable endpoints, source addresses) live
+// in api_tokens.h; these routes themselves are never reachable with a token, so
+// one cannot mint another.
 
-#include "routes.h"
+#include <string>
+#include <vector>
 
 #include "api_tokens.h"
 #include "app_context.h"
 #include "route_common.h"
+#include "routes.h"
 #include "utils.h"
-
-#include <string>
-#include <vector>
 
 namespace {
 
@@ -45,18 +45,19 @@ void audit_token(AppContext &ctx, const AuthSession &auth, const char *type,
   e.actor = auth.user;
   e.role = auth.role;
   e.createdAt = now_utc();
-  e.payloadJson = "{\"tokenId\":" + std::to_string(token.id) +
-                  ",\"tokenPrefix\":\"" + json_escape(token.tokenPrefix) +
-                  "\",\"name\":\"" + json_escape(token.name) +
-                  "\",\"owner\":\"" + json_escape(token.owner) +
-                  "\",\"scopes\":\"" + json_escape(api_tokens::join_csv(token.scopes)) +
-                  "\",\"expiresAt\":\"" + json_escape(token.expiresAt) + "\"}";
+  e.payloadJson =
+      "{\"tokenId\":" + std::to_string(token.id) + ",\"tokenPrefix\":\"" +
+      json_escape(token.tokenPrefix) + "\",\"name\":\"" +
+      json_escape(token.name) + "\",\"owner\":\"" + json_escape(token.owner) +
+      "\",\"scopes\":\"" + json_escape(api_tokens::join_csv(token.scopes)) +
+      "\",\"expiresAt\":\"" + json_escape(token.expiresAt) + "\"}";
   e.payloadIsJson = true;
   ctx.append_audit(e);
 }
 
 // Scopes this person could put on a token: grantable ones their role holds.
-std::vector<std::string> grantable_for(AppContext &ctx, const AuthSession &auth) {
+std::vector<std::string> grantable_for(AppContext &ctx,
+                                       const AuthSession &auth) {
   std::vector<std::string> out;
   for (const auto &scope : api_tokens::grantable_scopes())
     if (ctx.has_permission(auth.userId, auth.role, scope)) out.push_back(scope);
@@ -115,7 +116,8 @@ void register_api_token_routes(CrowApp &app, AppContext &ctx) {
 
         // By default the token is the caller's. An administrator may instead
         // mint one for a service account, which cannot sign in to do it itself;
-        // the scopes must then be held by both the administrator and the account.
+        // the scopes must then be held by both the administrator and the
+        // account.
         ApiToken token;
         token.userId = auth->userId;
         token.owner = auth->user;
@@ -138,20 +140,23 @@ void register_api_token_routes(CrowApp &app, AppContext &ctx) {
         }
         if (body.has("name") && body["name"].t() == crow::json::type::String)
           token.name = trim_copy(std::string(body["name"].s()));
-        if (token.name.empty() || token.name.size() > api_tokens::kMaxNameLength)
+        if (token.name.empty() ||
+            token.name.size() > api_tokens::kMaxNameLength)
           return crow::response(400, "name is required (max 64 characters)");
 
         if (!body.has("scopes") || body["scopes"].t() != crow::json::type::List)
           return crow::response(400, "scopes must be a list");
         std::vector<std::string> allowed;
         for (const auto &scope : grantable_for(ctx, *auth))
-          if (ctx.has_permission(holder.userId, holder.role, scope)) allowed.push_back(scope);
+          if (ctx.has_permission(holder.userId, holder.role, scope))
+            allowed.push_back(scope);
         for (const auto &item : body["scopes"]) {
           if (item.t() != crow::json::type::String)
             return crow::response(400, "scopes must be strings");
           const std::string scope = item.s();
           if (!api_tokens::is_grantable_scope(scope))
-            return crow::response(400, "Scope cannot be granted to a token: " + scope);
+            return crow::response(
+                400, "Scope cannot be granted to a token: " + scope);
           if (!api_tokens::scope_allows(allowed, scope))
             return crow::response(403, "Permission not held: " + scope);
           if (!api_tokens::scope_allows(token.scopes, scope))
@@ -183,12 +188,13 @@ void register_api_token_routes(CrowApp &app, AppContext &ctx) {
           days = static_cast<int>(body["expiresInDays"].i());
         }
         if (days < 1 || days > max_days)
-          return crow::response(
-              400, "expiresInDays must be between 1 and " + std::to_string(max_days));
+          return crow::response(400, "expiresInDays must be between 1 and " +
+                                         std::to_string(max_days));
         token.expiresAt =
             utc_from_epoch_seconds(now_epoch_seconds() + int64_t{days} * 86400);
 
-        if (ctx.count_active_api_tokens(token.userId) >= api_tokens::kMaxTokensPerUser)
+        if (ctx.count_active_api_tokens(token.userId) >=
+            api_tokens::kMaxTokensPerUser)
           return crow::response(409, "Too many active tokens (max 25)");
 
         std::string plaintext;
@@ -201,7 +207,8 @@ void register_api_token_routes(CrowApp &app, AppContext &ctx) {
         return crow::response(201, payload);
       });
 
-  // DELETE /api/tokens/<id> — revoke. Own tokens, or anyone's with users.manage.
+  // DELETE /api/tokens/<id> — revoke. Own tokens, or anyone's with
+  // users.manage.
   CROW_ROUTE(app, "/api/tokens/<int>")
       .methods(crow::HTTPMethod::Delete)(
           [&ctx](const crow::request &request, int token_id) {

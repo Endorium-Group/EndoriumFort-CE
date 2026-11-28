@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write   # attach .deb to releases
+  contents: write # attach .deb to releases
   pages: write
   id-token: write
 
@@ -23,6 +23,8 @@ jobs:
       community: ${{ steps.check.outputs.community }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - id: check
         run: |
           if [ -f backend/src/pro/pro_features.cc ]; then
@@ -44,9 +46,11 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             build-essential cmake git ca-certificates pkg-config \
-            libsqlite3-dev libssh2-1-dev nodejs npm dpkg-dev gnupg openssl
+            libsqlite3-dev nodejs npm dpkg-dev gnupg openssl
 
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Resolve version
         id: ver
@@ -109,7 +113,7 @@ jobs:
           EOF
 
       - name: Upload .deb artifact
-        uses: actions/upload-artifact@v4
+        uses: ./.github/actions/store-artifact
         with:
           name: endoriumfort-server-deb
           path: release/packages/linux/*.deb

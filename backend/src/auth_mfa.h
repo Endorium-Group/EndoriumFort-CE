@@ -1,15 +1,16 @@
 #pragma once
 
-#include "models.h"
-
 #include <algorithm>
 #include <cctype>
 #include <string>
 #include <vector>
 
+#include "models.h"
+
 inline std::string normalize_mfa_preference(std::string method) {
-  std::transform(method.begin(), method.end(), method.begin(),
-                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  std::transform(
+      method.begin(), method.end(), method.begin(),
+      [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
   if (method == "totp" || method == "webauthn" || method == "any") {
     return method;
   }
@@ -25,7 +26,8 @@ inline bool user_has_any_mfa_enabled(const UserAccount &user) {
 }
 
 inline std::string effective_mfa_preference(const UserAccount &user) {
-  const std::string preferred = normalize_mfa_preference(user.preferredMfaMethod);
+  const std::string preferred =
+      normalize_mfa_preference(user.preferredMfaMethod);
   if (preferred == "totp" && !user.totpEnabled) {
     return user_has_webauthn_enabled(user) ? "webauthn" : "any";
   }

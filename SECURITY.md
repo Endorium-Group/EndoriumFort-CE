@@ -13,6 +13,7 @@ Please do not open public issues for vulnerabilities.
 3. If possible, include a minimal proof-of-concept.
 
 We target:
+
 - Initial acknowledgment within 72 hours
 - Triage decision within 7 days
 - Patch plan as soon as impact is confirmed

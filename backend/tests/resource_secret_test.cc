@@ -2,12 +2,12 @@
 // without ENDORIUMFORT_VAULT_KEY, and is kept when the resource is edited
 // without retyping it.
 
-#include "app_context.h"
-
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
 #include <string>
+
+#include "app_context.h"
 
 namespace {
 

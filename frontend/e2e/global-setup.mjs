@@ -6,10 +6,18 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { API, STATE_FILE, api, apiLogin, totp } from './support.mjs';
+import os from 'node:os';
 import { startFakeSsh } from './fake-ssh.mjs';
+import { startFakeLob } from './fake-lob.mjs';
 
 const SSH_HOST = process.env.E2E_SSH_HOST || '127.0.0.1'; // as seen from the bastion
 const SSH_PORT = Number(process.env.E2E_SSH_PORT) || 2222;
+// The line-of-business stand-in (fake-lob.mjs) for the isolated browser
+// tests. The bastion refuses loopback targets for web resources (SSRF
+// guard): it is reached on this machine's first external IPv4 address.
+const LOB_PORT = Number(process.env.E2E_LOB_PORT) || 2224;
+const LOB_HOST = process.env.E2E_LOB_HOST ||
+  Object.values(os.networkInterfaces()).flat().find((a) => a && a.family === 'IPv4' && !a.internal)?.address || '127.0.0.1';
 const secret = (prefix) => `${prefix}${crypto.randomBytes(9).toString('base64url')}9a`;
 
 export default async function globalSetup() {
@@ -43,7 +51,11 @@ export default async function globalSetup() {
   const plainSsh = await resource({ name: 'ssh-e2e', target: SSH_HOST, port: SSH_PORT, protocol: 'ssh', sshUsername: 'tester', sshPassword });
   const securedSsh = await resource({ name: 'secured-e2e', target: SSH_HOST, port: SSH_PORT, protocol: 'ssh', sshUsername: 'tester', sshPassword, riskLevel: 'high', tagsCsv: 'zone:e2e' });
   const web = await resource({ name: 'web-e2e', target: 'example.invalid', port: 443, protocol: 'https', tagsCsv: 'zone:e2e' });
-  for (const r of [plainSsh, securedSsh, web]) await api(admin.token, `/api/users/${operator.id}/resources/${r.id}`, { method: 'POST', body: {} });
+  const lob = await resource({ name: 'lob-e2e', target: LOB_HOST, port: LOB_PORT, protocol: 'http', webAccessMode: 'rbi', workspacePublished: true });
+  // Jump host desktop (#86, jumphost.spec.mjs): its home page is the same
+  // application, and nothing else is allowlisted.
+  const desk = await resource({ name: 'desk-e2e', target: `http://${LOB_HOST}:${LOB_PORT}/`, port: 443, protocol: 'jumphost', jumphostAllowlist: '' });
+  for (const r of [plainSsh, securedSsh, web, lob, desk]) await api(admin.token, `/api/users/${operator.id}/resources/${r.id}`, { method: 'POST', body: {} });
 
   // 3. JIT policy on zone:e2e (Pro): a reason and an approval are required.
   if (licensed) {
@@ -63,12 +75,15 @@ export default async function globalSetup() {
     licensed,
     admin: { password: adminPassword, totpSecret: setup.secret, login: admin },
     op1: { password: operatorPassword, login: op1, id: operator.id },
-    resources: { plainSsh: plainSsh.id, securedSsh: securedSsh.id, web: web.id }
+    resources: { plainSsh: plainSsh.id, securedSsh: securedSsh.id, web: web.id, lob: lob.id, desk: desk.id },
+    lobUrl: `http://127.0.0.1:${LOB_PORT}`
   }, null, 2), { mode: 0o600 });
 
   const stopSsh = await startFakeSsh({ port: SSH_PORT, user: 'tester', password: sshPassword });
+  const lobApp = await startFakeLob({ port: LOB_PORT, bigMb: Number(process.env.E2E_LOB_BIG_MB) || 100 });
   return async () => {
     await stopSsh();
+    await lobApp.close();
     fs.rmSync(STATE_FILE, { force: true });
   };
 }

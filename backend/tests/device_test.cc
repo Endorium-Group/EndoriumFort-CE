@@ -1,13 +1,13 @@
 // Unit tests for mobile device registration persistence (CE core) + ES256
 // signed-approval verification.
-#include "app_context.h"
-
 #include <openssl/evp.h>
 
 #include <cstdint>
 #include <iostream>
 #include <string>
 #include <vector>
+
+#include "app_context.h"
 
 namespace {
 int failures = 0;
@@ -46,9 +46,11 @@ int main() {
   }
   ctx.sqlite.exec(
       "CREATE TABLE IF NOT EXISTS user_devices ("
-      "id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, platform TEXT NOT NULL,"
+      "id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, platform TEXT NOT "
+      "NULL,"
       "label TEXT, push_provider TEXT, push_token TEXT, public_key TEXT,"
-      "created_at TEXT NOT NULL, last_seen_at TEXT, UNIQUE(user_id, push_token));",
+      "created_at TEXT NOT NULL, last_seen_at TEXT, UNIQUE(user_id, "
+      "push_token));",
       err);
 
   UserDevice d;
@@ -64,7 +66,8 @@ int main() {
   auto list1 = ctx.list_user_devices(1);
   expect(list1.size() == 1, "user 1 has exactly 1 device");
   expect(!list1.empty() && list1[0].platform == "ios" &&
-             list1[0].pushProvider == "apns" && list1[0].label == "Alice iPhone",
+             list1[0].pushProvider == "apns" &&
+             list1[0].label == "Alice iPhone",
          "device fields persisted");
 
   // Upsert: same (user, push_token) refreshes in place, no duplicate row.
@@ -92,10 +95,12 @@ int main() {
 
   // Delete is owner-scoped.
   expect(!ctx.delete_user_device(2, id1), "cross-user delete is refused");
-  expect(ctx.list_user_devices(1).size() == 2, "device survives refused delete");
+  expect(ctx.list_user_devices(1).size() == 2,
+         "device survives refused delete");
   expect(ctx.delete_user_device(1, id1), "owner can delete own device");
   expect(ctx.list_user_devices(1).size() == 1, "one device left after delete");
-  expect(!ctx.delete_user_device(1, 999999), "deleting a missing device is false");
+  expect(!ctx.delete_user_device(1, 999999),
+         "deleting a missing device is false");
 
   // ── ES256 signed-approval verification ──
   {
@@ -121,7 +126,8 @@ int main() {
     auto sign = [&](const std::string &msg) -> std::string {
       EVP_MD_CTX *md = EVP_MD_CTX_new();
       std::string out;
-      if (md && EVP_DigestSignInit(md, nullptr, EVP_sha256(), nullptr, pkey) == 1) {
+      if (md &&
+          EVP_DigestSignInit(md, nullptr, EVP_sha256(), nullptr, pkey) == 1) {
         size_t n = 0;
         EVP_DigestSign(md, nullptr, &n,
                        reinterpret_cast<const unsigned char *>(msg.data()),
@@ -141,14 +147,14 @@ int main() {
     expect(!good_sig.empty(), "produced ES256 signature");
     expect(ctx.verify_device_signature(7, signer_id, message, good_sig),
            "valid signature verifies");
-    expect(!ctx.verify_device_signature(7, signer_id,
-                                        "approve:43:2026-10-09T00:00:00Z",
-                                        good_sig),
+    expect(!ctx.verify_device_signature(
+               7, signer_id, "approve:43:2026-10-09T00:00:00Z", good_sig),
            "signature rejected for a different message (no replay across ids)");
     expect(!ctx.verify_device_signature(999, signer_id, message, good_sig),
            "signature rejected for the wrong owner");
-    expect(!ctx.verify_device_signature(7, signer_id, message, "not-a-signature"),
-           "garbage signature rejected");
+    expect(
+        !ctx.verify_device_signature(7, signer_id, message, "not-a-signature"),
+        "garbage signature rejected");
 
     EVP_PKEY_free(pkey);
   }

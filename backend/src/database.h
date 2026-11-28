@@ -122,7 +122,9 @@ class Statement {
   }
 
   // ── Column access (0-based, as in SQL result order) ──────────────────────
-  int column_int(int index) const { return impl_ ? impl_->column_int(index) : 0; }
+  int column_int(int index) const {
+    return impl_ ? impl_->column_int(index) : 0;
+  }
   int64_t column_int64(int index) const {
     return impl_ ? impl_->column_int64(index) : 0;
   }
@@ -166,9 +168,7 @@ class Connection {
 
   void close() { impl_.reset(); }
   bool is_open() const { return impl_ != nullptr; }
-  Backend backend() const {
-    return impl_ ? impl_->backend() : Backend::None;
-  }
+  Backend backend() const { return impl_ ? impl_->backend() : Backend::None; }
 
   // DDL fragment for an auto-assigning integer primary key.
   // SQLite's "INTEGER PRIMARY KEY" aliases rowid and fills itself in, so rows

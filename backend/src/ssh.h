@@ -2,10 +2,10 @@
 // ─── EndoriumFort — SSH proxy (libssh2) ─────────────────────────────────
 // TCP socket helpers, SSH connect/disconnect, and the /api/ws/ssh route.
 
-#include "security_middleware.h"
-#include "models.h"
-
 #include <string>
+
+#include "models.h"
+#include "security_middleware.h"
 
 struct AppContext;
 
@@ -14,9 +14,12 @@ struct AppContext;
 
 int open_tcp_socket(const std::string &host, int port, std::string &error);
 
+// `socket_fd` >= 0: an already connected socket to use (one through a relay,
+// #160), owned by the connection from then on; otherwise the target is
+// dialed directly.
 bool ssh_connect(SshConnection &connection, const Session &session,
                  const std::string &password, int cols, int rows,
-                 std::string &error);
+                 std::string &error, int socket_fd = -1);
 
 void ssh_disconnect(SshConnection &connection);
 

@@ -1,0 +1,3 @@
+# References in compliance/compliance-mapping.md that no longer resolve.
+# Each entry is debt: fix the code or the mapping, then delete the line.
+crypto.h is_common_password   # removed in dd5a4e0 (frontend/backend modularization); the "common/compromised password blocking" control (A.5.17) is claimed but no longer implemented

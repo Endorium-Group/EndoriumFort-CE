@@ -66,7 +66,8 @@ std::string sign_raw(EVP_PKEY *pkey, const std::string &msg) {
   }
   std::string sig(siglen, '\0');
   if (EVP_DigestSign(ctx.get(), reinterpret_cast<unsigned char *>(&sig[0]),
-                     &siglen, reinterpret_cast<const unsigned char *>(msg.data()),
+                     &siglen,
+                     reinterpret_cast<const unsigned char *>(msg.data()),
                      msg.size()) != 1) {
     return {};
   }
@@ -74,8 +75,9 @@ std::string sign_raw(EVP_PKEY *pkey, const std::string &msg) {
   return sig;
 }
 
-// Build a compact token. If ed_signer/ml_signer are null, that signature slot is
-// filled with garbage (to test the hybrid AND requirement / wrong-key paths).
+// Build a compact token. If ed_signer/ml_signer are null, that signature slot
+// is filled with garbage (to test the hybrid AND requirement / wrong-key
+// paths).
 std::string make_token(const std::string &kid, const std::string &payload_json,
                        EVP_PKEY *ed_signer, EVP_PKEY *ml_signer) {
   crow::json::wvalue header;
@@ -86,8 +88,10 @@ std::string make_token(const std::string &kid, const std::string &payload_json,
   const std::string payload_b64 = webauthn::base64url_encode(payload_json);
   const std::string signed_input = header_b64 + "." + payload_b64;
 
-  std::string sig_ed = ed_signer ? sign_raw(ed_signer, signed_input) : "garbage-ed";
-  std::string sig_ml = ml_signer ? sign_raw(ml_signer, signed_input) : "garbage-ml";
+  std::string sig_ed =
+      ed_signer ? sign_raw(ed_signer, signed_input) : "garbage-ed";
+  std::string sig_ml =
+      ml_signer ? sign_raw(ml_signer, signed_input) : "garbage-ml";
 
   crow::json::wvalue sigs;
   sigs["ed25519"] = webauthn::base64url_encode(sig_ed);
@@ -130,28 +134,32 @@ int main() {
   auto ml = keygen("ML-DSA-65");
   auto ed_wrong = keygen("ED25519");
   auto ml_wrong = keygen("ML-DSA-65");
-  if (!expect(ed && ml && ed_wrong && ml_wrong, "keypairs generated (needs OpenSSL >= 3.5)")) {
+  if (!expect(ed && ml && ed_wrong && ml_wrong,
+              "keypairs generated (needs OpenSSL >= 3.5)")) {
     return 1;  // cannot proceed without keys
   }
 
   license::IssuerKey issuer;
   issuer.kid = "efort-test";
-  issuer.ed25519_spki_der_b64url = webauthn::base64url_encode(spki_der(ed.get()));
+  issuer.ed25519_spki_der_b64url =
+      webauthn::base64url_encode(spki_der(ed.get()));
   issuer.mldsa_spki_der_b64url = webauthn::base64url_encode(spki_der(ml.get()));
   const std::vector<license::IssuerKey> issuers = {issuer};
   const std::unordered_set<std::string> no_denylist;
 
   // 1. valid standard (~30d)
   {
-    const std::string tok = make_token(
-        "efort-test",
-        payload_json("enterprise", "standard", kNow, kNow, kNow + 30 * kDay,
-                     "efl_std", {}),
-        ed.get(), ml.get());
-    const auto st = license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
+    const std::string tok =
+        make_token("efort-test",
+                   payload_json("enterprise", "standard", kNow, kNow,
+                                kNow + 30 * kDay, "efl_std", {}),
+                   ed.get(), ml.get());
+    const auto st =
+        license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
     expect(st.state == license::LicenseState::Valid, "standard: Valid");
     expect(st.claims.tier == "enterprise", "standard: tier=enterprise");
-    expect(st.daysRemaining >= 29 && st.daysRemaining <= 30, "standard: ~30 days remaining");
+    expect(st.daysRemaining >= 29 && st.daysRemaining <= 30,
+           "standard: ~30 days remaining");
   }
 
   // 2. valid labs (~7d)
@@ -160,34 +168,40 @@ int main() {
         "efort-test",
         payload_json("pro", "labs", kNow, kNow, kNow + 7 * kDay, "efl_lab", {}),
         ed.get(), ml.get());
-    const auto st = license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
+    const auto st =
+        license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
     expect(st.state == license::LicenseState::Valid, "labs: Valid");
-    expect(st.daysRemaining >= 6 && st.daysRemaining <= 7, "labs: ~7 days remaining");
+    expect(st.daysRemaining >= 6 && st.daysRemaining <= 7,
+           "labs: ~7 days remaining");
   }
 
   // 3. valid annual (~365d)
   {
-    const std::string tok = make_token(
-        "efort-test",
-        payload_json("enterprise", "annual", kNow, kNow, kNow + 365 * kDay,
-                     "efl_year", {}),
-        ed.get(), ml.get());
-    const auto st = license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
+    const std::string tok =
+        make_token("efort-test",
+                   payload_json("enterprise", "annual", kNow, kNow,
+                                kNow + 365 * kDay, "efl_year", {}),
+                   ed.get(), ml.get());
+    const auto st =
+        license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
     expect(st.state == license::LicenseState::Valid, "annual: Valid");
-    expect(st.daysRemaining >= 364 && st.daysRemaining <= 365, "annual: ~365 days remaining");
+    expect(st.daysRemaining >= 364 && st.daysRemaining <= 365,
+           "annual: ~365 days remaining");
   }
 
   // 4. expired
   {
     const std::string tok = make_token(
         "efort-test",
-        payload_json("enterprise", "standard", kNow - 60 * kDay, kNow - 60 * kDay,
-                     kNow - 30 * kDay, "efl_exp", {}),
+        payload_json("enterprise", "standard", kNow - 60 * kDay,
+                     kNow - 60 * kDay, kNow - 30 * kDay, "efl_exp", {}),
         ed.get(), ml.get());
-    const auto st = license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
+    const auto st =
+        license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
     expect(st.state == license::LicenseState::Expired, "expired: Expired");
     expect(!license::license_allows(st, "cluster"), "expired: premium blocked");
-    expect(license::license_allows(st, "sessions.create"), "expired: core still allowed");
+    expect(license::license_allows(st, "sessions.create"),
+           "expired: core still allowed");
   }
 
   // 5. not yet valid
@@ -197,75 +211,84 @@ int main() {
         payload_json("enterprise", "standard", kNow, kNow + 10 * kDay,
                      kNow + 40 * kDay, "efl_future", {}),
         ed.get(), ml.get());
-    const auto st = license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
-    expect(st.state == license::LicenseState::NotYetValid, "future: NotYetValid");
+    const auto st =
+        license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
+    expect(st.state == license::LicenseState::NotYetValid,
+           "future: NotYetValid");
   }
 
   // 6. tampered payload (flip the token's payload segment)
   {
-    std::string tok = make_token(
-        "efort-test",
-        payload_json("enterprise", "standard", kNow, kNow, kNow + 30 * kDay,
-                     "efl_tamper", {}),
-        ed.get(), ml.get());
+    std::string tok =
+        make_token("efort-test",
+                   payload_json("enterprise", "standard", kNow, kNow,
+                                kNow + 30 * kDay, "efl_tamper", {}),
+                   ed.get(), ml.get());
     // Corrupt one char in the payload (2nd segment).
     const size_t first_dot = tok.find('.');
     tok[first_dot + 5] = (tok[first_dot + 5] == 'A') ? 'B' : 'A';
-    const auto st = license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
+    const auto st =
+        license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
     expect(st.state == license::LicenseState::Invalid, "tampered: Invalid");
   }
 
   // 7. only Ed25519 valid (ML-DSA garbage) -> hybrid AND fails
   {
-    const std::string tok = make_token(
-        "efort-test",
-        payload_json("enterprise", "standard", kNow, kNow, kNow + 30 * kDay,
-                     "efl_edonly", {}),
-        ed.get(), nullptr);
-    const auto st = license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
-    expect(st.state == license::LicenseState::Invalid, "ed-only: Invalid (hybrid AND)");
+    const std::string tok =
+        make_token("efort-test",
+                   payload_json("enterprise", "standard", kNow, kNow,
+                                kNow + 30 * kDay, "efl_edonly", {}),
+                   ed.get(), nullptr);
+    const auto st =
+        license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
+    expect(st.state == license::LicenseState::Invalid,
+           "ed-only: Invalid (hybrid AND)");
   }
 
   // 8. only ML-DSA valid (Ed25519 garbage)
   {
-    const std::string tok = make_token(
-        "efort-test",
-        payload_json("enterprise", "standard", kNow, kNow, kNow + 30 * kDay,
-                     "efl_mlonly", {}),
-        nullptr, ml.get());
-    const auto st = license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
-    expect(st.state == license::LicenseState::Invalid, "ml-only: Invalid (hybrid AND)");
+    const std::string tok =
+        make_token("efort-test",
+                   payload_json("enterprise", "standard", kNow, kNow,
+                                kNow + 30 * kDay, "efl_mlonly", {}),
+                   nullptr, ml.get());
+    const auto st =
+        license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
+    expect(st.state == license::LicenseState::Invalid,
+           "ml-only: Invalid (hybrid AND)");
   }
 
   // 9. wrong signing keys (valid sigs, but not the embedded issuer keys)
   {
-    const std::string tok = make_token(
-        "efort-test",
-        payload_json("enterprise", "standard", kNow, kNow, kNow + 30 * kDay,
-                     "efl_wrongkey", {}),
-        ed_wrong.get(), ml_wrong.get());
-    const auto st = license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
+    const std::string tok =
+        make_token("efort-test",
+                   payload_json("enterprise", "standard", kNow, kNow,
+                                kNow + 30 * kDay, "efl_wrongkey", {}),
+                   ed_wrong.get(), ml_wrong.get());
+    const auto st =
+        license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
     expect(st.state == license::LicenseState::Invalid, "wrong-key: Invalid");
   }
 
   // 10. unknown kid
   {
-    const std::string tok = make_token(
-        "efort-unknown",
-        payload_json("enterprise", "standard", kNow, kNow, kNow + 30 * kDay,
-                     "efl_kid", {}),
-        ed.get(), ml.get());
-    const auto st = license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
+    const std::string tok =
+        make_token("efort-unknown",
+                   payload_json("enterprise", "standard", kNow, kNow,
+                                kNow + 30 * kDay, "efl_kid", {}),
+                   ed.get(), ml.get());
+    const auto st =
+        license::parse_and_verify(tok, issuers, kNow, 0, no_denylist);
     expect(st.state == license::LicenseState::Invalid, "unknown-kid: Invalid");
   }
 
   // 11. revoked
   {
-    const std::string tok = make_token(
-        "efort-test",
-        payload_json("enterprise", "standard", kNow, kNow, kNow + 30 * kDay,
-                     "efl_revoked", {}),
-        ed.get(), ml.get());
+    const std::string tok =
+        make_token("efort-test",
+                   payload_json("enterprise", "standard", kNow, kNow,
+                                kNow + 30 * kDay, "efl_revoked", {}),
+                   ed.get(), ml.get());
     const std::unordered_set<std::string> denylist = {"efl_revoked"};
     const auto st = license::parse_and_verify(tok, issuers, kNow, 0, denylist);
     expect(st.state == license::LicenseState::Revoked, "revoked: Revoked");
@@ -275,15 +298,16 @@ int main() {
   {
     const std::string tok = make_token(
         "efort-test",
-        payload_json("enterprise", "standard", kNow - 60 * kDay, kNow - 60 * kDay,
-                     kNow - 30 * kDay, "efl_clock", {}),
+        payload_json("enterprise", "standard", kNow - 60 * kDay,
+                     kNow - 60 * kDay, kNow - 30 * kDay, "efl_clock", {}),
         ed.get(), ml.get());
     // Watermark advanced past notAfter; clock rewound to before notAfter.
-    const int64_t watermark = kNow;                 // "highest time seen"
-    const int64_t rewound = kNow - 45 * kDay;       // rolled back, but still > watermark-skew? no
+    const int64_t watermark = kNow;  // "highest time seen"
+    const int64_t rewound =
+        kNow - 45 * kDay;  // rolled back, but still > watermark-skew? no
     // rewound is far below watermark -> gross rollback -> ClockAnomaly
-    const auto anomaly =
-        license::parse_and_verify(tok, issuers, rewound, watermark, no_denylist);
+    const auto anomaly = license::parse_and_verify(tok, issuers, rewound,
+                                                   watermark, no_denylist);
     expect(anomaly.state == license::LicenseState::ClockAnomaly,
            "clock: gross rollback -> ClockAnomaly");
     // Small rollback within skew, but watermark still past notAfter -> Expired
@@ -297,43 +321,54 @@ int main() {
   // 13. entitlement matrix
   {
     // free tier blocks a pro feature
-    const std::string free_tok = make_token(
-        "efort-test",
-        payload_json("free", "standard", kNow, kNow, kNow + 30 * kDay, "efl_free", {}),
-        ed.get(), ml.get());
-    const auto free_st = license::parse_and_verify(free_tok, issuers, kNow, 0, no_denylist);
-    expect(free_st.state == license::LicenseState::Valid, "matrix: free license valid");
-    expect(!license::license_allows(free_st, "rdp"), "matrix: free blocks pro (rdp)");
+    const std::string free_tok =
+        make_token("efort-test",
+                   payload_json("free", "standard", kNow, kNow,
+                                kNow + 30 * kDay, "efl_free", {}),
+                   ed.get(), ml.get());
+    const auto free_st =
+        license::parse_and_verify(free_tok, issuers, kNow, 0, no_denylist);
+    expect(free_st.state == license::LicenseState::Valid,
+           "matrix: free license valid");
+    expect(!license::license_allows(free_st, "rdp"),
+           "matrix: free blocks pro (rdp)");
 
     // pro tier allows pro, blocks enterprise
-    const std::string pro_tok = make_token(
-        "efort-test",
-        payload_json("pro", "standard", kNow, kNow, kNow + 30 * kDay, "efl_pro", {}),
-        ed.get(), ml.get());
-    const auto pro_st = license::parse_and_verify(pro_tok, issuers, kNow, 0, no_denylist);
-    expect(license::license_allows(pro_st, "rdp"), "matrix: pro allows pro (rdp)");
-    expect(!license::license_allows(pro_st, "cluster"), "matrix: pro blocks enterprise (cluster)");
+    const std::string pro_tok =
+        make_token("efort-test",
+                   payload_json("pro", "standard", kNow, kNow, kNow + 30 * kDay,
+                                "efl_pro", {}),
+                   ed.get(), ml.get());
+    const auto pro_st =
+        license::parse_and_verify(pro_tok, issuers, kNow, 0, no_denylist);
+    expect(license::license_allows(pro_st, "rdp"),
+           "matrix: pro allows pro (rdp)");
+    expect(!license::license_allows(pro_st, "cluster"),
+           "matrix: pro blocks enterprise (cluster)");
 
     // pro tier + explicit enterprise add-on unlocks that one feature
-    const std::string addon_tok = make_token(
-        "efort-test",
-        payload_json("pro", "standard", kNow, kNow, kNow + 30 * kDay, "efl_addon",
-                     {"cluster"}),
-        ed.get(), ml.get());
-    const auto addon_st = license::parse_and_verify(addon_tok, issuers, kNow, 0, no_denylist);
+    const std::string addon_tok =
+        make_token("efort-test",
+                   payload_json("pro", "standard", kNow, kNow, kNow + 30 * kDay,
+                                "efl_addon", {"cluster"}),
+                   ed.get(), ml.get());
+    const auto addon_st =
+        license::parse_and_verify(addon_tok, issuers, kNow, 0, no_denylist);
     expect(license::license_allows(addon_st, "cluster"),
            "matrix: explicit add-on unlocks enterprise feature on pro tier");
     expect(!license::license_allows(addon_st, "session.dna"),
            "matrix: add-on does not unlock other enterprise features");
 
     // wildcard add-on
-    const std::string wild_tok = make_token(
-        "efort-test",
-        payload_json("pro", "standard", kNow, kNow, kNow + 30 * kDay, "efl_wild",
-                     {"sso.*"}),
-        ed.get(), ml.get());
-    const auto wild_st = license::parse_and_verify(wild_tok, issuers, kNow, 0, no_denylist);
-    expect(license::license_allows(wild_st, "sso.saml"), "matrix: wildcard add-on (sso.*)");
+    const std::string wild_tok =
+        make_token("efort-test",
+                   payload_json("pro", "standard", kNow, kNow, kNow + 30 * kDay,
+                                "efl_wild", {"sso.*"}),
+                   ed.get(), ml.get());
+    const auto wild_st =
+        license::parse_and_verify(wild_tok, issuers, kNow, 0, no_denylist);
+    expect(license::license_allows(wild_st, "sso.saml"),
+           "matrix: wildcard add-on (sso.*)");
 
     // core/unknown always allowed even with no license
     license::LicenseStatus none_status;  // state=None

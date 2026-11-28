@@ -4,10 +4,10 @@
 // purpose, approval, MFA posture, containment), shared with the agent tunnel
 // routes so a tunnel cannot be opened on looser terms than a session.
 
-#include "models.h"
-
 #include <cstdint>
 #include <string>
+
+#include "models.h"
 
 struct AppContext;
 
@@ -23,6 +23,10 @@ struct SessionOpenRequest {
   std::string purposeEvidence;
   std::string missionRef;
   int accessRequestId = 0;
+  // Known-device check of office resources (#122): the caller's device token
+  // (cookie or X-EF-Device) and address.
+  std::string deviceToken;
+  std::string clientIp;
 };
 
 struct SessionOpenResult {
@@ -58,5 +62,6 @@ struct TunnelSessionCheck {
 // Whether an agent tunnel for `resource_id` may run under `session_id`: the
 // session must be active, on that resource, opened by `user`, and its access
 // grant still issued and unexpired.
-TunnelSessionCheck check_tunnel_session(AppContext &ctx, const std::string &user,
-                                        int session_id, int resource_id);
+TunnelSessionCheck check_tunnel_session(AppContext &ctx,
+                                        const std::string &user, int session_id,
+                                        int resource_id);

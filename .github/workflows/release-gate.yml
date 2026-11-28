@@ -85,7 +85,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || (needs.changes.outputs.backend == 'true')) }}
     runs-on: ${{ github.actor != 'dependabot[bot]' && vars.LINUX_RUNNER && fromJSON(vars.LINUX_RUNNER) || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    # A cold build of every test target takes ~35 min on the self-hosted runner.
+    timeout-minutes: 60
     # trixie = OpenSSL 3.5, as CI's Backend Build (which this gate replaces on
     # PRs into master): the license tests need ML-DSA-65.
     container: debian:trixie-slim
@@ -95,7 +96,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             build-essential cmake git ca-certificates pkg-config \
-            libsqlite3-dev libssh2-1-dev libssl-dev
+            libsqlite3-dev libssl-dev
       - uses: actions/checkout@v6
       - name: Configure
         working-directory: backend
@@ -118,7 +119,7 @@ jobs:
 
       - name: Upload backend test log
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/store-artifact
         with:
           name: backend-ctest-log
           path: backend-ctest.log
@@ -131,11 +132,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - name: Setup toolchain (mise)
+        uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
-          node-version: 20
-          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
-          cache-dependency-path: frontend/package-lock.json
+          # Self-hosted runners keep their tools on a volume; uploading the
+          # cache from them only stalls the job (CLAUDE.md, CI notes).
+          cache: ${{ runner.environment == 'github-hosted' }}
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
@@ -154,7 +156,7 @@ jobs:
 
       - name: Upload frontend unit log
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/store-artifact
         with:
           name: frontend-unit-log
           path: frontend/frontend-unit.log
@@ -171,7 +173,7 @@ jobs:
       - name: Install backend dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ libsqlite3-dev libssh2-1-dev pkg-config
+          sudo apt-get install -y cmake g++ libsqlite3-dev libssl-dev pkg-config
 
       - name: Build backend for e2e
         working-directory: backend
@@ -179,11 +181,12 @@ jobs:
           cmake -S . -B build
           cmake --build build --target endoriumfort_backend -j"$(nproc)"
 
-      - uses: actions/setup-node@v6
+      - name: Setup toolchain (mise)
+        uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
-          node-version: 20
-          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
-          cache-dependency-path: frontend/package-lock.json
+          # Self-hosted runners keep their tools on a volume; uploading the
+          # cache from them only stalls the job (CLAUDE.md, CI notes).
+          cache: ${{ runner.environment == 'github-hosted' }}
 
       - name: Install frontend dependencies
         working-directory: frontend
@@ -226,14 +229,14 @@ jobs:
 
       - name: Upload playwright report on failure
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/store-artifact
         with:
           name: playwright-report
           path: frontend/playwright-report
 
       - name: Upload e2e runtime logs
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/store-artifact
         with:
           name: e2e-runtime-logs
           path: backend-e2e.log
@@ -252,11 +255,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
+      - name: Setup toolchain (mise)
+        uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
-          go-version: "1.26.10"
+          # Self-hosted runners keep their tools on a volume; uploading the
+          # cache from them only stalls the job (CLAUDE.md, CI notes).
           cache: ${{ runner.environment == 'github-hosted' }}
-          cache-dependency-path: agent/go.sum
       - name: Agent tests
         working-directory: agent
         run: go test ./...
@@ -271,12 +275,12 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Setup Node
-        uses: actions/setup-node@v6
+      - name: Setup toolchain (mise)
+        uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
-          node-version: 20
-          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
-          cache-dependency-path: frontend/package-lock.json
+          # Self-hosted runners keep their tools on a volume; uploading the
+          # cache from them only stalls the job (CLAUDE.md, CI notes).
+          cache: ${{ runner.environment == 'github-hosted' }}
 
       - name: Frontend dependency audit
         working-directory: frontend
@@ -284,12 +288,12 @@ jobs:
           npm ci
           npm audit --omit=dev --audit-level=high
 
-      - name: Setup Go
-        uses: actions/setup-go@v6
+      - name: Setup toolchain (mise)
+        uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
-          go-version: "1.26.10"
+          # Self-hosted runners keep their tools on a volume; uploading the
+          # cache from them only stalls the job (CLAUDE.md, CI notes).
           cache: ${{ runner.environment == 'github-hosted' }}
-          cache-dependency-path: agent/go.sum
 
       # Pinned on purpose: govulncheck@latest tracks the Go release cycle and
       # starts requiring a newer toolchain than the one pinned above, so the gate
@@ -309,7 +313,7 @@ jobs:
           output-file: sbom.cdx.json
 
       - name: Install Cosign
-        uses: sigstore/cosign-installer@v4.1.2
+        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
 
       - name: Sign SBOM (keyless)
         run: |
@@ -325,7 +329,7 @@ jobs:
             sbom.cdx.json >/dev/null
 
       - name: Upload SBOM
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/store-artifact
         with:
           name: repository-sbom
           path: |
@@ -398,7 +402,7 @@ jobs:
 
       - name: Publish compose logs
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/store-artifact
         with:
           name: compose-smoke-log
           path: compose-smoke.log

@@ -48,12 +48,14 @@ enum class Kind {
 };
 
 struct Descriptor {
-  std::string key;         // the environment variable name; the identity
-  std::string group;       // "siem" | "ldap" | "sso" | "itsm" | "rbi" | "ssh" | "general"
-  std::string subgroup;    // optional section inside a group ("syslog", "okta", …)
+  std::string key;  // the environment variable name; the identity
+  std::string
+      group;  // "siem" | "ldap" | "sso" | "itsm" | "rbi" | "ssh" | "general"
+  std::string
+      subgroup;  // optional section inside a group ("syslog", "okta", …)
   Kind kind = Kind::String;
-  std::string label;       // short human label
-  std::string hint;        // one line of guidance
+  std::string label;  // short human label
+  std::string hint;   // one line of guidance
   std::string defaultValue;
   std::vector<std::string> enumValues;  // Kind::Enum
   int minValue = 0;                     // Kind::Int
@@ -76,7 +78,8 @@ void init(AppContext &ctx);
 
 // Validates a value without storing it, so a form can be refused as a whole
 // instead of applying half of it.
-bool check(const std::string &key, const std::string &value, std::string &error);
+bool check(const std::string &key, const std::string &value,
+           std::string &error);
 
 // Validates and stores one value. `error` explains a refusal (unknown key, bad
 // type, out of range, secret without a vault key).
@@ -91,10 +94,10 @@ bool clear(AppContext &ctx, const std::string &key, const std::string &actor,
 // ── Reporting (for the admin console) ──────────────────────────────────────
 struct Resolved {
   const Descriptor *descriptor = nullptr;
-  std::string value;        // effective value; empty for a secret
-  std::string source;       // "store" | "env" | "default"
-  bool configured = false;  // a value exists somewhere (used for secrets)
-  bool envShadowed = false; // the store overrides an environment value
+  std::string value;         // effective value; empty for a secret
+  std::string source;        // "store" | "env" | "default"
+  bool configured = false;   // a value exists somewhere (used for secrets)
+  bool envShadowed = false;  // the store overrides an environment value
   std::string updatedAt;
   std::string updatedBy;
 };

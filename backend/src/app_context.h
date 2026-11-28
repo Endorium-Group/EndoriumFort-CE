@@ -2,11 +2,6 @@
 // ─── EndoriumFort — Application context ─────────────────────────────────
 // Holds all shared state and provides core operations (auth, audit, CRUD).
 
-#include "crow.h"
-#include "models.h"
-#include "database.h"
-#include "license.h"
-
 #include <atomic>
 #include <chrono>
 #include <functional>
@@ -14,16 +9,24 @@
 #include <optional>
 #include <queue>
 #include <string>
-#include <unordered_set>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
+
+#include "crow.h"
+#include "database.h"
+#include "license.h"
+#include "models.h"
 
 // ── Rate limiting state ──
 struct RateLimitEntry {
   std::queue<std::chrono::steady_clock::time_point> attempts;
-  int consecutive_failures = 0;  // Track consecutive failures for exponential backoff
-  std::chrono::steady_clock::time_point last_failure_time;  // Time of last failure
-  std::chrono::steady_clock::time_point block_until;  // Time when IP/user will be unblocked
+  int consecutive_failures =
+      0;  // Track consecutive failures for exponential backoff
+  std::chrono::steady_clock::time_point
+      last_failure_time;  // Time of last failure
+  std::chrono::steady_clock::time_point
+      block_until;  // Time when IP/user will be unblocked
 };
 
 struct TunnelTicket {
@@ -141,11 +144,11 @@ struct AppContext {
   std::vector<AuditEvent> audit_events;
   std::atomic<int> next_audit_id{1};
   std::string audit_path = "audit-log.jsonl";
-  // Tamper-evidence: each persisted audit line carries a hash chaining it to the
-  // previous one (PCI 10.5, ISO A.8.15, NIST AU-9, ANSSI). When an HMAC key is
-  // configured (ENDORIUMFORT_AUDIT_HMAC_KEY) the chain is keyed, so an attacker
-  // who cannot read the key cannot forge a consistent chain; without a key it
-  // falls back to a plain SHA-256 chain (detects edits/truncation only).
+  // Tamper-evidence: each persisted audit line carries a hash chaining it to
+  // the previous one (PCI 10.5, ISO A.8.15, NIST AU-9, ANSSI). When an HMAC key
+  // is configured (ENDORIUMFORT_AUDIT_HMAC_KEY) the chain is keyed, so an
+  // attacker who cannot read the key cannot forge a consistent chain; without a
+  // key it falls back to a plain SHA-256 chain (detects edits/truncation only).
   std::string audit_chain_hash = "GENESIS";  // head of the chain (under mutex)
   std::string audit_hmac_key;                // raw key bytes; empty = SHA-256
   // Retention/rotation (PCI 10.7 keep ≥12mo vs RGPD storage-limitation — left
@@ -169,21 +172,38 @@ struct AppContext {
   };
   AuditChainCheck verify_audit_chain();
   // RGPD access/portability (art.15/20): return persisted audit log lines whose
-  // actor matches `actor`, most recent first, capped at `max_lines`. Each string
-  // is the raw JSON object as stored.
-  std::vector<std::string> collect_audit_lines_for_actor(const std::string &actor,
-                                                         size_t max_lines);
+  // actor matches `actor`, most recent first, capped at `max_lines`. Each
+  // string is the raw JSON object as stored.
+  std::vector<std::string> collect_audit_lines_for_actor(
+      const std::string &actor, size_t max_lines);
   // ── Mobile device registration (push / signed approvals) ──
   // Register (or upsert by user+pushToken) a device; returns its id, or -1 on
   // error. list_user_devices/delete_user_device are scoped to the owning user.
   int register_user_device(const UserDevice &device);
   std::vector<UserDevice> list_user_devices(int user_id);
   bool delete_user_device(int user_id, int device_id);
+  // ── Known devices (#122, context/app_context_known_devices.cc) ──
+  // Registers a trusted browser for user_id; returns its id and fills
+  // plaintext (shown once, set as the device cookie), or -1 on error.
+  int register_known_device(int user_id, const std::string &label,
+                            const std::string &ip, std::string &plaintext);
+  // The active (not revoked) device of user_id matching a device token.
+  std::optional<KnownDevice> match_known_device(int user_id,
+                                                const std::string &token);
+  void touch_known_device(int device_id, const std::string &ip);
+  // user_id 0 = every user's devices (admin view).
+  std::vector<KnownDevice> list_known_devices(int user_id);
+  // owner_user_id 0 = any owner (admin). False when nothing was revoked.
+  bool revoke_known_device(int device_id, int owner_user_id);
+  // Records a completed device MFA re-check on an auth session.
+  void mark_device_check(const std::string &auth_token);
+
   // ── Personal API tokens (see api_tokens.h) ──
   // Stores `token` (whose id is filled in) and writes the one-time clear value
   // to `plaintext`. Returns false on a storage error.
   bool create_api_token(ApiToken &token, std::string &plaintext);
-  // The owner's tokens, or every user's when user_id <= 0. Revoked ones included.
+  // The owner's tokens, or every user's when user_id <= 0. Revoked ones
+  // included.
   std::vector<ApiToken> list_api_tokens(int user_id);
   // Revokes one token; scoped to its owner unless owner_user_id <= 0.
   bool revoke_api_token(int token_id, int owner_user_id);
@@ -199,8 +219,9 @@ struct AppContext {
   bool verify_device_signature(int user_id, int device_id,
                                const std::string &message,
                                const std::string &signature_b64url);
-  // Seal the active log into an archive when it exceeds audit_max_file_bytes and
-  // purge archives older than audit_retention_days. Caller holds audit_mutex.
+  // Seal the active log into an archive when it exceeds audit_max_file_bytes
+  // and purge archives older than audit_retention_days. Caller holds
+  // audit_mutex.
   void maybe_rotate_audit_locked();
 
   // ── Session recordings ──
@@ -248,11 +269,12 @@ struct AppContext {
   std::mutex behavior_mutex;
   std::unordered_map<int, int64_t> session_input_events;
 
-    // ── Runtime anomaly signal correlation ──
-    std::mutex anomaly_mutex;
-    std::unordered_map<std::string, std::queue<std::chrono::steady_clock::time_point>>
+  // ── Runtime anomaly signal correlation ──
+  std::mutex anomaly_mutex;
+  std::unordered_map<std::string,
+                     std::queue<std::chrono::steady_clock::time_point>>
       anomaly_signal_windows;
-    std::unordered_map<std::string, std::chrono::steady_clock::time_point>
+  std::unordered_map<std::string, std::chrono::steady_clock::time_point>
       anomaly_signal_cooldowns;
 
   // ── Ephemeral credential leases ──
@@ -273,9 +295,10 @@ struct AppContext {
   // ── Rate limiting ──
   std::mutex rate_limit_mutex;
   std::unordered_map<std::string, RateLimitEntry> rate_limit_map;
-  int rate_limit_max_attempts = 10;  // max attempts per window
+  int rate_limit_max_attempts = 10;             // max attempts per window
   std::chrono::seconds rate_limit_window{300};  // 5 minute window
-  unsigned rate_limit_checks = 0;  // drives the periodic sweep (rate_limit_mutex)
+  unsigned rate_limit_checks =
+      0;  // drives the periodic sweep (rate_limit_mutex)
   // Drops entries with nothing left to enforce; caller holds rate_limit_mutex.
   void sweep_rate_limits_locked(std::chrono::steady_clock::time_point now);
 
@@ -313,11 +336,11 @@ struct AppContext {
   }
 
   // ── Dynamic secrets seams (premium; set by the pro/ vault module) ──
-  // provision: given a session, create an ephemeral OS account on the target and
-  // return the login username + password to use. Returns false (with a reason in
-  // `detail`) if unavailable or provisioning failed — the caller then fails
-  // closed. deprovision: destroy the ephemeral account bound to a session id.
-  // Both are no-ops / empty in the Community edition (no dynamic secrets).
+  // provision: given a session, create an ephemeral OS account on the target
+  // and return the login username + password to use. Returns false (with a
+  // reason in `detail`) if unavailable or provisioning failed — the caller then
+  // fails closed. deprovision: destroy the ephemeral account bound to a session
+  // id. Both are no-ops / empty in the Community edition (no dynamic secrets).
   std::function<bool(const Session &, std::string & /*username*/,
                      std::string & /*password*/, std::string & /*detail*/)>
       provision_dynamic_credential;
@@ -326,38 +349,98 @@ struct AppContext {
   std::function<void(int /*session_id*/)> deprovision_dynamic_for_session =
       [](int) {};
 
-  // ── RBI recording seams (premium; set by pro/rbi_recording.cc, no-op in CE) ──
-  // The RBI browser lives in core (rbi.cc), but recording its graphical stream is
-  // an Enterprise feature. When present AND licensed (rbi.recording), the pro
-  // module returns an opaque handle (>0) from open, receives each JPEG frame, and
-  // finalizes on close. Unset in CE (and in EE without the license) → no capture.
-  // format: "mjpeg" (full-frame JPEG, cdp engine) or "tiles" (dirty-rect tile
-  // stream, tiles engine) — selects the on-disk .efr container the player reads.
+  // ── RBI recording seams (premium; set by pro/rbi_recording.cc, no-op in CE)
+  // ── The RBI browser lives in core (rbi.cc, rbi_engine.cc), but recording its
+  // graphical stream is an Enterprise feature. When present AND licensed
+  // (rbi.recording), the pro module returns an opaque handle (>0) from open,
+  // receives each JPEG frame, and finalizes on close. Unset in CE (and in EE
+  // without the license) → no capture. format: "mjpeg" (full-frame JPEG, cdp
+  // engine) or "tiles" (dirty-rect tile stream, tiles engine) — selects the
+  // on-disk .efr container the player reads.
   std::function<int64_t(int /*session_id*/, int /*width*/, int /*height*/,
-                        const std::string & /*title*/, const std::string & /*format*/)>
+                        const std::string & /*title*/,
+                        const std::string & /*format*/)>
       rbi_recording_open;
   std::function<void(int64_t /*handle*/, const std::string & /*jpeg*/)>
       rbi_recording_frame;
   std::function<void(int64_t /*handle*/)> rbi_recording_close;
 
-  // ── RBI transfer policy seam (premium; set by pro/rbi_transfer.cc, no-op in CE) ──
-  // File transfer (upload/download) and clipboard paste in the isolated browser is
-  // a CORE capability (rbi.cc relays the bytes). Governing it — a DLP policy that
-  // may allow/deny per direction, cap sizes, filter extensions — plus the audit
-  // trail, is Enterprise. When unset (CE, or EE without the `rbi.transfer` license)
-  // every transfer is allowed: the capability must never be bricked by licensing.
-  // The pro module, when licensed, returns false to block and records an audit
-  // event for each attempt. direction: "upload" | "download" | "paste".
+  // ── Office access anomaly seam (premium; set by pro/office_anomaly.cc,
+  // unset in CE) ── #122: for an office resource opened from a known device,
+  // returns why the context is unusual ("new_network", "unusual_hour"…), or
+  // "" when it is not. An anomaly asks for an MFA re-check instead of a
+  // flat refusal (session_policy.cc).
+  std::function<std::string(const AuthSession & /*auth*/,
+                            const KnownDevice & /*device*/,
+                            const std::string & /*client_ip*/)>
+      office_access_anomaly;
+
+  // ── RBI transfer policy seam (premium; set by pro/rbi_transfer.cc, no-op in
+  // CE) ── File transfer (upload/download) and clipboard paste in the isolated
+  // browser is a CORE capability (rbi_engine.cc relays the bytes). Governing it
+  // — a DLP policy that may allow/deny per direction, cap sizes, filter
+  // extensions — plus the audit trail, is Enterprise. When unset (CE, or EE
+  // without the `rbi.transfer` license) every transfer is allowed: the
+  // capability must never be bricked by licensing. The pro module, when
+  // licensed, returns false to block and records an audit event for each
+  // attempt. direction: "upload" | "download" | "paste".
   std::function<bool(int /*session_id*/, const std::string & /*direction*/,
                      const std::string & /*name*/, int64_t /*size*/)>
       rbi_transfer_check;
 
-  // ── Integration seams (premium; set by pro/enterprise.cc, unset in CE) ──
-  // itsm_ticket_check: called when a session is opened with a ticket id. Returns
-  // true to let the session open; false (reason in `detail`) to refuse it.
-  // siem_forward: receives each audit event once it is persisted. It must not
-  // block (the pro module queues events and sends them from a worker thread).
-  std::function<bool(const std::string & /*ticket_id*/, std::string & /*detail*/)>
+  // ── Server-side sign-in seam (premium #134; set by pro/web_autologin.cc) ──
+  // Asked when a web resource opens in the isolated browser (channel "rbi")
+  // or through the application access gate (channel "direct"): fills `plan`
+  // with the resource's sign-in settings and its vaulted credential, or
+  // returns false (unset in CE, unlicensed, nothing configured). The core
+  // carries the plan out — CDP in rbi_engine.cc, a sealed ticket claim for
+  // appgate/ — and the credential never reaches the user's device.
+  std::function<bool(const Resource & /*resource*/,
+                     const std::string & /*user*/,
+                     const std::string & /*channel*/, WebLoginPlan & /*plan*/)>
+      web_login_plan;
+  // How a sign-in in the isolated browser ended (journaled by the module).
+  // `detail` never carries the credential.
+  std::function<void(const std::string & /*user*/, int /*session_id*/,
+                     int /*resource_id*/, bool /*ok*/,
+                     const std::string & /*detail*/)>
+      web_login_result;
+
+  // ── Direct access transfer rules seam (premium #135; pro/web_dlp.cc) ──
+  // Asked when an app ticket is signed: fills `policy` with the resource's
+  // transfer rules (read-only, downloads/uploads by type and size, imposed
+  // headers) or returns false (unset in CE, unlicensed, no rule). The rules
+  // ride the signed ticket; appgate/ enforces them.
+  std::function<bool(const Resource & /*resource*/, WebDlpPolicy & /*policy*/)>
+      web_dlp_policy;
+
+  // ── RBI document viewer seam (premium; set by pro/fileshare_view.cc) ──
+  // A view-only document (#106) opens in the isolated browser: the RBI start
+  // message carries a one-time view token instead of an http resource, and
+  // this seam resolves it, for `user`, to the drive session it belongs to and
+  // the viewer URL on the file share service. Unset in CE → no viewer. The
+  // RBI engine then runs in view mode: navigation pinned to that URL,
+  // downloads denied, no paste/typing/shortcuts, and closing the viewer
+  // leaves the drive session open.
+  std::function<bool(const std::string & /*view_token*/,
+                     const std::string & /*user*/, int & /*session_id*/,
+                     int & /*resource_id*/, std::string & /*url*/)>
+      rbi_view_target;
+  // ── File share ticket seam (premium; set by pro/fileshare_versions.cc,
+  // unset in CE) ── returns extra signed claims for a drive ticket, each
+  // starting with a comma (e.g. ",\"ver\":30" to keep versions 30 days).
+  std::function<std::string(const Session & /*session*/,
+                            const Resource & /*resource*/)>
+      fileshare_ticket_claims;
+
+  // ── Integration seams (premium; set by pro/enterprise_integrations.cc and
+  // pro/siem.cc, unset in CE) ── itsm_ticket_check: called when a session is
+  // opened with a ticket id. Returns true to let the session open; false
+  // (reason in `detail`) to refuse it. siem_forward: receives each audit event
+  // once it is persisted. It must not block (the pro module queues events and
+  // sends them from a worker thread).
+  std::function<bool(const std::string & /*ticket_id*/,
+                     std::string & /*detail*/)>
       itsm_ticket_check;
   std::function<void(const AuditEvent &)> siem_forward;
 
@@ -397,7 +480,8 @@ struct AppContext {
 
   // ── Tunnel ticket issuance throttle ──
   std::mutex tunnel_ticket_issue_limit_mutex;
-  std::unordered_map<std::string, RateLimitEntry> tunnel_ticket_issue_by_subject;
+  std::unordered_map<std::string, RateLimitEntry>
+      tunnel_ticket_issue_by_subject;
   int tunnel_ticket_issue_max_attempts = 120;
   std::chrono::seconds tunnel_ticket_issue_window{60};
 
@@ -415,15 +499,42 @@ struct AppContext {
   std::unordered_map<std::string, RelayCertificate> relay_certificates;
   std::string relay_enroll_secret;
   bool relay_certificate_required = true;
-  int relay_certificate_ttl_seconds = 2592000;  // 30d
+  int relay_certificate_ttl_seconds = 2592000;   // 30d
   int relay_enrollment_token_ttl_seconds = 600;  // 10min
-  int relay_token_ttl_seconds = 86400;  // 24h
+  int relay_token_ttl_seconds = 86400;           // 24h
   int relay_heartbeat_stale_seconds = 90;
+  // Outbound relay (#114, ADR 0002): a connected socket to `resource` through
+  // the relay it is bound to, over that relay's open link; -1 with *error
+  // ("not_bound", "relay_offline", "timeout" or the relay's refusal). The
+  // caller owns the socket. Blocks up to timeout_ms: call it from a worker
+  // thread, never from a route handler or WebSocket callback (a Crow I/O
+  // thread may be the one serving the relay's link). Filled by EE
+  // pro/relay_tunnel.cc; empty in CE.
+  std::function<int(const Resource & /*resource*/, int /*session_id*/,
+                    int /*timeout_ms*/, std::string * /*error*/)>
+      relay_dial;
+  // Whether the relay a resource is bound to has its link open (#160):
+  // sessions to a relay-bound resource are refused otherwise.
+  std::function<bool(int /*resource_id*/)> relay_online;
+  // For services in other containers (rdpgate, appgate): the bastion's
+  // internal CONNECT proxy and a token for this session and resource, put
+  // in their signed order or ticket (#160). False when not configured.
+  std::function<bool(const Resource & /*resource*/, int /*session_id*/,
+                     std::string & /*proxy_addr*/, std::string & /*token*/)>
+      relay_proxy_route;
+  // For the isolated browser (same process): a loopback SOCKS5 listener
+  // for this session that reaches only the resource's target through its
+  // relay (#160). Returns its port (0 on failure); `close` stops it.
+  std::function<int(const Resource & /*resource*/, int /*session_id*/,
+                    std::function<void()> & /*close*/)>
+      relay_local_proxy;
 
-  // ── Tunnel-agent inventory (populated from X-EndoriumFort-Agent-* headers) ──
+  // ── Tunnel-agent inventory (populated from X-EndoriumFort-Agent-* headers)
+  // ──
   std::mutex agents_mutex;
   std::unordered_map<std::string, AgentInfo> agents;
-  int agent_stale_seconds = 300;  // agent considered offline after 5 min silence
+  int agent_stale_seconds =
+      300;  // agent considered offline after 5 min silence
 
   // ── Cluster / HA control-plane state ──
   std::mutex cluster_mutex;
@@ -441,10 +552,11 @@ struct AppContext {
   std::string license_inline;     // ENDORIUMFORT_LICENSE (raw compact token)
   std::string license_file_path;  // ENDORIUMFORT_LICENSE_FILE
   std::string license_crl_path;   // ENDORIUMFORT_LICENSE_CRL_FILE
-  bool license_signature_valid = false;   // hybrid signature verified at load
-  license::LicenseClaims license_claims;  // cached claims (signature checked once)
-  std::string license_invalid_reason;     // reason when signature invalid/absent
-  int64_t license_clock_watermark = 0;    // highest epoch seen (anti-rollback)
+  bool license_signature_valid = false;  // hybrid signature verified at load
+  license::LicenseClaims
+      license_claims;                  // cached claims (signature checked once)
+  std::string license_invalid_reason;  // reason when signature invalid/absent
+  int64_t license_clock_watermark = 0;  // highest epoch seen (anti-rollback)
   int64_t license_watermark_last_persist = 0;
   std::unordered_set<std::string> license_denylist;  // revoked licenseIds (CRL)
 
@@ -475,6 +587,9 @@ struct AppContext {
   void invalidate_user_tokens_except(int user_id, const std::string &token);
   void cleanup_expired_tokens();
   std::string compute_expiry();
+  // Sign-in token expiry for a role: a working day for Workspace users
+  // (office_hours.h), the configured token lifetime otherwise.
+  std::string compute_expiry(const std::string &role);
 
   // ── Graceful shutdown hooks ──
   // Generic teardown registry (core). Premium background workers (e.g. the
@@ -509,7 +624,8 @@ struct AppContext {
   bool insert_session(const Session &session);
   bool update_session_termination(const Session &session);
   void terminate_session(int session_id, const std::string &actor,
-                         const std::string &role, const std::string &event_type);
+                         const std::string &role,
+                         const std::string &event_type);
 
   // ── Resource CRUD ──
   void load_resources_from_db();
@@ -577,6 +693,8 @@ struct AppContext {
 
   // ── Permissions ──
   std::vector<int> get_resource_permissions(int user_id);
+  // Users granted this resource directly (not through an access profile).
+  std::vector<int> get_resource_assignees(int resource_id);
   bool grant_resource_permission(int user_id, int resource_id);
   bool revoke_resource_permission(int user_id, int resource_id);
 
@@ -607,10 +725,10 @@ struct AppContext {
   bool may_drive_session(const std::string &user, const std::string &owner);
 
   // ── License / entitlement (defined in license.cc) ──
-  void load_license_watermark();                  // read watermark from DB
-  void reload_license();                          // (re)read env/file + verify
+  void load_license_watermark();  // read watermark from DB
+  void reload_license();          // (re)read env/file + verify
   license::LicenseStatus current_license_status();  // cheap temporal re-eval
-  std::string effective_tier();                   // "free"|"pro"|"enterprise"
+  std::string effective_tier();                     // "free"|"pro"|"enterprise"
   bool license_allows_feature(const std::string &feature);  // license-only gate
   bool feature_active(const std::string &feature);  // license AND env flag
 };

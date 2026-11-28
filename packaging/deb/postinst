@@ -3,8 +3,8 @@ set -e
 
 # System user
 if ! id endoriumfort >/dev/null 2>&1; then
-  adduser --system --group --home /var/lib/endoriumfort --shell /usr/sbin/nologin endoriumfort >/dev/null 2>&1 || \
-  useradd --system --home-dir /var/lib/endoriumfort --shell /usr/sbin/nologin endoriumfort >/dev/null 2>&1 || true
+	adduser --system --group --home /var/lib/endoriumfort --shell /usr/sbin/nologin endoriumfort >/dev/null 2>&1 ||
+		useradd --system --home-dir /var/lib/endoriumfort --shell /usr/sbin/nologin endoriumfort >/dev/null 2>&1 || true
 fi
 
 # Directories
@@ -13,7 +13,7 @@ chown -R endoriumfort:endoriumfort /var/lib/endoriumfort /etc/endoriumfort/tls 2
 
 # Default env file
 if [ ! -f /etc/endoriumfort/endoriumfort.env ]; then
-  cat > /etc/endoriumfort/endoriumfort.env <<'EOF'
+	cat >/etc/endoriumfort/endoriumfort.env <<'EOF'
 # EndoriumFort backend runtime configuration (Community Edition)
 ENDORIUMFORT_PORT=8080
 ENDORIUMFORT_TOKEN_TTL_SECONDS=3600
@@ -27,19 +27,19 @@ fi
 # File share service: its own user (the drives stay unreadable to the
 # backend), and a group whose only purpose is reading the shared ticket key.
 if ! id endoriumfort-files >/dev/null 2>&1; then
-  adduser --system --group --no-create-home --home /var/lib/endoriumfort-files --shell /usr/sbin/nologin endoriumfort-files >/dev/null 2>&1 || \
-  useradd --system --user-group --no-create-home --home-dir /var/lib/endoriumfort-files --shell /usr/sbin/nologin endoriumfort-files >/dev/null 2>&1 || true
+	adduser --system --group --no-create-home --home /var/lib/endoriumfort-files --shell /usr/sbin/nologin endoriumfort-files >/dev/null 2>&1 ||
+		useradd --system --user-group --no-create-home --home-dir /var/lib/endoriumfort-files --shell /usr/sbin/nologin endoriumfort-files >/dev/null 2>&1 || true
 fi
 getent group endoriumfort-fskey >/dev/null 2>&1 || groupadd --system endoriumfort-fskey 2>/dev/null || addgroup --system endoriumfort-fskey >/dev/null 2>&1 || true
 usermod -a -G endoriumfort-fskey endoriumfort 2>/dev/null || true
 usermod -a -G endoriumfort-fskey endoriumfort-files 2>/dev/null || true
 if [ ! -s /etc/endoriumfort/fileshare.key ]; then
-  (umask 077 && openssl rand -hex 32 > /etc/endoriumfort/fileshare.key)
+	(umask 077 && openssl rand -hex 32 >/etc/endoriumfort/fileshare.key)
 fi
 chown root:endoriumfort-fskey /etc/endoriumfort/fileshare.key
 chmod 640 /etc/endoriumfort/fileshare.key
 if [ ! -f /etc/endoriumfort/fileshare.env ]; then
-  cat > /etc/endoriumfort/fileshare.env <<'EOF'
+	cat >/etc/endoriumfort/fileshare.env <<'EOF'
 # EndoriumFort file share service (see docs/fileshare.md)
 # Per user drive quota and max file size, in MB (0 = unlimited quota).
 EF_FS_QUOTA_MB=10240
@@ -49,29 +49,29 @@ fi
 
 # Self-signed TLS cert (replace with a real one / certbot)
 if [ ! -f /etc/endoriumfort/tls/tls.crt ]; then
-  openssl req -x509 -nodes -newkey rsa:2048 \
-    -keyout /etc/endoriumfort/tls/tls.key \
-    -out /etc/endoriumfort/tls/tls.crt -days 3650 \
-    -subj "/C=FR/O=EndoriumFort/CN=localhost" >/dev/null 2>&1 || true
-  chmod 600 /etc/endoriumfort/tls/tls.key 2>/dev/null || true
+	openssl req -x509 -nodes -newkey rsa:2048 \
+		-keyout /etc/endoriumfort/tls/tls.key \
+		-out /etc/endoriumfort/tls/tls.crt -days 3650 \
+		-subj "/C=FR/O=EndoriumFort/CN=localhost" >/dev/null 2>&1 || true
+	chmod 600 /etc/endoriumfort/tls/tls.key 2>/dev/null || true
 fi
 
 # Enable the nginx site
 if [ -d /etc/nginx/sites-enabled ]; then
-  ln -sf /etc/nginx/sites-available/endoriumfort.conf /etc/nginx/sites-enabled/endoriumfort.conf
-  # Avoid clashing with the stock default_server
-  rm -f /etc/nginx/sites-enabled/default 2>/dev/null || true
-  if command -v nginx >/dev/null 2>&1; then
-    nginx -t >/dev/null 2>&1 && (systemctl reload nginx 2>/dev/null || true)
-  fi
+	ln -sf /etc/nginx/sites-available/endoriumfort.conf /etc/nginx/sites-enabled/endoriumfort.conf
+	# Avoid clashing with the stock default_server
+	rm -f /etc/nginx/sites-enabled/default 2>/dev/null || true
+	if command -v nginx >/dev/null 2>&1; then
+		nginx -t >/dev/null 2>&1 && (systemctl reload nginx 2>/dev/null || true)
+	fi
 fi
 
 # Enable + start the backend service
 if command -v systemctl >/dev/null 2>&1; then
-  systemctl daemon-reload 2>/dev/null || true
-  systemctl enable endoriumfort-files.service endoriumfort.service 2>/dev/null || true
-  systemctl restart endoriumfort-files.service 2>/dev/null || true
-  systemctl restart endoriumfort.service 2>/dev/null || true
+	systemctl daemon-reload 2>/dev/null || true
+	systemctl enable endoriumfort-files.service endoriumfort.service 2>/dev/null || true
+	systemctl restart endoriumfort-files.service 2>/dev/null || true
+	systemctl restart endoriumfort.service 2>/dev/null || true
 fi
 
 echo "EndoriumFort Community Edition installed. Backend on :8080, file share on 127.0.0.1:8090, Nginx on :80/:443."

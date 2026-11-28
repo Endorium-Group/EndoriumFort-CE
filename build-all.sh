@@ -4,110 +4,110 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 is_wsl() {
-  grep -qiE 'microsoft|wsl' /proc/version 2>/dev/null
+	grep -qiE 'microsoft|wsl' /proc/version 2>/dev/null
 }
 
 cpu_cores() {
-  if command -v nproc >/dev/null 2>&1; then
-    nproc
-  elif command -v getconf >/dev/null 2>&1; then
-    getconf _NPROCESSORS_ONLN
-  else
-    echo 2
-  fi
+	if command -v nproc >/dev/null 2>&1; then
+		nproc
+	elif command -v getconf >/dev/null 2>&1; then
+		getconf _NPROCESSORS_ONLN
+	else
+		echo 2
+	fi
 }
 
 IS_WSL=0
 if is_wsl; then
-  IS_WSL=1
+	IS_WSL=1
 fi
 
 CORES="$(cpu_cores)"
 if [[ "$CORES" =~ ^[0-9]+$ ]] && [[ "$CORES" -gt 0 ]]; then
-  :
+	:
 else
-  CORES=2
+	CORES=2
 fi
 
 DEFAULT_BUILD_JOBS="$CORES"
 if [[ "$IS_WSL" -eq 1 ]]; then
-  DEFAULT_BUILD_JOBS=2
+	DEFAULT_BUILD_JOBS=2
 fi
 
 BUILD_JOBS="${ENDORIUMFORT_BUILD_JOBS:-$DEFAULT_BUILD_JOBS}"
 if [[ ! "$BUILD_JOBS" =~ ^[0-9]+$ ]] || [[ "$BUILD_JOBS" -lt 1 ]]; then
-  echo "Invalid ENDORIUMFORT_BUILD_JOBS='$BUILD_JOBS' (must be integer >= 1)" >&2
-  exit 1
+	echo "Invalid ENDORIUMFORT_BUILD_JOBS='$BUILD_JOBS' (must be integer >= 1)" >&2
+	exit 1
 fi
 
 BUILD_TESTING="${ENDORIUMFORT_BUILD_TESTING:-OFF}"
 case "$BUILD_TESTING" in
-  ON|OFF) ;;
-  *)
-    echo "Invalid ENDORIUMFORT_BUILD_TESTING='$BUILD_TESTING' (use ON or OFF)" >&2
-    exit 1
-    ;;
+ON | OFF) ;;
+*)
+	echo "Invalid ENDORIUMFORT_BUILD_TESTING='$BUILD_TESTING' (use ON or OFF)" >&2
+	exit 1
+	;;
 esac
 
 if [[ -n "${ENDORIUMFORT_AGENT_CROSS_COMPILE:-}" ]]; then
-  AGENT_CROSS_COMPILE="$ENDORIUMFORT_AGENT_CROSS_COMPILE"
+	AGENT_CROSS_COMPILE="$ENDORIUMFORT_AGENT_CROSS_COMPILE"
 else
-  if [[ "$IS_WSL" -eq 1 ]]; then
-    AGENT_CROSS_COMPILE=0
-  else
-    AGENT_CROSS_COMPILE=1
-  fi
+	if [[ "$IS_WSL" -eq 1 ]]; then
+		AGENT_CROSS_COMPILE=0
+	else
+		AGENT_CROSS_COMPILE=1
+	fi
 fi
 
 if [[ ! "$AGENT_CROSS_COMPILE" =~ ^[01]$ ]]; then
-  echo "Invalid ENDORIUMFORT_AGENT_CROSS_COMPILE='$AGENT_CROSS_COMPILE' (use 0 or 1)" >&2
-  exit 1
+	echo "Invalid ENDORIUMFORT_AGENT_CROSS_COMPILE='$AGENT_CROSS_COMPILE' (use 0 or 1)" >&2
+	exit 1
 fi
 
 export CMAKE_BUILD_PARALLEL_LEVEL="$BUILD_JOBS"
 export GOMAXPROCS="$BUILD_JOBS"
 
 info() {
-  printf "\n\033[1;36m==> %s\033[0m\n" "$1"
+	printf "\n\033[1;36m==> %s\033[0m\n" "$1"
 }
 
 if [[ "$IS_WSL" -eq 1 ]]; then
-  info "WSL build-safe defaults active"
-  echo "  Build jobs: $BUILD_JOBS"
-  echo "  Backend tests in normal build: $BUILD_TESTING"
-  if [[ "$AGENT_CROSS_COMPILE" -eq 0 ]]; then
-    echo "  Agent cross-compilation: disabled"
-  else
-    echo "  Agent cross-compilation: enabled"
-  fi
+	info "WSL build-safe defaults active"
+	echo "  Build jobs: $BUILD_JOBS"
+	echo "  Backend tests in normal build: $BUILD_TESTING"
+	if [[ "$AGENT_CROSS_COMPILE" -eq 0 ]]; then
+		echo "  Agent cross-compilation: disabled"
+	else
+		echo "  Agent cross-compilation: enabled"
+	fi
 fi
 
 # ─── Version helpers ─────────────────────────────────────────────────────
 # Compute a hash of source files in a directory (excluding build artifacts)
 src_hash() {
-  local dir="$1"
-  shift
-  # Find source files matching patterns, hash their contents
-  find "$dir" "$@" -type f | LC_ALL=C sort | xargs cat 2>/dev/null | sha256sum | cut -d' ' -f1
+	local dir="$1"
+	shift
+	# Find source files matching patterns, hash their contents
+	find "$dir" "$@" -type f | LC_ALL=C sort | xargs cat 2>/dev/null | sha256sum | cut -d' ' -f1
 }
 
 # Read current version from a VERSION file (defaults to 0.0.0)
 read_version() {
-  local file="$1"
-  if [[ -f "$file" ]]; then
-    cat "$file" | tr -d '[:space:]'
-  else
-    echo "0.0.0"
-  fi
+	local file="$1"
+	if [[ -f "$file" ]]; then
+		cat "$file" | tr -d '[:space:]'
+	else
+		echo "0.0.0"
+	fi
 }
 
 # Increment patch version: 1.2.3 -> 1.2.4
 increment_patch() {
-  local ver="$1"
-  local major minor patch
-  IFS='.' read -r major minor patch <<< "$ver"
-  patch=$((patch + 1))
-  echo "${major}.${minor}.${patch}"
+	local ver="$1"
+	local major minor patch
+	IFS='.' read -r major minor patch <<<"$ver"
+	patch=$((patch + 1))
+	echo "${major}.${minor}.${patch}"
 }
 
 # Track whether any component changed during this build
@@ -117,38 +117,43 @@ rm -f "$CHANGE_FLAG"
 # Check if sources changed; if so, increment version and return new version.
 # Usage: maybe_bump <VERSION_file> <hash_cache_file> <new_hash>
 maybe_bump() {
-  local version_file="$1"
-  local hash_file="$2"
-  local new_hash="$3"
+	local version_file="$1"
+	local hash_file="$2"
+	local new_hash="$3"
 
-  local old_hash=""
-  if [[ -f "$hash_file" ]]; then
-    old_hash="$(cat "$hash_file" | tr -d '[:space:]')"
-  fi
+	local old_hash=""
+	if [[ -f "$hash_file" ]]; then
+		old_hash="$(cat "$hash_file" | tr -d '[:space:]')"
+	fi
 
-  local current_ver
-  current_ver="$(read_version "$version_file")"
+	local current_ver
+	current_ver="$(read_version "$version_file")"
 
-  if [[ "$old_hash" != "$new_hash" ]]; then
-    local new_ver
-    new_ver="$(increment_patch "$current_ver")"
-    echo "$new_ver" > "$version_file"
-    echo "$new_hash" > "$hash_file"
-    touch "$CHANGE_FLAG"
-    echo "$new_ver"
-  else
-    echo "$current_ver"
-  fi
+	if [[ "$old_hash" != "$new_hash" ]]; then
+		local new_ver
+		new_ver="$(increment_patch "$current_ver")"
+		echo "$new_ver" >"$version_file"
+		echo "$new_hash" >"$hash_file"
+		touch "$CHANGE_FLAG"
+		echo "$new_ver"
+	else
+		echo "$current_ver"
+	fi
 }
 
 # ─── Backend ─────────────────────────────────────────────────────────────
 info "Checking backend sources"
-BACKEND_HASH=$(find "$ROOT_DIR/backend/src" -type f \( -name '*.cc' -o -name '*.h' -o -name '*.cmake' \) ! -name 'version.h' | LC_ALL=C sort | xargs cat 2>/dev/null | sha256sum | cut -d' ' -f1)
+# Sources plus the vendored third-party code (backend/lib): upgrading libssh2
+# changes the binary, so it must bump the backend version too.
+BACKEND_HASH=$({
+	find "$ROOT_DIR/backend/src" -type f \( -name '*.cc' -o -name '*.h' -o -name '*.cmake' \) ! -name 'version.h'
+	find "$ROOT_DIR/backend/lib" -type f 2>/dev/null
+} | LC_ALL=C sort | xargs cat 2>/dev/null | sha256sum | cut -d' ' -f1)
 BACKEND_VER=$(maybe_bump "$ROOT_DIR/backend/VERSION" "$ROOT_DIR/backend/.src_hash" "$BACKEND_HASH")
 echo "  Backend version: $BACKEND_VER"
 
 # Regenerate version.h
-cat > "$ROOT_DIR/backend/src/version.h" <<EOF
+cat >"$ROOT_DIR/backend/src/version.h" <<EOF
 #pragma once
 // This file is auto-generated by build-all.sh
 #define APP_VERSION "$BACKEND_VER"
@@ -172,117 +177,117 @@ info "Building frontend"
 cd "$ROOT_DIR/frontend"
 NPM_PATH="$(command -v npm || true)"
 if [[ -z "$NPM_PATH" ]]; then
-  echo "npm not found. Install Node.js/npm to build the frontend." >&2
-  exit 1
+	echo "npm not found. Install Node.js/npm to build the frontend." >&2
+	exit 1
 fi
 # WSL-specific check: avoid Windows npm via /mnt/
 if [[ "$NPM_PATH" == /mnt/* ]]; then
-  echo "Detected Windows npm at $NPM_PATH. Use the Linux npm in WSL to avoid UNC path issues." >&2
-  echo "Try: sudo apt update && sudo apt install nodejs npm" >&2
-  exit 1
+	echo "Detected Windows npm at $NPM_PATH. Use the Linux npm in WSL to avoid UNC path issues." >&2
+	echo "Try: sudo apt update && sudo apt install nodejs npm" >&2
+	exit 1
 fi
 if [[ ! -x node_modules/.bin/vite ]]; then
-  npm install
+	npm install
 fi
 npm run build
 
 # ─── Agent (Enterprise only — absent from the Community core repo) ─────────
 if [[ ! -d "$ROOT_DIR/agent" ]]; then
-  AGENT_VER="n/a"
-  info "No agent/ directory (Community edition) — skipping agent build"
+	AGENT_VER="n/a"
+	info "No agent/ directory (Community edition) — skipping agent build"
 else
-info "Checking agent sources"
-AGENT_HASH=$(src_hash "$ROOT_DIR/agent" -name '*.go' -o -name 'go.mod' -o -name 'go.sum')
-AGENT_VER=$(maybe_bump "$ROOT_DIR/agent/VERSION" "$ROOT_DIR/agent/.src_hash" "$AGENT_HASH")
-echo "  Agent version: $AGENT_VER"
+	info "Checking agent sources"
+	AGENT_HASH=$(src_hash "$ROOT_DIR/agent" -name '*.go' -o -name 'go.mod' -o -name 'go.sum')
+	AGENT_VER=$(maybe_bump "$ROOT_DIR/agent/VERSION" "$ROOT_DIR/agent/.src_hash" "$AGENT_HASH")
+	echo "  Agent version: $AGENT_VER"
 
-info "Building EndoriumFortAgent (v$AGENT_VER)"
-cd "$ROOT_DIR/agent"
-GO_PATH="$(command -v go || true)"
-if [[ -z "$GO_PATH" ]]; then
-  echo "go not found. Install Go to build the agent." >&2
-  echo "Agent build skipped."
-else
-  LDFLAGS="-X main.version=$AGENT_VER"
+	info "Building EndoriumFortAgent (v$AGENT_VER)"
+	cd "$ROOT_DIR/agent"
+	GO_PATH="$(command -v go || true)"
+	if [[ -z "$GO_PATH" ]]; then
+		echo "go not found. Install Go to build the agent." >&2
+		echo "Agent build skipped."
+	else
+		LDFLAGS="-X main.version=$AGENT_VER"
 
-  # Detect host architecture
-  HOST_ARCH="amd64"
-  case "$(uname -m)" in
-    arm64|aarch64) HOST_ARCH="arm64" ;;
-  esac
+		# Detect host architecture
+		HOST_ARCH="amd64"
+		case "$(uname -m)" in
+		arm64 | aarch64) HOST_ARCH="arm64" ;;
+		esac
 
-  # Native binary (Linux or macOS)
-  HOST_OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
-  case "$HOST_OS" in
-    darwin) HOST_OS="darwin" ;;
-    *)      HOST_OS="linux" ;;
-  esac
-  GOOS="$HOST_OS" GOARCH="$HOST_ARCH" go build -ldflags "$LDFLAGS" -o endoriumfort-agent .
-  echo "  Agent binary (native $HOST_OS/$HOST_ARCH): $ROOT_DIR/agent/endoriumfort-agent"
+		# Native binary (Linux or macOS)
+		HOST_OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
+		case "$HOST_OS" in
+		darwin) HOST_OS="darwin" ;;
+		*) HOST_OS="linux" ;;
+		esac
+		GOOS="$HOST_OS" GOARCH="$HOST_ARCH" go build -ldflags "$LDFLAGS" -o endoriumfort-agent .
+		echo "  Agent binary (native $HOST_OS/$HOST_ARCH): $ROOT_DIR/agent/endoriumfort-agent"
 
-  # Cross-compile: Linux amd64 (skip if already native)
-  if [[ "$HOST_OS" != "linux" || "$HOST_ARCH" != "amd64" ]]; then
-    GOOS=linux GOARCH=amd64 go build -ldflags "$LDFLAGS" -o endoriumfort-agent-linux-amd64 .
-    echo "  Agent binary (Linux amd64): $ROOT_DIR/agent/endoriumfort-agent-linux-amd64"
-  fi
+		# Cross-compile: Linux amd64 (skip if already native)
+		if [[ "$HOST_OS" != "linux" || "$HOST_ARCH" != "amd64" ]]; then
+			GOOS=linux GOARCH=amd64 go build -ldflags "$LDFLAGS" -o endoriumfort-agent-linux-amd64 .
+			echo "  Agent binary (Linux amd64): $ROOT_DIR/agent/endoriumfort-agent-linux-amd64"
+		fi
 
-  # Relay daemon (Linux amd64)
-  GOOS=linux GOARCH=amd64 go build -ldflags "$LDFLAGS" -o endoriumfort-relay-linux-amd64 ./cmd/endoriumfort-relay
-  echo "  Relay binary (Linux amd64): $ROOT_DIR/agent/endoriumfort-relay-linux-amd64"
+		# Relay daemon (Linux amd64)
+		GOOS=linux GOARCH=amd64 go build -ldflags "$LDFLAGS" -o endoriumfort-relay-linux-amd64 ./cmd/endoriumfort-relay
+		echo "  Relay binary (Linux amd64): $ROOT_DIR/agent/endoriumfort-relay-linux-amd64"
 
-  if [[ "$AGENT_CROSS_COMPILE" -eq 1 ]]; then
-    # Cross-compile: Windows .exe
-    GOOS=windows GOARCH=amd64 go build -ldflags "$LDFLAGS" -o endoriumfort-agent.exe .
-    echo "  Agent binary (Windows amd64): $ROOT_DIR/agent/endoriumfort-agent.exe"
+		if [[ "$AGENT_CROSS_COMPILE" -eq 1 ]]; then
+			# Cross-compile: Windows .exe
+			GOOS=windows GOARCH=amd64 go build -ldflags "$LDFLAGS" -o endoriumfort-agent.exe .
+			echo "  Agent binary (Windows amd64): $ROOT_DIR/agent/endoriumfort-agent.exe"
 
-    # macOS releases for both Intel and Apple Silicon, regardless of the host.
-    for DARWIN_ARCH in amd64 arm64; do
-      CGO_ENABLED=0 GOOS=darwin GOARCH="$DARWIN_ARCH" go build -ldflags "$LDFLAGS" -o "endoriumfort-agent-darwin-$DARWIN_ARCH" .
-      echo "  Agent binary (macOS $DARWIN_ARCH): $ROOT_DIR/agent/endoriumfort-agent-darwin-$DARWIN_ARCH"
-    done
-  else
-    echo "  Agent cross-compilation disabled (set ENDORIUMFORT_AGENT_CROSS_COMPILE=1 to enable)"
-  fi
-fi
+			# macOS releases for both Intel and Apple Silicon, regardless of the host.
+			for DARWIN_ARCH in amd64 arm64; do
+				CGO_ENABLED=0 GOOS=darwin GOARCH="$DARWIN_ARCH" go build -ldflags "$LDFLAGS" -o "endoriumfort-agent-darwin-$DARWIN_ARCH" .
+				echo "  Agent binary (macOS $DARWIN_ARCH): $ROOT_DIR/agent/endoriumfort-agent-darwin-$DARWIN_ARCH"
+			done
+		else
+			echo "  Agent cross-compilation disabled (set ENDORIUMFORT_AGENT_CROSS_COMPILE=1 to enable)"
+		fi
+	fi
 
-fi  # end agent block
+fi # end agent block
 
 # ─── Global version & Git ────────────────────────────────────────────────
 GLOBAL_VER_FILE="$ROOT_DIR/VERSION"
 GLOBAL_VER=$(read_version "$GLOBAL_VER_FILE")
 
 if [[ -f "$CHANGE_FLAG" ]]; then
-  GLOBAL_VER=$(increment_patch "$GLOBAL_VER")
-  echo "$GLOBAL_VER" > "$GLOBAL_VER_FILE"
-  echo "  Global version bumped → v$GLOBAL_VER"
+	GLOBAL_VER=$(increment_patch "$GLOBAL_VER")
+	echo "$GLOBAL_VER" >"$GLOBAL_VER_FILE"
+	echo "  Global version bumped → v$GLOBAL_VER"
 
-  # Git commit (only if inside a git repo)
-  if git -C "$ROOT_DIR" rev-parse --git-dir >/dev/null 2>&1; then
-    info "Git commit"
-    cd "$ROOT_DIR"
-    git add -A
-    git commit -m "build: v${GLOBAL_VER} — backend v${BACKEND_VER}, frontend v${FRONTEND_VER}, agent v${AGENT_VER}" \
-      --allow-empty 2>/dev/null || true
-    echo "  Commit: build v${GLOBAL_VER}"
-  fi
-  rm -f "$CHANGE_FLAG"
+	# Git commit (only if inside a git repo)
+	if git -C "$ROOT_DIR" rev-parse --git-dir >/dev/null 2>&1; then
+		info "Git commit"
+		cd "$ROOT_DIR"
+		git add -A
+		git commit -m "build: v${GLOBAL_VER} — backend v${BACKEND_VER}, frontend v${FRONTEND_VER}, agent v${AGENT_VER}" \
+			--allow-empty 2>/dev/null || true
+		echo "  Commit: build v${GLOBAL_VER}"
+	fi
+	rm -f "$CHANGE_FLAG"
 else
-  echo "  No source changes — global version stays at v$GLOBAL_VER"
+	echo "  No source changes — global version stays at v$GLOBAL_VER"
 fi
 
 # ─── Ensure Git tag for current global version ──────────────────────────
 if git -C "$ROOT_DIR" rev-parse --git-dir >/dev/null 2>&1; then
-  cd "$ROOT_DIR"
-  TAG_NAME="v${GLOBAL_VER}"
-  if git rev-parse "$TAG_NAME" >/dev/null 2>&1; then
-    echo "  Tag $TAG_NAME already exists — skipping"
-  else
-    info "Creating Git tag $TAG_NAME"
-    git tag -a "$TAG_NAME" -m "Release ${TAG_NAME} — backend v${BACKEND_VER}, frontend v${FRONTEND_VER}, agent v${AGENT_VER}"
-    echo "  Tag created: $TAG_NAME"
-    echo
-    echo "  → Push tag to trigger release:  git push origin $TAG_NAME"
-  fi
+	cd "$ROOT_DIR"
+	TAG_NAME="v${GLOBAL_VER}"
+	if git rev-parse "$TAG_NAME" >/dev/null 2>&1; then
+		echo "  Tag $TAG_NAME already exists — skipping"
+	else
+		info "Creating Git tag $TAG_NAME"
+		git tag -a "$TAG_NAME" -m "Release ${TAG_NAME} — backend v${BACKEND_VER}, frontend v${FRONTEND_VER}, agent v${AGENT_VER}"
+		echo "  Tag created: $TAG_NAME"
+		echo
+		echo "  → Push tag to trigger release:  git push origin $TAG_NAME"
+	fi
 fi
 
 # ─── Summary ─────────────────────────────────────────────────────────────

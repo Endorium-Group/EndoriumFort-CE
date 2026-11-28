@@ -1,0 +1,11 @@
+/* Known devices (#122): the device check dialog and the devices card. */
+.ef-devcheck { display: grid; gap: 14px; }
+.ef-devcheck .ef-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ef-text-2); }
+.ef-devcheck__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ef-devices { list-style: none; margin: 0; padding: 0; }
+.ef-devices li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--ef-line); font-size: 13px; }
+.ef-devices li:first-child { border-top: 0; }
+.ef-devices__main { flex: 1; min-width: 0; }
+.ef-devices__main small { display: block; color: var(--ef-text-2); }
+.ef-devices__tag { font-size: 11px; padding: 1px 8px; border-radius: 10px; background: var(--ef-accent-bg); color: var(--ef-accent); }
+.ef-devices__tag--off { background: var(--ef-panel-2, transparent); color: var(--ef-text-2); border: 1px solid var(--ef-line); }

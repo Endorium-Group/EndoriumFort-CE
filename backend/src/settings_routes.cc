@@ -5,27 +5,33 @@
 // A PUT is validated as a whole before anything is written: an operator who
 // mistypes one field gets the form back, not half of it applied.
 
-#include "routes.h"
+#include <string>
+#include <vector>
 
 #include "app_context.h"
 #include "route_common.h"
+#include "routes.h"
 #include "settings.h"
 #include "utils.h"
-
-#include <string>
-#include <vector>
 
 namespace {
 
 const char *kind_name(settings::Kind kind) {
   switch (kind) {
-    case settings::Kind::Bool: return "bool";
-    case settings::Kind::Int: return "int";
-    case settings::Kind::Secret: return "secret";
-    case settings::Kind::Enum: return "enum";
-    case settings::Kind::Url: return "url";
-    case settings::Kind::Csv: return "csv";
-    case settings::Kind::String: break;
+    case settings::Kind::Bool:
+      return "bool";
+    case settings::Kind::Int:
+      return "int";
+    case settings::Kind::Secret:
+      return "secret";
+    case settings::Kind::Enum:
+      return "enum";
+    case settings::Kind::Url:
+      return "url";
+    case settings::Kind::Csv:
+      return "csv";
+    case settings::Kind::String:
+      break;
   }
   return "string";
 }
@@ -112,11 +118,20 @@ void register_settings_routes(CrowApp &app, AppContext &ctx) {
           Change change;
           change.key = key;
           switch (raw.t()) {
-            case crow::json::type::Null: break;  // clear
-            case crow::json::type::String: change.value = std::string(raw.s()); break;
-            case crow::json::type::True: change.value = "1"; break;
-            case crow::json::type::False: change.value = "0"; break;
-            case crow::json::type::Number: change.value = std::to_string(raw.i()); break;
+            case crow::json::type::Null:
+              break;  // clear
+            case crow::json::type::String:
+              change.value = std::string(raw.s());
+              break;
+            case crow::json::type::True:
+              change.value = "1";
+              break;
+            case crow::json::type::False:
+              change.value = "0";
+              break;
+            case crow::json::type::Number:
+              change.value = std::to_string(raw.i());
+              break;
             default: {
               rejected[rejected_count]["key"] = key;
               rejected[rejected_count]["error"] = "unsupported value type";
@@ -150,10 +165,11 @@ void register_settings_routes(CrowApp &app, AppContext &ctx) {
         int applied = 0;
         for (const auto &change : changes) {
           std::string error;
-          const bool ok = change.value.empty()
-                              ? settings::clear(ctx, change.key, auth->user, error)
-                              : settings::set(ctx, change.key, change.value,
-                                              auth->user, error);
+          const bool ok =
+              change.value.empty()
+                  ? settings::clear(ctx, change.key, auth->user, error)
+                  : settings::set(ctx, change.key, change.value, auth->user,
+                                  error);
           if (ok) {
             ++applied;
           } else {

@@ -44,7 +44,7 @@ nothing else to run. Point it at PostgreSQL to lift the single-writer limit:
 database:
   type: postgresql
   postgresql:
-    dsn: "postgresql://endoriumfort:PASSWORD@pg:5432/endoriumfort?sslmode=require"
+    dsn: 'postgresql://endoriumfort:PASSWORD@pg:5432/endoriumfort?sslmode=require'
 ```
 
 The DSN carries a password, so it is delivered through the chart's Secret. Keep
@@ -94,7 +94,7 @@ clustering first; the chart exposes `updateStrategy` so it is a one-line change
 once that is true.
 
 **Keeping the gap short.** Probes target `:443` (the port the Service routes to)
-so a pod is Ready only when nginx *and* the backend serve traffic, and
+so a pod is Ready only when nginx _and_ the backend serve traffic, and
 `readinessProbe.periodSeconds: 2` flips it within ~2s of the app being up. A
 `startupProbe` absorbs a slow boot so readiness can poll that aggressively.
 `terminationGracePeriodSeconds: 15` stops the old pod lingering.
@@ -112,11 +112,11 @@ roughly backend start + ~2s.
 
 ## Must-set values
 
-| Value | Why |
-| --- | --- |
-| `config.webauthn.rpId` / `config.webauthn.origin` | Passkey/WebAuthn login fails unless these match the public hostname. |
-| `secrets.vaultKey` | 64 hex chars (`openssl rand -hex 32`); enables AES-256-GCM vault encryption at rest. |
-| `ingress.*` + cert-manager | Provides the real HTTPS certificate (browsers require a secure context). |
+| Value                                             | Why                                                                                  |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `config.webauthn.rpId` / `config.webauthn.origin` | Passkey/WebAuthn login fails unless these match the public hostname.                 |
+| `secrets.vaultKey`                                | 64 hex chars (`openssl rand -hex 32`); enables AES-256-GCM vault encryption at rest. |
+| `ingress.*` + cert-manager                        | Provides the real HTTPS certificate (browsers require a secure context).             |
 
 ## k3s
 
@@ -181,7 +181,7 @@ metrics:
     tokenSecret:
       name: endoriumfort-metrics
     labels:
-      release: kube-prometheus-stack   # whatever your Prometheus selects on
+      release: kube-prometheus-stack # whatever your Prometheus selects on
   prometheusRule:
     enabled: true
 ```
@@ -205,12 +205,12 @@ Shipping to VictoriaLogs' syslog listener:
 ```yaml
 config:
   siem:
-    hostname: bastion-prod-1   # else the pod name, which changes on restart
+    hostname: bastion-prod-1 # else the pod name, which changes on restart
     syslog:
       enabled: true
       host: victorialogs.monitoring.svc.cluster.local
       port: 5514
-      protocol: tcp            # prefer tcp/tls: UDP confirms nothing
+      protocol: tcp # prefer tcp/tls: UDP confirms nothing
 ```
 
 Or to its HTTP ingestion API, with no listener to open:
@@ -221,7 +221,7 @@ config:
     webhook:
       enabled: true
       ndjson: true
-      url: "http://victorialogs.monitoring.svc.cluster.local:9428/insert/jsonline?_time_field=_time&_msg_field=_msg&_stream_fields=host,event_category"
+      url: 'http://victorialogs.monitoring.svc.cluster.local:9428/insert/jsonline?_time_field=_time&_msg_field=_msg&_stream_fields=host,event_category'
 ```
 
 Enabling a channel without its address fails the render with a named value, so a

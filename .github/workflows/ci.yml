@@ -24,11 +24,14 @@ jobs:
     timeout-minutes: 30
     outputs:
       has_agent: ${{ steps.check.outputs.has_agent }}
+      has_rdpgate: ${{ steps.check.outputs.has_rdpgate }}
       gated: ${{ steps.check.outputs.gated }}
       backend: ${{ steps.changes.outputs.backend }}
       frontend: ${{ steps.changes.outputs.frontend }}
       agent: ${{ steps.changes.outputs.agent }}
       fileshare: ${{ steps.changes.outputs.fileshare }}
+      appgate: ${{ steps.changes.outputs.appgate }}
+      rdpgate: ${{ steps.changes.outputs.rdpgate }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -43,16 +46,39 @@ jobs:
           else
             echo "has_agent=false" >> "$GITHUB_OUTPUT"
           fi
+          # rdpgate (browser RDP) is Enterprise too: absent from the Community core.
+          if [ -d rdpgate ]; then
+            echo "has_rdpgate=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_rdpgate=false" >> "$GITHUB_OUTPUT"
+          fi
           echo "gated=${{ github.event_name == 'pull_request' && github.base_ref == 'master' }}" >> "$GITHUB_OUTPUT"
       - id: changes
         run: bash .github/scripts/changed-areas.sh "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}" >> "$GITHUB_OUTPUT"
+
+  # Same checks as the local pre-commit/pre-push hooks (hk.pkl), on every file.
+  lint:
+    name: Lint (hk)
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.LINUX_RUNNER && fromJSON(vars.LINUX_RUNNER) || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup toolchain
+        uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
+        with:
+          # Self-hosted runners keep their tools on a volume; uploading the
+          # cache from them only stalls the job (CLAUDE.md, CI notes).
+          cache: ${{ runner.environment == 'github-hosted' }}
+      - name: hk check
+        run: mise run lint
 
   backend-build:
     name: Backend Build
     needs: detect
     if: ${{ !cancelled() && (needs.detect.result != 'success' || (needs.detect.outputs.gated != 'true' && needs.detect.outputs.backend == 'true')) }}
     runs-on: ${{ github.actor != 'dependabot[bot]' && vars.LINUX_RUNNER && fromJSON(vars.LINUX_RUNNER) || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    # A cold build of every test target takes ~35 min on the self-hosted runner.
+    timeout-minutes: 60
     # trixie = OpenSSL 3.5 (matches the Docker base and the .deb build). The
     # license tests generate ML-DSA-65 keypairs, which need OpenSSL >= 3.5;
     # ubuntu-latest still ships OpenSSL 3.0, so run this job in a trixie container.
@@ -63,7 +89,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             build-essential cmake git ca-certificates pkg-config \
-            libsqlite3-dev libssh2-1-dev libssl-dev
+            libsqlite3-dev libssl-dev
 
       - name: Checkout
         uses: actions/checkout@v6
@@ -90,28 +116,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Setup Node
-        uses: actions/setup-node@v6
+      # Tool versions come from mise.toml / mise.lock (same as local dev).
+      - name: Setup toolchain
+        uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
-          node-version: 20
-          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
+          # Self-hosted runners keep their tools on a volume; uploading the
+          # cache from them only stalls the job (CLAUDE.md, CI notes).
+          cache: ${{ runner.environment == 'github-hosted' }}
 
       - name: Run frontend tests
-        working-directory: frontend
-        run: npm test
+        run: mise run frontend:test
 
       - name: Build frontend
-        working-directory: frontend
-        run: npm run build
+        run: mise run frontend:build
 
       - name: Check Playwright scenarios load
         working-directory: frontend
-        run: npm run test:e2e -- --list
+        run: mise exec -- npm run test:e2e -- --list
 
   # Three jobs rather than a matrix: a matrix job skipped by `if` reports one
   # check with an unexpanded name, which never satisfies the required
@@ -126,20 +147,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Setup Go
-        uses: actions/setup-go@v6
+      - name: Setup toolchain
+        uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
-          go-version: "1.26.10"
+          # Self-hosted runners keep their tools on a volume; uploading the
+          # cache from them only stalls the job (CLAUDE.md, CI notes).
           cache: ${{ runner.environment == 'github-hosted' }}
-          cache-dependency-path: agent/go.sum
 
       - name: Run agent tests
-        working-directory: agent
-        run: go test ./...
+        run: mise run agent:test
 
       - name: Build agent
         working-directory: agent
-        run: go build ./...
+        run: mise exec -- go build ./...
 
   agent-build-test-macos:
     name: Agent Build & Test (macos-latest)
@@ -151,20 +171,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Setup Go
-        uses: actions/setup-go@v6
+      - name: Setup toolchain
+        uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
-          go-version: "1.26.10"
+          # Self-hosted runners keep their tools on a volume; uploading the
+          # cache from them only stalls the job (CLAUDE.md, CI notes).
           cache: ${{ runner.environment == 'github-hosted' }}
-          cache-dependency-path: agent/go.sum
 
       - name: Run agent tests
-        working-directory: agent
-        run: go test ./...
+        run: mise run agent:test
 
       - name: Build agent
         working-directory: agent
-        run: go build ./...
+        run: mise exec -- go build ./...
 
   agent-build-test-windows:
     name: Agent Build & Test (windows-latest)
@@ -176,20 +195,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Setup Go
-        uses: actions/setup-go@v6
+      - name: Setup toolchain
+        uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
-          go-version: "1.26.10"
+          # Self-hosted runners keep their tools on a volume; uploading the
+          # cache from them only stalls the job (CLAUDE.md, CI notes).
           cache: ${{ runner.environment == 'github-hosted' }}
-          cache-dependency-path: agent/go.sum
 
       - name: Run agent tests
-        working-directory: agent
-        run: go test ./...
+        run: mise run agent:test
 
       - name: Build agent
         working-directory: agent
-        run: go build ./...
+        run: mise exec -- go build ./...
 
   fileshare-build-test:
     name: File share service Build & Test
@@ -202,19 +220,85 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Setup Go
-        uses: actions/setup-go@v6
+      - name: Setup toolchain
+        uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
-          go-version: "1.26.10"
-          cache: false
+          # Self-hosted runners keep their tools on a volume; uploading the
+          # cache from them only stalls the job (CLAUDE.md, CI notes).
+          cache: ${{ runner.environment == 'github-hosted' }}
 
       - name: Vet
         working-directory: fileshare
-        run: go vet ./...
+        run: mise exec -- go vet ./...
 
       - name: Run tests
         working-directory: fileshare
-        run: go test -race ./...
+        run: mise exec -- go test -race ./...
 
       - name: Build image
         run: docker build -t endoriumfort-files:ci fileshare/
+
+  appgate-build-test:
+    name: Application access gate Build & Test
+    # Core (Community) component: runs in both editions.
+    needs: detect
+    if: ${{ !cancelled() && (needs.detect.result != 'success' || (needs.detect.outputs.appgate == 'true')) }}
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.LINUX_RUNNER && fromJSON(vars.LINUX_RUNNER) || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Setup toolchain
+        uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
+        with:
+          # Self-hosted runners keep their tools on a volume; uploading the
+          # cache from them only stalls the job (CLAUDE.md, CI notes).
+          cache: ${{ runner.environment == 'github-hosted' }}
+
+      - name: Vet
+        working-directory: appgate
+        run: mise exec -- go vet ./...
+
+      - name: Run tests
+        working-directory: appgate
+        run: mise exec -- go test -race ./...
+
+      - name: Build image
+        run: docker build -t endoriumfort-appgate:ci appgate/
+
+  rdpgate-test:
+    name: RDP gateway Test
+    # Browser RDP gateway (ADR 0001): standard library only, every decoder fuzzed.
+    needs: detect
+    if: ${{ !cancelled() && needs.detect.outputs.has_rdpgate != 'false' && (needs.detect.result != 'success' || (needs.detect.outputs.rdpgate == 'true')) }}
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.LINUX_RUNNER && fromJSON(vars.LINUX_RUNNER) || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Setup toolchain
+        uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
+        with:
+          # Self-hosted runners keep their tools on a volume; uploading the
+          # cache from them only stalls the job (CLAUDE.md, CI notes).
+          cache: ${{ runner.environment == 'github-hosted' }}
+
+      - name: Vet
+        working-directory: rdpgate
+        run: mise exec -- go vet ./...
+
+      - name: Run tests
+        working-directory: rdpgate
+        run: mise exec -- go test -race ./...
+
+      - name: Fuzz the decoders
+        working-directory: rdpgate
+        run: |
+          # package:target — the RDP decoders, then what the bastion sends.
+          for t in rdp:FuzzReadPDU rdp:FuzzConnectResponse rdp:FuzzConnectionConfirm rdp:FuzzDemandActive \
+            rdp:FuzzBitmapUpdate rdp:FuzzLicense rdp:FuzzTSRequest rdp:FuzzParseChallenge rdp:FuzzPlanar \
+            rdp:FuzzInterleaved rdp:FuzzCliprdr rdp:FuzzChannel rdp:FuzzPointer rdp:FuzzDynvc .:FuzzOrder .:FuzzInput; do
+            mise exec -- go test "./${t%%:*}" -run '^$' -fuzz="^${t#*:}\$" -fuzztime=30s
+          done

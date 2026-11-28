@@ -1,0 +1,3461 @@
+{
+  "nodes": [
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_cc",
+      "label": "k8s.cc",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L1"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_ensure_schema",
+      "label": "ensure_schema()",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L42",
+      "_callable": true
+    },
+    {
+      "id": "appcontext",
+      "label": "AppContext",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/backend/src/pro/k8s.cc"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8sconfig",
+      "label": "K8sConfig",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L55",
+      "_callable": true,
+      "_callable_class": true
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8sconfig_resource_id",
+      "label": "resource_id",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L56"
+    },
+    {
+      "id": "string",
+      "label": "string",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/backend/src/pro/k8s.cc"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8sconfig_kubeconfig",
+      "label": "kubeconfig",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L57"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8sconfig_namespace",
+      "label": "namespace_",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L58"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8sconfig_found",
+      "label": "found",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L59"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_load_config",
+      "label": "load_config()",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L62",
+      "_callable": true
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_audit",
+      "label": "audit()",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L82",
+      "_callable": true
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_valid_k8s_name",
+      "label": "valid_k8s_name()",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L96",
+      "_callable": true
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_valid_shell",
+      "label": "valid_shell()",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L106",
+      "_callable": true
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8saccept",
+      "label": "K8sAccept",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L111",
+      "_callable": true,
+      "_callable_class": true
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8saccept_user",
+      "label": "user",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L112"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_write_kubeconfig_tempfile",
+      "label": "write_kubeconfig_tempfile()",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L117",
+      "_callable": true
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "label": "capture_kubectl()",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L136",
+      "_callable": true
+    },
+    {
+      "id": "vector",
+      "label": "vector",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/backend/src/pro/k8s.cc"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "label": "K8sExec",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L171",
+      "_callable": true,
+      "_callable_class": true
+    },
+    {
+      "id": "pid_t",
+      "label": "pid_t",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/backend/src/pro/k8s.cc"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8sexec_pid",
+      "label": "pid",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L172"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8sexec_master_fd",
+      "label": "master_fd",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L173"
+    },
+    {
+      "id": "thread",
+      "label": "thread",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/backend/src/pro/k8s.cc"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8sexec_reader",
+      "label": "reader",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L174"
+    },
+    {
+      "id": "atomic",
+      "label": "atomic",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/backend/src/pro/k8s.cc"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8sexec_running",
+      "label": "running",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L175"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8sexec_session_id",
+      "label": "session_id",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L176"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8sexec_auth_user",
+      "label": "auth_user",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L178"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8sexec_kubeconfig_path",
+      "label": "kubeconfig_path",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L179"
+    },
+    {
+      "id": "shared_ptr",
+      "label": "shared_ptr",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/backend/src/pro/k8s.cc"
+    },
+    {
+      "id": "sessionrecorder",
+      "label": "SessionRecorder",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/backend/src/pro/k8s.cc"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_k8sexec_recorder",
+      "label": "recorder",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L180"
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "label": "teardown()",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L186",
+      "_callable": true
+    },
+    {
+      "id": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "label": "register_k8s_routes()",
+      "file_type": "code",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L229",
+      "_callable": true
+    },
+    {
+      "id": "crowapp",
+      "label": "CrowApp",
+      "file_type": "code",
+      "source_file": "",
+      "source_location": "",
+      "origin_file": "$graphify-root$/backend/src/pro/k8s.cc"
+    }
+  ],
+  "edges": [
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "app_context",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L8",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "crypto",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "route_common",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L10",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "routes",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "session_recording",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L12",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "utils",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "atomic",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "memory",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L17",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "mutex",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "string",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L19",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "thread",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L20",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "unordered_map",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L21",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "vector",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "fcntl",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L25",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "util",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L27",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "pty",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L29",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "signal",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L31",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "ioctl",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L32",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "wait",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L33",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "termios",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L34",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "unistd",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L35",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "$graphify-root$_backend_src_pro_k8s_ensure_schema",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L42",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_ensure_schema",
+      "target": "appcontext",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L42",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sconfig",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L55",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sconfig",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sconfig_resource_id",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L56",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sconfig",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L57",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sconfig",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sconfig_kubeconfig",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L57",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sconfig",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L58",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sconfig",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sconfig_namespace",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L58",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sconfig",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sconfig_found",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L59",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "$graphify-root$_backend_src_pro_k8s_load_config",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L62",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_load_config",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sconfig",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L62",
+      "weight": 1.0,
+      "context": "return_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_load_config",
+      "target": "appcontext",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L62",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "$graphify-root$_backend_src_pro_k8s_audit",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L82",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_audit",
+      "target": "appcontext",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L82",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_audit",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L82",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_audit",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L82",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_audit",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L82",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_audit",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L82",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "$graphify-root$_backend_src_pro_k8s_valid_k8s_name",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L96",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_valid_k8s_name",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L96",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "$graphify-root$_backend_src_pro_k8s_valid_shell",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L106",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_valid_shell",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L106",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8saccept",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L111",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8saccept",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L112",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8saccept",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8saccept_user",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L112",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "$graphify-root$_backend_src_pro_k8s_write_kubeconfig_tempfile",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L117",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_write_kubeconfig_tempfile",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L117",
+      "weight": 1.0,
+      "context": "return_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_write_kubeconfig_tempfile",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L117",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L136",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "target": "vector",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L136",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L136",
+      "weight": 1.0,
+      "context": "generic_arg"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L136",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L171",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "target": "pid_t",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L172",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sexec_pid",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L172",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sexec_master_fd",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L173",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "target": "thread",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L174",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sexec_reader",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L174",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "target": "atomic",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L175",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sexec_running",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L175",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sexec_session_id",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L176",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L178",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sexec_auth_user",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L178",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "target": "string",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L179",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sexec_kubeconfig_path",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L179",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "target": "shared_ptr",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L180",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "target": "sessionrecorder",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L180",
+      "weight": 1.0,
+      "context": "generic_arg"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sexec_recorder",
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L180",
+      "weight": 1.0,
+      "context": "field"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L186",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "target": "appcontext",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L186",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "target": "shared_ptr",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L186",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "target": "$graphify-root$_backend_src_pro_k8s_k8sexec",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L186",
+      "weight": 1.0,
+      "context": "generic_arg"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_cc",
+      "target": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L229",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "target": "crowapp",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L229",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "target": "appcontext",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L229",
+      "weight": 1.0,
+      "context": "parameter_type"
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_write_kubeconfig_tempfile",
+      "target": "string",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L131",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "target": "$graphify-root$_backend_src_pro_k8s_ensure_schema",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L230",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "target": "string",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L280",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "target": "$graphify-root$_backend_src_pro_k8s_valid_k8s_name",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L283",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "target": "$graphify-root$_backend_src_pro_k8s_audit",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L315",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "target": "$graphify-root$_backend_src_pro_k8s_load_config",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L334",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "target": "$graphify-root$_backend_src_pro_k8s_write_kubeconfig_tempfile",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L337",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "target": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L340",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "target": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L422",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "target": "$graphify-root$_backend_src_pro_k8s_valid_shell",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L458",
+      "weight": 1.0
+    },
+    {
+      "source": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "target": "thread",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L564",
+      "weight": 1.0
+    }
+  ],
+  "raw_calls": [
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_ensure_schema",
+      "callee": "is_open",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L44",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_ensure_schema",
+      "callee": "exec",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L46",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_load_config",
+      "callee": "is_open",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L66",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_load_config",
+      "callee": "prepare",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L67",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_load_config",
+      "callee": "bind_int",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L71",
+      "receiver": "stmt",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_load_config",
+      "callee": "step",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L72",
+      "receiver": "stmt",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_load_config",
+      "callee": "column_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L73",
+      "receiver": "stmt",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_load_config",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L74",
+      "receiver": "enc",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_load_config",
+      "callee": "aes256_decrypt",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L74",
+      "receiver": "crypto",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_load_config",
+      "callee": "column_is_null",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L76",
+      "receiver": "stmt",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_load_config",
+      "callee": "column_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L76",
+      "receiver": "stmt",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_audit",
+      "callee": "fetch_add",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L85",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_audit",
+      "callee": "now_utc",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L89",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_audit",
+      "callee": "append_audit",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L92",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_valid_k8s_name",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L97",
+      "receiver": "s",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_valid_k8s_name",
+      "callee": "size",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L97",
+      "receiver": "s",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_write_kubeconfig_tempfile",
+      "callee": "mkstemp",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L119",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_write_kubeconfig_tempfile",
+      "callee": "fchmod",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L121",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_write_kubeconfig_tempfile",
+      "callee": "data",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L122",
+      "receiver": "kubeconfig",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_write_kubeconfig_tempfile",
+      "callee": "size",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L123",
+      "receiver": "kubeconfig",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_write_kubeconfig_tempfile",
+      "callee": "write",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L125",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_write_kubeconfig_tempfile",
+      "callee": "close",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L130",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "pipe",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L138",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "fork",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L139",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "close",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L141",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "close",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L142",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "dup2",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L147",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "dup2",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L148",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "close",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L149",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "close",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L150",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "reserve",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L152",
+      "receiver": "argv",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "size",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L152",
+      "receiver": "args",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "push_back",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L153",
+      "receiver": "argv",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "c_str",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L153",
+      "receiver": "a",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "push_back",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L154",
+      "receiver": "argv",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "execvp",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L155",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "data",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L155",
+      "receiver": "argv",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "_exit",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L156",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "close",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L158",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "read",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L161",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "size",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L162",
+      "receiver": "out",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "append",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L162",
+      "receiver": "out",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "close",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L164",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "waitpid",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L166",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "WIFEXITED",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L167",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_capture_kubectl",
+      "callee": "WEXITSTATUS",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L167",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "exchange",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L188",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "kill",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L189",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "close",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L191",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "joinable",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L194",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "this_thread::get_id",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L194",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "get_id",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L194",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "join",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L195",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "waitpid",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L198",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L201",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "unlink",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L202",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "c_str",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L202",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "clear",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L203",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "is_open",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L205",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "duration_ms",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L206",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "file_size",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L207",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "close",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L208",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L211",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "now_utc",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L212",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "update_recording_close",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L215",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_teardown",
+      "callee": "terminate_session",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L221",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "methods",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L233",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "CROW_ROUTE",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L233",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "find_auth",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L235",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L236",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has_permission",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L237",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L238",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "license_allows_feature",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L239",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "license_denied_response",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L240",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "json::wvalue::list",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L244",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "is_open",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L246",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "prepare",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L247",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "step",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L251",
+      "receiver": "stmt",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "column_int",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L253",
+      "receiver": "stmt",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "column_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L254",
+      "receiver": "stmt",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "column_int",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L255",
+      "receiver": "stmt",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "move",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L256",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L259",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "methods",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L263",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "CROW_ROUTE",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L263",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "find_auth",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L266",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L267",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has_permission",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L268",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L269",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "license_allows_feature",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L270",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "license_denied_response",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L271",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "find",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L274",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "end",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L274",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L275",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "json::load",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L277",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L278",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L279",
+      "receiver": "body",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "s",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L280",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L282",
+      "receiver": "ns",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L283",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L287",
+      "receiver": "body",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L288",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "s",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L288",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "vault_key_configured",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L289",
+      "receiver": "crypto",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L290",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "seal_secret",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L291",
+      "receiver": "crypto",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "s",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L291",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "is_open",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L296",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "prepare",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L306",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "bind_int",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L308",
+      "receiver": "stmt",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "bind_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L309",
+      "receiver": "stmt",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "bind_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L310",
+      "receiver": "stmt",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "execute",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L311",
+      "receiver": "stmt",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "to_string",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L316",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "json_escape",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L317",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L320",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "methods",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L324",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "CROW_ROUTE",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L324",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "find_auth",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L327",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L328",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has_permission",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L329",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L330",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "license_allows_feature",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L331",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "license_denied_response",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L332",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L335",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L336",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L338",
+      "receiver": "kpath",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L338",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "unlink",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L344",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "c_str",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L344",
+      "receiver": "kpath",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "substr",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L348",
+      "receiver": "out",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L349",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "json::load",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L351",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "json::wvalue::list",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L355",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L357",
+      "receiver": "doc",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L361",
+      "receiver": "item",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L361",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "s",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L362",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L363",
+      "receiver": "item",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L363",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "s",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L364",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "json::wvalue::list",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L367",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L369",
+      "receiver": "item",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L369",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L371",
+      "receiver": "cnt",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "s",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L373",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "move",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L376",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L380",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "response",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L382",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "onmessage",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L387",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "onclose",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L387",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "onopen",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L387",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "onaccept",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L387",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "CROW_WEBSOCKET_ROUTE",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L387",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "extract_auth_token_from_request",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L390",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L391",
+      "receiver": "token",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "find_auth_by_token",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L392",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "license_allows_feature",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L394",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has_permission",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L395",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "userdata",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L400",
+      "receiver": "conn",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "userdata",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L401",
+      "receiver": "conn",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "make_shared<K8sExec>",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L403",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "send_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L408",
+      "receiver": "conn",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "find",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L416",
+      "receiver": "g_conns",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "end",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L417",
+      "receiver": "g_conns",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "erase",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L419",
+      "receiver": "g_conns",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "find",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L432",
+      "receiver": "g_conns",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "end",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L433",
+      "receiver": "g_conns",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "json::load",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L436",
+      "receiver": "crow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "send_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L438",
+      "receiver": "conn",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L442",
+      "receiver": "payload",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "s",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L442",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L446",
+      "receiver": "payload",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L446",
+      "receiver": "payload",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "send_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L447",
+      "receiver": "conn",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "i",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L450",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "s",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L451",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L453",
+      "receiver": "payload",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "s",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L453",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L455",
+      "receiver": "payload",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "s",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L455",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L456",
+      "receiver": "payload",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "i",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L456",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L457",
+      "receiver": "payload",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "i",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L457",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L460",
+      "receiver": "container",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "send_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L461",
+      "receiver": "conn",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "find",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L471",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "end",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L472",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "send_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L473",
+      "receiver": "conn",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "may_drive_session",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L482",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "session_owner",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L482",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "send_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L483",
+      "receiver": "conn",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L487",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "send_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L488",
+      "receiver": "conn",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L492",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "send_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L493",
+      "receiver": "conn",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L501",
+      "receiver": "container",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "push_back",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L502",
+      "receiver": "args",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "push_back",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L503",
+      "receiver": "args",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "push_back",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L505",
+      "receiver": "args",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "push_back",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L506",
+      "receiver": "args",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "forkpty",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L512",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "unlink",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L514",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "c_str",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L514",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "clear",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L515",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "send_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L516",
+      "receiver": "conn",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "reserve",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L521",
+      "receiver": "argv",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "size",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L521",
+      "receiver": "args",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "push_back",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L522",
+      "receiver": "argv",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "c_str",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L522",
+      "receiver": "a",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "push_back",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L523",
+      "receiver": "argv",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "execvp",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L524",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "data",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L524",
+      "receiver": "argv",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "_exit",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L525",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "init_recordings_dir",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L534",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "make_shared<SessionRecorder>",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L535",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "fetch_add",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L536",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "to_string",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L538",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "to_string",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L539",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "to_string",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L540",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "empty",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L541",
+      "receiver": "container",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "now_utc",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L548",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "insert_recording",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L553",
+      "receiver": "ctx",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "to_string",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L557",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "to_string",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L558",
+      "receiver": "std",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "json_escape",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L559",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "json_escape",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L560",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "json_escape",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L561",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "read",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L567",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "data",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L567",
+      "receiver": "buffer",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "size",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L567",
+      "receiver": "buffer",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "data",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L569",
+      "receiver": "buffer",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "is_open",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L570",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "append_output",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L571",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "data",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L571",
+      "receiver": "output",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "size",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L571",
+      "receiver": "output",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "send_binary",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L572",
+      "receiver": "conn",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "find",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L576",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "end",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L577",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "send_binary",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L579",
+      "receiver": "shadow",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "send_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L584",
+      "receiver": "conn",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "close",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L586",
+      "receiver": "conn",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L593",
+      "receiver": "payload",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "s",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L594",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "write",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L595",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "data",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L595",
+      "receiver": "input",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "size",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L595",
+      "receiver": "input",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "is_open",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L597",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "append_input",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L598",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "data",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L598",
+      "receiver": "input",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "size",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L598",
+      "receiver": "input",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L606",
+      "receiver": "payload",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "i",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L606",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "has",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L608",
+      "receiver": "payload",
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "i",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L608",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "ioctl",
+      "is_member_call": false,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L609",
+      "receiver": null,
+      "lang": "cpp"
+    },
+    {
+      "caller_nid": "$graphify-root$_backend_src_pro_k8s_register_k8s_routes",
+      "callee": "send_text",
+      "is_member_call": true,
+      "source_file": "backend/src/pro/k8s.cc",
+      "source_location": "L616",
+      "receiver": "conn",
+      "lang": "cpp"
+    }
+  ],
+  "cpp_type_table": {
+    "path": "$graphify-root$/backend/src/pro/k8s.cc",
+    "table": { "c": "K8sConfig", "e": "AuditEvent" }
+  }
+}

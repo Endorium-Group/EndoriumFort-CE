@@ -12,12 +12,6 @@
 
 #include "settings.h"
 
-#include "app_context.h"
-#include "crypto.h"
-#include "database.h"
-#include "route_common.h"
-#include "utils.h"
-
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -28,6 +22,12 @@
 #include <sstream>
 #include <thread>
 #include <unordered_map>
+
+#include "app_context.h"
+#include "crypto.h"
+#include "database.h"
+#include "route_common.h"
+#include "utils.h"
 
 namespace settings {
 namespace {
@@ -93,15 +93,18 @@ const std::unordered_map<std::string, const Descriptor *> &index() {
 
 // Reads every row into `out`, decrypting secrets. Returns false when the query
 // itself failed, so a transient database error does not wipe a live cache.
-bool read_rows(AppContext &ctx, std::unordered_map<std::string, CachedValue> &out) {
+bool read_rows(AppContext &ctx,
+               std::unordered_map<std::string, CachedValue> &out) {
   if (!ctx.sqlite.is_open()) return false;
   std::lock_guard<std::mutex> lock(ctx.sqlite.mutex);
   auto stmt = ctx.sqlite.prepare(
-      "SELECT key, value, is_secret, updated_at, updated_by FROM integration_settings");
+      "SELECT key, value, is_secret, updated_at, updated_by FROM "
+      "integration_settings");
   if (!stmt) return false;
   while (stmt.step()) {
     const std::string key = stmt.column_text(0);
-    if (index().find(key) == index().end()) continue;  // dropped from the catalog
+    if (index().find(key) == index().end())
+      continue;  // dropped from the catalog
     CachedValue cached;
     const std::string raw = stmt.column_text(1);
     cached.isSecret = stmt.column_int(2) != 0;
@@ -152,8 +155,9 @@ void refresher_loop(AppContext *ctx) {
   }
 }
 
-void audit_change(AppContext &ctx, const std::string &type, const std::string &key,
-                  const std::string &actor, const std::string &detail) {
+void audit_change(AppContext &ctx, const std::string &type,
+                  const std::string &key, const std::string &actor,
+                  const std::string &detail) {
   AuditEvent event;
   event.id = ctx.next_audit_id.fetch_add(1);
   event.type = type;
@@ -162,14 +166,36 @@ void audit_change(AppContext &ctx, const std::string &type, const std::string &k
   event.createdAt = now_utc();
   std::ostringstream payload;
   payload << "{\"key\":\"" << json_escape(key) << "\"";
-  if (!detail.empty()) payload << ",\"value\":\"" << json_escape(detail) << "\"";
+  if (!detail.empty())
+    payload << ",\"value\":\"" << json_escape(detail) << "\"";
   payload << "}";
   event.payloadJson = payload.str();
   event.payloadIsJson = true;
   ctx.append_audit(event);
 }
 
-bool validate(const Descriptor &descriptor, const std::string &value, std::string &error) {
+// At least two dot-separated labels of a-z, 0-9 and inner hyphens.
+bool is_dns_domain(const std::string &value) {
+  if (value.size() > 200 || value.find('.') == std::string::npos) return false;
+  size_t start = 0;
+  while (start <= value.size()) {
+    size_t end = value.find('.', start);
+    if (end == std::string::npos) end = value.size();
+    const std::string label = value.substr(start, end - start);
+    if (label.empty() || label.size() > 63 || label.front() == '-' ||
+        label.back() == '-')
+      return false;
+    for (char c : label)
+      if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'))
+        return false;
+    start = end + 1;
+    if (end == value.size()) break;
+  }
+  return true;
+}
+
+bool validate(const Descriptor &descriptor, const std::string &value,
+              std::string &error) {
   if (value.size() > kMaxValueBytes) {
     error = "value is too long";
     return false;
@@ -182,6 +208,12 @@ bool validate(const Descriptor &descriptor, const std::string &value, std::strin
       error = "value contains a control character";
       return false;
     }
+  }
+  // The applications domain becomes nginx's server_name and every published
+  // application's host: DNS syntax only, lower case.
+  if (descriptor.key == "ENDORIUMFORT_APPS_DOMAIN" && !is_dns_domain(value)) {
+    error = "expected a domain name such as apps.example.com (lower case)";
+    return false;
   }
   switch (descriptor.kind) {
     case Kind::Bool: {
@@ -203,8 +235,8 @@ bool validate(const Descriptor &descriptor, const std::string &value, std::strin
         return false;
       }
       if (parsed < descriptor.minValue || parsed > descriptor.maxValue) {
-        error = "must be between " + std::to_string(descriptor.minValue) + " and " +
-                std::to_string(descriptor.maxValue);
+        error = "must be between " + std::to_string(descriptor.minValue) +
+                " and " + std::to_string(descriptor.maxValue);
         return false;
       }
       return true;
@@ -244,517 +276,30 @@ std::string normalize(const Descriptor &descriptor, const std::string &value) {
       parse_bool_text(value, parsed);
       return parsed ? "1" : "0";
     }
-    case Kind::Enum: return to_lower(trim_copy(value));
-    case Kind::Secret: return value;  // never touched
-    default: return trim_copy(value);
+    case Kind::Enum:
+      return to_lower(trim_copy(value));
+    case Kind::Secret:
+      return value;  // never touched
+    default:
+      return trim_copy(value);
   }
 }
 
 }  // namespace
-// Generated catalog — see the table in the commit that introduced this file.
-const std::vector<Descriptor> &catalog() {
-  static const std::vector<Descriptor> entries = {
-      {"ENDORIUMFORT_SIEM_HOSTNAME", "siem", "pipeline", Kind::String,
-       "Bastion hostname",
-       "Stamped on every event as `host`. Defaults to the system hostname, which a container changes on every restart.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SIEM_QUEUE_LIMIT", "siem", "pipeline", Kind::Int,
-       "Queue depth",
-       "Events held in memory when the collector is slow or down. Past it the oldest are dropped.",
-       "20000", {}, 100, 1000000},
-      {"ENDORIUMFORT_SIEM_BATCH_MAX", "siem", "pipeline", Kind::Int,
-       "Batch size",
-       "Events grouped into one delivery.",
-       "50", {}, 1, 1000},
-      {"ENDORIUMFORT_SIEM_RETRY_ATTEMPTS", "siem", "pipeline", Kind::Int,
-       "Retry attempts",
-       "Delivery attempts per batch before the events are given up on.",
-       "4", {}, 1, 20},
-      {"ENDORIUMFORT_SIEM_RETRY_BASE_MS", "siem", "pipeline", Kind::Int,
-       "First backoff (ms)",
-       "Delay before the second attempt; doubled for each one after.",
-       "1000", {}, 50, 60000},
-      {"ENDORIUMFORT_SIEM_RETRY_MAX_MS", "siem", "pipeline", Kind::Int,
-       "Backoff cap (ms)",
-       "Upper bound on the growing retry delay.",
-       "30000", {}, 50, 300000},
-      {"ENDORIUMFORT_SIEM_HEARTBEAT_SECONDS", "siem", "pipeline", Kind::Int,
-       "Heartbeat (s)",
-       "Interval of the integration.siem.heartbeat event, which lets a SOC alert on silence. 0 disables it.",
-       "300", {}, 0, 86400},
-      {"ENDORIUMFORT_SIEM_DRAIN_SECONDS", "siem", "pipeline", Kind::Int,
-       "Shutdown drain (s)",
-       "How long a shutdown keeps shipping the backlog before giving up.",
-       "5", {}, 0, 120},
-      {"ENDORIUMFORT_SIEM_SYSLOG_ENABLED", "siem", "syslog", Kind::Bool,
-       "Enabled",
-       "Ship audit events to a syslog collector.",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_SIEM_SYSLOG_HOST", "siem", "syslog", Kind::String,
-       "Collector host",
-       "Hostname or address of the syslog receiver.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SIEM_SYSLOG_PORT", "siem", "syslog", Kind::Int,
-       "Port",
-       "",
-       "514", {}, 1, 65535},
-      {"ENDORIUMFORT_SIEM_SYSLOG_PROTOCOL", "siem", "syslog", Kind::Enum,
-       "Transport",
-       "UDP confirms nothing: prefer TCP or TLS for a SOC.",
-       "udp", {"udp", "tcp", "tls"}, 0, 0},
-      {"ENDORIUMFORT_SIEM_SYSLOG_FORMAT", "siem", "syslog", Kind::Enum,
-       "Format",
-       "",
-       "rfc5424", {"rfc5424", "rfc3164"}, 0, 0},
-      {"ENDORIUMFORT_SIEM_SYSLOG_MESSAGE", "siem", "syslog", Kind::Enum,
-       "Message body",
-       "`cee` prefixes the JSON with an @cee: cookie, which VictoriaLogs and rsyslog expand back into log fields.",
-       "cee", {"cee", "json", "text"}, 0, 0},
-      {"ENDORIUMFORT_SIEM_SYSLOG_FRAMING", "siem", "syslog", Kind::Enum,
-       "Stream framing",
-       "TCP/TLS only. Octet counting (RFC 6587) cannot split a message in two.",
-       "octet", {"octet", "lf"}, 0, 0},
-      {"ENDORIUMFORT_SIEM_SYSLOG_FACILITY", "siem", "syslog", Kind::Int,
-       "Facility",
-       "RFC 5424 facility; 13 is `log audit`.",
-       "13", {}, 0, 23},
-      {"ENDORIUMFORT_SIEM_SYSLOG_APP_NAME", "siem", "syslog", Kind::String,
-       "APP-NAME",
-       "Syslog application name.",
-       "endoriumfort", {}, 0, 0},
-      {"ENDORIUMFORT_SIEM_SYSLOG_TLS_VERIFY", "siem", "syslog", Kind::Bool,
-       "Verify certificate",
-       "Checks the collector's certificate chain and its hostname. Turning this off accepts any certificate.",
-       "1", {}, 0, 0},
-      {"ENDORIUMFORT_SIEM_SYSLOG_CA_FILE", "siem", "syslog", Kind::String,
-       "CA bundle path",
-       "PEM file inside the container that signs the collector certificate. Empty uses the system CAs.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SIEM_SYSLOG_SERVER_NAME", "siem", "syslog", Kind::String,
-       "Expected certificate name",
-       "SNI and verification name, when it differs from the host.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SIEM_SYSLOG_MAX_BYTES", "siem", "syslog", Kind::Int,
-       "Max line bytes",
-       "Longer lines are truncated. Empty picks 8192 on UDP, 65000 on a stream.",
-       "", {}, 480, 1048576},
-      {"ENDORIUMFORT_SIEM_SYSLOG_CONNECT_TIMEOUT_MS", "siem", "syslog", Kind::Int,
-       "Connect timeout (ms)",
-       "Bounded so a collector behind a DROPping firewall cannot stall the worker.",
-       "5000", {}, 100, 60000},
-      {"ENDORIUMFORT_SIEM_SYSLOG_WRITE_TIMEOUT_MS", "siem", "syslog", Kind::Int,
-       "Write timeout (ms)",
-       "",
-       "10000", {}, 100, 120000},
-      {"ENDORIUMFORT_SIEM_WEBHOOK_ENABLED", "siem", "webhook", Kind::Bool,
-       "Enabled",
-       "POST each audit event as JSON.",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_SIEM_WEBHOOK_URL", "siem", "webhook", Kind::Url,
-       "URL",
-       "Full URL, query string included. VictoriaLogs: /insert/jsonline?_time_field=_time&_msg_field=_msg",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SIEM_WEBHOOK_TOKEN", "siem", "webhook", Kind::Secret,
-       "Bearer token",
-       "Sent as the Authorization header.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SIEM_WEBHOOK_NDJSON", "siem", "webhook", Kind::Bool,
-       "Batch as NDJSON",
-       "One request per batch, one JSON object per line. Required for /insert/jsonline to be efficient; a plain webhook usually wants one object per request.",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_SIEM_SPLUNK_ENABLED", "siem", "splunk", Kind::Bool,
-       "Enabled",
-       "Ship to a Splunk HTTP Event Collector.",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_SIEM_SPLUNK_URL", "siem", "splunk", Kind::Url,
-       "HEC URL",
-       "e.g. https://splunk:8088/services/collector",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SIEM_SPLUNK_TOKEN", "siem", "splunk", Kind::Secret,
-       "HEC token",
-       "",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SIEM_SPLUNK_INDEX", "siem", "splunk", Kind::String,
-       "Index",
-       "Target index. Empty uses the token's default.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SIEM_SENTINEL_ENABLED", "siem", "sentinel", Kind::Bool,
-       "Enabled",
-       "Microsoft Sentinel has no transport in this build; use the JSON webhook towards a Data Collector endpoint.",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_LDAP_ENABLED", "ldap", "connection", Kind::Bool,
-       "Enabled",
-       "Authenticate users against the directory.",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_LDAP_HOST", "ldap", "connection", Kind::String,
-       "Host",
-       "Directory server. An ldap:// or ldaps:// URL is also accepted.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_LDAP_PORT", "ldap", "connection", Kind::Int,
-       "Port",
-       "Defaults to 389, or 636 when TLS is on.",
-       "", {}, 1, 65535},
-      {"ENDORIUMFORT_LDAP_USE_TLS", "ldap", "connection", Kind::Bool,
-       "LDAPS",
-       "Connect over TLS (port 636).",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_LDAP_STARTTLS", "ldap", "connection", Kind::Bool,
-       "StartTLS",
-       "Upgrade a plain connection to TLS.",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_LDAP_REQUIRE_CERT", "ldap", "connection", Kind::Bool,
-       "Verify certificate",
-       "Refuse a directory certificate that does not validate.",
-       "1", {}, 0, 0},
-      {"ENDORIUMFORT_LDAP_BASE_DN", "ldap", "identity", Kind::String,
-       "Base DN",
-       "e.g. dc=example,dc=com",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_LDAP_USER_ATTRIBUTE", "ldap", "identity", Kind::String,
-       "User attribute",
-       "Attribute holding the login name.",
-       "sAMAccountName", {}, 0, 0},
-      {"ENDORIUMFORT_LDAP_BIND_DN_TEMPLATE", "ldap", "identity", Kind::String,
-       "Bind DN template",
-       "e.g. uid={username},ou=people,dc=example,dc=com",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_LDAP_USER_TEMPLATE", "ldap", "identity", Kind::String,
-       "User template",
-       "Legacy alias for the bind DN template.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_LDAP_AD_DOMAIN", "ldap", "identity", Kind::String,
-       "Active Directory domain",
-       "Binds as {username}@domain.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_LDAP_DEFAULT_ROLE", "ldap", "roles", Kind::Enum,
-       "Default role",
-       "Role given to a directory user with no mapping.",
-       "operator", {"operator", "admin", "auditor"}, 0, 0},
-      {"ENDORIUMFORT_LDAP_SYNC_ROLE", "ldap", "roles", Kind::Bool,
-       "Sync role on login",
-       "Re-apply the mapped role at each login.",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_LDAP_ROLE_MAP", "ldap", "roles", Kind::Csv,
-       "Role map",
-       "Comma-separated group=role pairs.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_LDAP_ROLE_ADMIN_MATCHERS", "ldap", "roles", Kind::Csv,
-       "Admin matchers",
-       "Comma-separated patterns granting the admin role.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_LDAP_ROLE_AUDITOR_MATCHERS", "ldap", "roles", Kind::Csv,
-       "Auditor matchers",
-       "Comma-separated patterns granting the auditor role.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_ITSM_PROVIDER", "itsm", "general", Kind::Enum,
-       "Provider",
-       "Ticketing system checked before a session opens. Empty picks the first enabled one.",
-       "", {"servicenow", "jira"}, 0, 0},
-      {"ENDORIUMFORT_ITSM_FAIL_MODE", "itsm", "general", Kind::Enum,
-       "When unreachable",
-       "fail-closed refuses the session when the ticketing system cannot be reached.",
-       "fail-closed", {"fail-open", "fail-closed"}, 0, 0},
-      {"ENDORIUMFORT_ITSM_SERVICENOW_ENABLED", "itsm", "servicenow", Kind::Bool,
-       "Enabled",
-       "",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_ITSM_SERVICENOW_URL", "itsm", "servicenow", Kind::Url,
-       "Instance URL",
-       "e.g. https://example.service-now.com",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_ITSM_SERVICENOW_USER", "itsm", "servicenow", Kind::String,
-       "User",
-       "",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_ITSM_SERVICENOW_PASSWORD", "itsm", "servicenow", Kind::Secret,
-       "Password",
-       "",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_ITSM_JIRA_ENABLED", "itsm", "jira", Kind::Bool,
-       "Enabled",
-       "",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_ITSM_JIRA_URL", "itsm", "jira", Kind::Url,
-       "Base URL",
-       "e.g. https://example.atlassian.net",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_ITSM_JIRA_USER", "itsm", "jira", Kind::String,
-       "User",
-       "Account e-mail for the API token.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_ITSM_JIRA_TOKEN", "itsm", "jira", Kind::Secret,
-       "API token",
-       "",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_ENABLED", "sso", "general", Kind::Bool,
-       "OIDC enabled",
-       "",
-       "1", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_SAML_ENABLED", "sso", "general", Kind::Bool,
-       "SAML enabled",
-       "",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_DEFAULT_PROVIDER", "sso", "general", Kind::Enum,
-       "Default provider",
-       "Provider offered first on the login page.",
-       "keycloak", {"entra_id", "okta", "google_workspace", "keycloak", "saml_generic"}, 0, 0},
-      {"ENDORIUMFORT_SSO_ENTRA_ID_ENABLED", "sso", "general", Kind::Bool,
-       "Microsoft Entra ID enabled",
-       "",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OKTA_ENABLED", "sso", "general", Kind::Bool,
-       "Okta enabled",
-       "",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_GOOGLE_WORKSPACE_ENABLED", "sso", "general", Kind::Bool,
-       "Google Workspace enabled",
-       "",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_KEYCLOAK_ENABLED", "sso", "general", Kind::Bool,
-       "Keycloak enabled",
-       "",
-       "0", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_CLIENT_ID", "sso", "oidc", Kind::String,
-       "Client ID",
-       "Applies to every OIDC provider unless overridden.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_CLIENT_SECRET", "sso", "oidc", Kind::Secret,
-       "Client secret",
-       "Applies to every OIDC provider unless overridden.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_AUTHORIZATION_ENDPOINT", "sso", "oidc", Kind::Url,
-       "Authorization endpoint",
-       "Applies to every OIDC provider unless overridden.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_TOKEN_ENDPOINT", "sso", "oidc", Kind::Url,
-       "Token endpoint",
-       "Applies to every OIDC provider unless overridden.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_USERINFO_ENDPOINT", "sso", "oidc", Kind::Url,
-       "Userinfo endpoint",
-       "Applies to every OIDC provider unless overridden.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_REDIRECT_URI", "sso", "oidc", Kind::Url,
-       "Redirect URI",
-       "Must match the one registered with the provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_SCOPE", "sso", "oidc", Kind::String,
-       "Scope",
-       "Applies to every OIDC provider unless overridden.",
-       "openid profile email", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_ROLE_CLAIM", "sso", "oidc", Kind::String,
-       "Role claim",
-       "Claim carrying the user's role.",
-       "role", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_DEFAULT_ROLE", "sso", "oidc", Kind::Enum,
-       "Default role",
-       "Applies to every OIDC provider unless overridden.",
-       "operator", {"operator", "admin", "auditor"}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_SYNC_ROLE", "sso", "oidc", Kind::Bool,
-       "Sync role on login",
-       "Applies to every OIDC provider unless overridden.",
-       "1", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_ENTRA_ID_CLIENT_ID", "sso", "entra_id", Kind::String,
-       "Client ID",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_ENTRA_ID_CLIENT_SECRET", "sso", "entra_id", Kind::Secret,
-       "Client secret",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_ENTRA_ID_AUTHORIZATION_ENDPOINT", "sso", "entra_id", Kind::Url,
-       "Authorization endpoint",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_ENTRA_ID_TOKEN_ENDPOINT", "sso", "entra_id", Kind::Url,
-       "Token endpoint",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_ENTRA_ID_USERINFO_ENDPOINT", "sso", "entra_id", Kind::Url,
-       "Userinfo endpoint",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_ENTRA_ID_REDIRECT_URI", "sso", "entra_id", Kind::Url,
-       "Redirect URI",
-       "Must match the one registered with the provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_ENTRA_ID_SCOPE", "sso", "entra_id", Kind::String,
-       "Scope",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_ENTRA_ID_ROLE_CLAIM", "sso", "entra_id", Kind::String,
-       "Role claim",
-       "Claim carrying the user's role.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_ENTRA_ID_DEFAULT_ROLE", "sso", "entra_id", Kind::Enum,
-       "Default role",
-       "Overrides the shared OIDC value for this provider.",
-       "", {"operator", "admin", "auditor"}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_ENTRA_ID_SYNC_ROLE", "sso", "entra_id", Kind::Bool,
-       "Sync role on login",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_OKTA_CLIENT_ID", "sso", "okta", Kind::String,
-       "Client ID",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_OKTA_CLIENT_SECRET", "sso", "okta", Kind::Secret,
-       "Client secret",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_OKTA_AUTHORIZATION_ENDPOINT", "sso", "okta", Kind::Url,
-       "Authorization endpoint",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_OKTA_TOKEN_ENDPOINT", "sso", "okta", Kind::Url,
-       "Token endpoint",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_OKTA_USERINFO_ENDPOINT", "sso", "okta", Kind::Url,
-       "Userinfo endpoint",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_OKTA_REDIRECT_URI", "sso", "okta", Kind::Url,
-       "Redirect URI",
-       "Must match the one registered with the provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_OKTA_SCOPE", "sso", "okta", Kind::String,
-       "Scope",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_OKTA_ROLE_CLAIM", "sso", "okta", Kind::String,
-       "Role claim",
-       "Claim carrying the user's role.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_OKTA_DEFAULT_ROLE", "sso", "okta", Kind::Enum,
-       "Default role",
-       "Overrides the shared OIDC value for this provider.",
-       "", {"operator", "admin", "auditor"}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_OKTA_SYNC_ROLE", "sso", "okta", Kind::Bool,
-       "Sync role on login",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_GOOGLE_WORKSPACE_CLIENT_ID", "sso", "google_workspace", Kind::String,
-       "Client ID",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_GOOGLE_WORKSPACE_CLIENT_SECRET", "sso", "google_workspace", Kind::Secret,
-       "Client secret",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_GOOGLE_WORKSPACE_AUTHORIZATION_ENDPOINT", "sso", "google_workspace", Kind::Url,
-       "Authorization endpoint",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_GOOGLE_WORKSPACE_TOKEN_ENDPOINT", "sso", "google_workspace", Kind::Url,
-       "Token endpoint",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_GOOGLE_WORKSPACE_USERINFO_ENDPOINT", "sso", "google_workspace", Kind::Url,
-       "Userinfo endpoint",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_GOOGLE_WORKSPACE_REDIRECT_URI", "sso", "google_workspace", Kind::Url,
-       "Redirect URI",
-       "Must match the one registered with the provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_GOOGLE_WORKSPACE_SCOPE", "sso", "google_workspace", Kind::String,
-       "Scope",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_GOOGLE_WORKSPACE_ROLE_CLAIM", "sso", "google_workspace", Kind::String,
-       "Role claim",
-       "Claim carrying the user's role.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_GOOGLE_WORKSPACE_DEFAULT_ROLE", "sso", "google_workspace", Kind::Enum,
-       "Default role",
-       "Overrides the shared OIDC value for this provider.",
-       "", {"operator", "admin", "auditor"}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_GOOGLE_WORKSPACE_SYNC_ROLE", "sso", "google_workspace", Kind::Bool,
-       "Sync role on login",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_KEYCLOAK_CLIENT_ID", "sso", "keycloak", Kind::String,
-       "Client ID",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_KEYCLOAK_CLIENT_SECRET", "sso", "keycloak", Kind::Secret,
-       "Client secret",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_KEYCLOAK_AUTHORIZATION_ENDPOINT", "sso", "keycloak", Kind::Url,
-       "Authorization endpoint",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_KEYCLOAK_TOKEN_ENDPOINT", "sso", "keycloak", Kind::Url,
-       "Token endpoint",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_KEYCLOAK_USERINFO_ENDPOINT", "sso", "keycloak", Kind::Url,
-       "Userinfo endpoint",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_KEYCLOAK_REDIRECT_URI", "sso", "keycloak", Kind::Url,
-       "Redirect URI",
-       "Must match the one registered with the provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_KEYCLOAK_SCOPE", "sso", "keycloak", Kind::String,
-       "Scope",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_KEYCLOAK_ROLE_CLAIM", "sso", "keycloak", Kind::String,
-       "Role claim",
-       "Claim carrying the user's role.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_KEYCLOAK_DEFAULT_ROLE", "sso", "keycloak", Kind::Enum,
-       "Default role",
-       "Overrides the shared OIDC value for this provider.",
-       "", {"operator", "admin", "auditor"}, 0, 0},
-      {"ENDORIUMFORT_SSO_OIDC_KEYCLOAK_SYNC_ROLE", "sso", "keycloak", Kind::Bool,
-       "Sync role on login",
-       "Overrides the shared OIDC value for this provider.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_RBI_ALLOW_UPLOAD", "rbi", "transfer", Kind::Bool,
-       "Allow upload",
-       "Files from the operator into the isolated browser.",
-       "1", {}, 0, 0},
-      {"ENDORIUMFORT_RBI_ALLOW_DOWNLOAD", "rbi", "transfer", Kind::Bool,
-       "Allow download",
-       "Files out of the isolated browser.",
-       "1", {}, 0, 0},
-      {"ENDORIUMFORT_RBI_ALLOW_PASTE", "rbi", "transfer", Kind::Bool,
-       "Allow paste",
-       "Clipboard into the isolated browser.",
-       "1", {}, 0, 0},
-      {"ENDORIUMFORT_RBI_MAX_TRANSFER_MB", "rbi", "transfer", Kind::Int,
-       "Max transfer (MB)",
-       "0 means no limit.",
-       "0", {}, 0, 1048576},
-      {"ENDORIUMFORT_RBI_BLOCKED_EXTENSIONS", "rbi", "transfer", Kind::Csv,
-       "Blocked extensions",
-       "Comma-separated list, e.g. exe,dll,scr.",
-       "", {}, 0, 0},
-      {"ENDORIUMFORT_SSH_TRANSFER_MAX_UPLOAD_MB", "ssh", "general", Kind::Int,
-       "Max upload size (MB)",
-       "Largest file an operator may send to an SSH target over SFTP/SCP.",
-       "100", {}, 1, 10240},
-      {"ENDORIUMFORT_INTEGRATIONS_DELIVERY_MODE", "general", "general", Kind::Enum,
-       "Integration delivery mode",
-       "Default verdict when an integration cannot be reached.",
-       "fail-open", {"fail-open", "fail-closed"}, 0, 0},
-  };
-  return entries;
-}
 
-bool check(const std::string &key, const std::string &value, std::string &error) {
+bool check(const std::string &key, const std::string &value,
+           std::string &error) {
   const Descriptor *descriptor = find(key);
   if (!descriptor) {
     error = "unknown setting";
     return false;
   }
   if (value.empty()) return true;  // empty means "clear", always allowed
-  if (descriptor->kind == Kind::Secret && crypto::aes256_encrypt("probe").empty()) {
-    error = "no vault key configured: set ENDORIUMFORT_VAULT_KEY before storing a secret";
+  if (descriptor->kind == Kind::Secret &&
+      crypto::aes256_encrypt("probe").empty()) {
+    error =
+        "no vault key configured: set ENDORIUMFORT_VAULT_KEY before storing a "
+        "secret";
     return false;
   }
   return validate(*descriptor, value, error);
@@ -819,7 +364,8 @@ bool set(AppContext &ctx, const std::string &key, const std::string &value,
       // Storing a credential in the clear because the deployment forgot a key
       // is not a reasonable fallback.
       error =
-          "no vault key configured: set ENDORIUMFORT_VAULT_KEY before storing a secret";
+          "no vault key configured: set ENDORIUMFORT_VAULT_KEY before storing "
+          "a secret";
       return false;
     }
   }
@@ -830,7 +376,8 @@ bool set(AppContext &ctx, const std::string &key, const std::string &value,
   {
     std::lock_guard<std::mutex> lock(ctx.sqlite.mutex);
     auto stmt = ctx.sqlite.prepare(
-        "INSERT INTO integration_settings (key, value, is_secret, updated_at, updated_by) "
+        "INSERT INTO integration_settings (key, value, is_secret, updated_at, "
+        "updated_by) "
         "VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(key) DO UPDATE SET "
         "value = ?2, is_secret = ?3, updated_at = ?4, updated_by = ?5");
     if (!stmt) {
@@ -875,7 +422,8 @@ bool clear(AppContext &ctx, const std::string &key, const std::string &actor,
   }
   {
     std::lock_guard<std::mutex> lock(ctx.sqlite.mutex);
-    auto stmt = ctx.sqlite.prepare("DELETE FROM integration_settings WHERE key = ?1");
+    auto stmt =
+        ctx.sqlite.prepare("DELETE FROM integration_settings WHERE key = ?1");
     if (!stmt) {
       error = "database unavailable";
       return false;
@@ -912,7 +460,8 @@ std::vector<Resolved> resolve_all() {
       resolved.envShadowed = env_set;
       resolved.updatedAt = stored->second.updatedAt;
       resolved.updatedBy = stored->second.updatedBy;
-      if (descriptor.kind != Kind::Secret) resolved.value = stored->second.value;
+      if (descriptor.kind != Kind::Secret)
+        resolved.value = stored->second.value;
     } else if (env_set) {
       resolved.source = "env";
       resolved.configured = true;
@@ -920,7 +469,8 @@ std::vector<Resolved> resolve_all() {
     } else {
       resolved.source = "default";
       resolved.configured = !descriptor.defaultValue.empty();
-      if (descriptor.kind != Kind::Secret) resolved.value = descriptor.defaultValue;
+      if (descriptor.kind != Kind::Secret)
+        resolved.value = descriptor.defaultValue;
     }
     out.push_back(std::move(resolved));
   }

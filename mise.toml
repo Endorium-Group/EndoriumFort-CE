@@ -1,0 +1,235 @@
+# Toolchain and task runner. `mise install` then `mise tasks` to list operations.
+[settings]
+# Needed for [daemons] (PostgreSQL preset for the PG backend) and the task cache.
+experimental = true
+
+[tools]
+node = "26"
+go = "1.26"
+cmake = "latest"
+ninja = "latest"
+# Lint tools
+hk = "latest"
+pitchfork = "latest"
+packslip = "latest"
+"github:jdx/jactionlint" = "latest"
+"npm:dclint" = "latest"
+prettier = "latest"
+shellcheck = "latest"
+hadolint = "latest"
+"cargo:dockerfile-roast" = "latest"
+shellharden = "latest"
+shfmt = "latest"
+clang-format = "latest"
+taplo = "latest"
+gitleaks = "latest"
+
+# PostgreSQL for the PG storage backend: `mise run dev:pg`. Data stays in the
+# checkout; see `mise daemons --help`.
+[daemons.postgres]
+preset = "postgres"
+version = "18"
+options.database = "endoriumfort"
+
+[env]
+GOCACHE = "{{config_root}}/.gocache"
+# Per-developer dev license issuer (public keys), written by
+# scripts/gen-dev-license.sh. Gitignored; absent file = no local issuer.
+_.file = { path = "keys/dev/license-dev.env", redact = true }
+
+[tasks.install]
+description = "Install frontend dependencies"
+dir = "frontend"
+run = "npm ci"
+sources = ["package-lock.json", "package.json"]
+outputs = ["node_modules/.package-lock.json"]
+
+[tasks.setup]
+description = "First-time setup: frontend deps + git hooks (hk, run through mise)"
+depends = ["install"]
+run = "hk install --mise"
+
+[tasks."dev"]
+description = "Dev mode: fileshare + backend + frontend (hot reload), supervised by pitchfork"
+run = "pitchfork start --local"
+
+[tasks."dev:rebuild"]
+description = "Rebuild the dev backend (same build dir as the dev stack); pitchfork restarts it on the new binary"
+run = "cmake --build backend/build --parallel ${ENDORIUMFORT_BUILD_JOBS:-}"
+
+[tasks."dev:stop"]
+description = "Stop the dev stack"
+run = "pitchfork stop --local"
+
+[tasks."dev:logs"]
+description = "Follow dev stack logs (pass a daemon name to filter)"
+run = "pitchfork logs"
+
+[tasks.build]
+description = "Full build with smart versioning (commits/tags on change)"
+run = "./build-all.sh"
+
+[tasks."backend:build"]
+description = "Configure and build backend (EE)"
+run = [
+  "cmake -S backend -B backend/build -DBUILD_TESTING=ON -DENDORIUMFORT_PRO=ON",
+  "cmake --build backend/build",
+]
+# Incremental: skipped when nothing under these paths changed since the last
+# successful build. cmake itself is incremental too, so this only saves the
+# configure/no-op cost.
+sources = [
+  "backend/lib/**",
+  "backend/src/**",
+  "backend/tests/**",
+  "backend/CMakeLists.txt",
+]
+outputs = ["backend/build/endoriumfort_backend"]
+
+[tasks."backend:test"]
+description = "Run backend CTest suite"
+depends = ["backend:build"]
+run = "ctest --test-dir backend/build --output-on-failure"
+
+[tasks."backend:build:pg"]
+description = "Build the backend with the PostgreSQL storage backend (backend/build-pg, libpq from mise's postgres)"
+run = [
+  "cmake -S backend -B backend/build-pg -DENDORIUMFORT_PRO=ON -DENDORIUMFORT_POSTGRES=ON -DCMAKE_PREFIX_PATH=\"$(mise where postgres)\"",
+  "cmake --build backend/build-pg --target endoriumfort_backend",
+]
+sources = ["backend/lib/**", "backend/src/**", "backend/CMakeLists.txt"]
+outputs = ["backend/build-pg/endoriumfort_backend"]
+
+[tasks."dev:pg"]
+description = "Backend on PostgreSQL: starts the postgres daemon, builds backend/build-pg, serves on ENDORIUMFORT_PG_PORT (8081)"
+daemons = ["postgres"]
+depends = ["backend:build:pg"]
+dir = "backend/build-pg"
+run = '''
+ENDORIUMFORT_DB_DSN="$DATABASE_URL" \
+ENDORIUMFORT_PORT="${ENDORIUMFORT_PG_PORT:-8081}" \
+exec ./endoriumfort_backend
+'''
+
+[tasks."frontend:build"]
+description = "Build frontend"
+dir = "frontend"
+depends = ["install"]
+run = "npm run build"
+sources = [
+  "public/**",
+  "src/**",
+  "index.html",
+  "package-lock.json",
+  "package.json",
+  "vite.config.js",
+]
+outputs = ["dist/**"]
+
+[tasks."frontend:test"]
+description = "Frontend unit tests"
+dir = "frontend"
+depends = ["install"]
+run = "npm test"
+sources = ["src/**", "test/**", "package.json"]
+outputs = []
+
+[tasks."frontend:e2e"]
+description = "Frontend Playwright e2e"
+dir = "frontend"
+run = "npm run e2e"
+
+[tasks."agent:test"]
+description = "Agent Go tests"
+dir = "agent"
+run = "go test ./..."
+sources = ["**/*.go", "go.mod", "go.sum"]
+outputs = []
+
+[tasks."fileshare:test"]
+description = "Fileshare Go tests"
+dir = "fileshare"
+run = "go test ./..."
+sources = ["**/*.go", "go.mod", "go.sum"]
+outputs = []
+
+[tasks."appgate:test"]
+description = "Application access gate Go tests"
+dir = "appgate"
+run = "go test ./..."
+sources = ["**/*.go", "go.mod"]
+outputs = []
+
+[tasks."rdpgate:test"]
+description = "RDP gateway Go tests (standard library only)"
+dir = "rdpgate"
+run = "go test ./..."
+sources = ["**/*.go", "go.mod"]
+outputs = []
+
+[tasks."rdpgate:fuzz"]
+description = "Fuzz every RDP decoder (FUZZTIME, default 30s each)"
+dir = "rdpgate"
+run = '''
+for t in rdp:FuzzReadPDU rdp:FuzzConnectResponse rdp:FuzzConnectionConfirm rdp:FuzzDemandActive \
+  rdp:FuzzBitmapUpdate rdp:FuzzLicense rdp:FuzzTSRequest rdp:FuzzParseChallenge rdp:FuzzPlanar \
+  rdp:FuzzInterleaved rdp:FuzzCliprdr rdp:FuzzChannel rdp:FuzzPointer rdp:FuzzDynvc rdp:FuzzRail \
+  rdp:FuzzWindowOrders .:FuzzOrder .:FuzzInput; do
+  go test "./${t%%:*}" -run '^$' -fuzz="^${t#*:}\$" -fuzztime="${FUZZTIME:-30s}" || exit 1
+done
+'''
+
+[tasks.test]
+description = "All unit tests"
+depends = [
+  "backend:test",
+  "frontend:test",
+  "agent:test",
+  "fileshare:test",
+  "appgate:test",
+  "rdpgate:test",
+]
+
+[tasks.lint]
+description = "Run all hk checks on every file (mise puts the pinned linters on PATH)"
+run = "hk check --all"
+
+[tasks."lint:changelog"]
+description = "Release-gate rule locally: runtime changes vs origin/master need a CHANGELOG.md entry (pass another ref as arg)"
+run = "node scripts/checks/changelog-gate.mjs"
+
+[tasks."lint:fix"]
+description = "Run all hk fixers on every file"
+run = "hk fix --all"
+
+[tasks."ops:clear-db"]
+description = "Reset local dev state (removes dev SQLite DBs; --all also recordings and audit log)"
+run = "scripts/clear-db.sh"
+
+[tasks."ops:migrate-pg"]
+description = "Emit SQL migrating a SQLite store to PostgreSQL (review before applying)"
+run = "python3 scripts/migrate-sqlite-to-postgres.py"
+
+[tasks."ops:github-labels"]
+description = "Provision the shared GitHub label vocabulary (DRY_RUN=1 to preview)"
+run = "scripts/setup-github-labels.sh"
+
+[tasks."ops:apt-gpg"]
+description = "Generate the APT signing key and print the GitHub Actions secrets"
+run = "scripts/generate-apt-gpg-secrets.sh"
+
+[tasks."package:server-deb"]
+description = "Build the Community server .deb (Debian/Ubuntu with dpkg-deb)"
+run = "scripts/build-server-deb.sh"
+
+[tasks."prod"]
+description = "Production stack via docker compose: pass start|stop|restart|logs|status|pull|update|config"
+run = "./run-prod.sh"
+
+[tasks.ci]
+description = "What CI should gate on: lint + all unit tests (same commands as locally)"
+depends = ["lint", "test"]
+
+[tasks.graph]
+description = "Refresh knowledge graph (AST only)"
+run = "graphify update ."
