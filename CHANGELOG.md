@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+## 1.1.1 - Unreleased
+
+Maintenance release: it finishes the 1.1.0 publication (agent installers,
+Community apt packages) and makes CI spend as few GitHub minutes and as little
+storage as possible. No change to the server, console or agent behaviour.
+
+### Fixed — Community release and packages (#229, #243)
+
+- The Community export no longer stops on the vendored libssh2 sources: the
+  leak check now flags a private key only when a PEM header is followed by a
+  real key body, not a header quoted in code or documentation.
+- The Community apt packages build again: the `.deb` job installs the Go
+  toolchain the file share service needs.
+
+### Fixed — agent drive test on Windows (Enterprise, #267)
+
+- The macOS mount plan of `endoriumfort-agent drive` is built with POSIX
+  paths whatever the host, so its test also passes on Windows. No change for
+  users: the plan only runs on macOS.
+- The relay tests check Unix file permissions (0600/0700) only outside
+  Windows, where Go keeps only the read-only bit (#270). No code change.
+
+### CI — GitHub quotas (#241, #223, #222, #231)
+
+- Agent macOS and Windows jobs run only on pull requests into `master`, with
+  the `ci:all-os` label or by hand; release macOS installers only when the
+  repository variable `RELEASE_MACOS` is `true`.
+- Docker build records and SBOMs are no longer uploaded as artifacts;
+  Dependabot opens its pull requests against `dev`.
+- The rdpgate fuzz targets run a fixed number of executions, so a long
+  minimization no longer fails the job (`context deadline exceeded`).
+- The self-hosted runner image ships `envsubst`, needed to install cosign.
+- The signed EE offline tarball is attached to the release with retries, so
+  a slow upload from the self-hosted runner no longer leaves it missing (#264).
+
 ## 1.1.0 - 2026-11-26
 
 First release since 1.0.60 (the 1.0.61 tag was never published). Highlights:

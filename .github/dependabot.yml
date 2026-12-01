@@ -11,6 +11,9 @@ updates:
     directory: '/'
     schedule:
       interval: 'monthly'
+    # Into dev, like every change: a PR into master runs the Release Gate
+    # and CodeQL, and Dependabot PRs run on GitHub runners (#241).
+    target-branch: 'dev'
     groups:
       github-actions:
         update-types: ['minor', 'patch']
@@ -21,6 +24,9 @@ updates:
       - '/agent/gui'
     schedule:
       interval: 'monthly'
+    # Into dev, like every change: a PR into master runs the Release Gate
+    # and CodeQL, and Dependabot PRs run on GitHub runners (#241).
+    target-branch: 'dev'
     groups:
       go-modules:
         update-types: ['minor', 'patch']
@@ -31,6 +37,9 @@ updates:
       - '/frontend'
     schedule:
       interval: 'monthly'
+    # Into dev, like every change: a PR into master runs the Release Gate
+    # and CodeQL, and Dependabot PRs run on GitHub runners (#241).
+    target-branch: 'dev'
     groups:
       npm:
         update-types: ['minor', 'patch']
@@ -41,6 +50,9 @@ updates:
       - '/fileshare'
     schedule:
       interval: 'monthly'
+    # Into dev, like every change: a PR into master runs the Release Gate
+    # and CodeQL, and Dependabot PRs run on GitHub runners (#241).
+    target-branch: 'dev'
     groups:
       docker:
         update-types: ['minor', 'patch']

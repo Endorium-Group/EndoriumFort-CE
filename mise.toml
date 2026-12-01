@@ -168,14 +168,14 @@ sources = ["**/*.go", "go.mod"]
 outputs = []
 
 [tasks."rdpgate:fuzz"]
-description = "Fuzz every RDP decoder (FUZZTIME, default 30s each)"
+description = "Fuzz every RDP decoder (FUZZTIME, default 300000x executions each)"
 dir = "rdpgate"
 run = '''
 for t in rdp:FuzzReadPDU rdp:FuzzConnectResponse rdp:FuzzConnectionConfirm rdp:FuzzDemandActive \
   rdp:FuzzBitmapUpdate rdp:FuzzLicense rdp:FuzzTSRequest rdp:FuzzParseChallenge rdp:FuzzPlanar \
   rdp:FuzzInterleaved rdp:FuzzCliprdr rdp:FuzzChannel rdp:FuzzPointer rdp:FuzzDynvc rdp:FuzzRail \
   rdp:FuzzWindowOrders .:FuzzOrder .:FuzzInput; do
-  go test "./${t%%:*}" -run '^$' -fuzz="^${t#*:}\$" -fuzztime="${FUZZTIME:-30s}" || exit 1
+  go test "./${t%%:*}" -run '^$' -fuzz="^${t#*:}\$" -fuzztime="${FUZZTIME:-300000x}" -fuzzminimizetime=5s || exit 1
 done
 '''
 

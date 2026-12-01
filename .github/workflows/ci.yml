@@ -164,7 +164,9 @@ jobs:
   agent-build-test-macos:
     name: Agent Build & Test (macos-latest)
     needs: detect
-    if: ${{ !cancelled() && (needs.detect.result != 'success' || (needs.detect.outputs.has_agent == 'true' && needs.detect.outputs.agent == 'true')) }}
+    # GitHub-hosted (macOS bills 10x, Windows 2x): only on PRs into master,
+    # with the ci:all-os label, or by hand (#241).
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.base_ref == 'master' || contains(github.event.pull_request.labels.*.name, 'ci:all-os')) && (needs.detect.result != 'success' || (needs.detect.outputs.has_agent == 'true' && needs.detect.outputs.agent == 'true')) }}
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -188,7 +190,9 @@ jobs:
   agent-build-test-windows:
     name: Agent Build & Test (windows-latest)
     needs: detect
-    if: ${{ !cancelled() && (needs.detect.result != 'success' || (needs.detect.outputs.has_agent == 'true' && needs.detect.outputs.agent == 'true')) }}
+    # GitHub-hosted (macOS bills 10x, Windows 2x): only on PRs into master,
+    # with the ci:all-os label, or by hand (#241).
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.base_ref == 'master' || contains(github.event.pull_request.labels.*.name, 'ci:all-os')) && (needs.detect.result != 'success' || (needs.detect.outputs.has_agent == 'true' && needs.detect.outputs.agent == 'true')) }}
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -297,8 +301,11 @@ jobs:
         working-directory: rdpgate
         run: |
           # package:target — the RDP decoders, then what the bastion sends.
+          # A run counted in executions, not seconds: a time-bound run that ends
+          # while Go is still minimizing a new input fails with "context deadline
+          # exceeded" (#222); -fuzzminimizetime caps that minimization (default 60 s).
           for t in rdp:FuzzReadPDU rdp:FuzzConnectResponse rdp:FuzzConnectionConfirm rdp:FuzzDemandActive \
             rdp:FuzzBitmapUpdate rdp:FuzzLicense rdp:FuzzTSRequest rdp:FuzzParseChallenge rdp:FuzzPlanar \
             rdp:FuzzInterleaved rdp:FuzzCliprdr rdp:FuzzChannel rdp:FuzzPointer rdp:FuzzDynvc .:FuzzOrder .:FuzzInput; do
-            mise exec -- go test "./${t%%:*}" -run '^$' -fuzz="^${t#*:}\$" -fuzztime=30s
+            mise exec -- go test "./${t%%:*}" -run '^$' -fuzz="^${t#*:}\$" -fuzztime=300000x -fuzzminimizetime=5s
           done

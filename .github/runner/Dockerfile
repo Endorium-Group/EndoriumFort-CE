@@ -15,7 +15,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # What the workflows expect to find on ubuntu-latest and do not install
 # themselves, plus the runner's own dependencies (installdependencies.sh).
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      sudo ca-certificates curl wget git git-lfs jq unzip zip xz-utils zstd gh openssl sqlite3 \
+      sudo ca-certificates curl wget git git-lfs jq unzip zip xz-utils zstd gh openssl sqlite3 gettext-base \
       gnupg lsb-release software-properties-common \
       build-essential cmake pkg-config python3 python3-pip python3-venv \
       docker.io docker-buildx docker-compose-v2 \

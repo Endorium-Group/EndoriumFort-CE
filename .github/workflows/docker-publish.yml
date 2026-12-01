@@ -17,6 +17,9 @@ permissions:
   id-token: write
 
 env:
+  # docker/build-push-action uploads a build record as an artifact by
+  # default; it counts against the Actions storage quota (#241).
+  DOCKER_BUILD_RECORD_UPLOAD: 'false'
   # Docker Hub stays under the personal namespace (pushed with DOCKERHUB_* secrets).
   DOCKERHUB_REPO: nergyr/endoriumfort
   # GHCR must match the OWNER that runs the workflow: the automatic GITHUB_TOKEN can
