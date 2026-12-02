@@ -40,7 +40,7 @@ command -v go >/dev/null || {
 FILES_BIN="$BUILD_DIR/endoriumfort-files"
 echo "== Building file share service =="
 (cd "$ROOT_DIR/fileshare" && CGO_ENABLED=0 GOOS=linux GOARCH="$ARCH" \
-	go build -trimpath -ldflags="-s -w" -o "$FILES_BIN" .)
+	go build -trimpath -buildvcs=false -ldflags="-s -w" -o "$FILES_BIN" .)
 
 # 4. Assemble package tree
 WORK="$(mktemp -d)"

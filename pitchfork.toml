@@ -1,4 +1,5 @@
-#:schema https://pitchfork.jdx.dev/schema.json
+# Schema: https://pitchfork.jdx.dev/schema.json (deliberately not a taplo schema
+# directive: taplo would download it on every lint and fail offline, #269).
 # Dev stack: file share service + backend + Vite frontend (hot reload).
 # Replaces the former run-dev.sh. Start with `mise run dev`, see docs/development.md.
 #

@@ -127,8 +127,10 @@ git push -u origin master
   SLSA provenance). This workflow lives in the public core repo.
 - **EE (private)** — `.github/workflows/ee-release.yml` builds `EDITION=enterprise`,
   exports the image with `docker save | gzip`, signs it with `cosign sign-blob`,
-  and attaches the `.tar.gz` + `.sha256` + `.bundle.json` (Sigstore bundle) to a
-  private release.
+  and attaches the `.sha256` + `.bundle.json` (Sigstore bundle) to a private
+  release. The `.tar.gz` itself (~1.8 GB) is not attached: it is kept on the
+  self-hosted runner in `<runner work>/<repo>/_releases/ee-<v>/` and the vendor
+  delivers it to customers directly (#277).
   Customers install offline:
   ```bash
   cosign verify-blob --bundle endoriumfort-ee-<v>.tar.gz.bundle.json \

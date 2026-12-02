@@ -15,11 +15,23 @@ ENV DEBIAN_FRONTEND=noninteractive
 # What the workflows expect to find on ubuntu-latest and do not install
 # themselves, plus the runner's own dependencies (installdependencies.sh).
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      sudo ca-certificates curl wget git git-lfs jq unzip zip xz-utils zstd gh openssl sqlite3 gettext-base \
+      sudo ca-certificates curl wget git git-lfs jq unzip zip xz-utils zstd openssl sqlite3 gettext-base \
       gnupg lsb-release software-properties-common \
       build-essential cmake pkg-config python3 python3-pip python3-venv \
       docker.io docker-buildx docker-compose-v2 \
       libicu74 libkrb5-3 liblttng-ust1t64 libssl3t64 zlib1g \
+    && rm -rf /var/lib/apt/lists/*
+
+# GitHub CLI from GitHub's own apt repository: Ubuntu's gh (2.45) has no
+# `gh attestation`, which jdx/packslip needs to sign the agent release (#281).
+RUN install -d -m 0755 /etc/apt/keyrings \
+    && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+       -o /etc/apt/keyrings/githubcli-archive-keyring.gpg \
+    && chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+       > /etc/apt/sources.list.d/github-cli.list \
+    && apt-get update && apt-get install -y --no-install-recommends gh \
+    && gh attestation --help >/dev/null \
     && rm -rf /var/lib/apt/lists/*
 
 # Same uid as the host user, so files written in the workspace stay theirs;

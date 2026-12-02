@@ -19,7 +19,7 @@ Choisissez **une** des trois façons.
 
 ### Mini PC
 
-1. Téléchargez l'image `endoriumfort-relay-<version>-amd64.img.xz` (page des versions).
+1. Récupérez l'image `endoriumfort-relay-<version>-amd64.img.xz` auprès de votre fournisseur EndoriumFort (trop lourde pour la page des versions, qui ne publie que son empreinte `.img.xz.sha256`). Vérifiez-la : `sha256sum -c endoriumfort-relay-<version>-amd64.img.xz.sha256`.
 2. Écrivez-la sur une clé USB de 4 Go ou plus, ou directement sur le disque du mini PC, avec [balenaEtcher](https://etcher.balena.io/) (ou Rufus sous Windows). Le fichier `.xz` s'utilise tel quel.
 3. Branchez la clé et le câble réseau sur le mini PC, allumez-le. Si besoin, choisissez la clé dans le menu de démarrage du PC (souvent **F12**, **F11** ou **Échap**). Le *Secure Boot* peut rester activé.
 4. Au bout d'une minute, l'écran affiche l'adresse de la page du relais, par exemple `http://192.168.1.42:8080`. Sans écran : `http://endoriumfort-relay.local:8080` fonctionne depuis la plupart des ordinateurs.

@@ -2,7 +2,57 @@
 
 ## Unreleased
 
-## 1.1.1 - Unreleased
+## 1.1.2 - 2026-12-02
+
+Corrective release: what the 1.1.1 publication could not deliver. The main
+EE container image and the Community apt packages are published again; the
+EE offline tarball and the relay Mini PC image are delivered by the vendor
+(the release carries their checksums and signatures). No change to the
+server or console behaviour.
+
+### CI — fewer billed agent jobs (#279)
+
+- The macOS and Windows agent tests and installers no longer start on a pull
+  request into `master` that only changes CI files: they need a change under
+  `agent/` (or that OS's packaging), the `ci:all-os` label or a manual run.
+
+### Fixed — EE container image publication (Enterprise, #288)
+
+- The main image job may run 4 hours on the self-hosted runner: pushing the
+  image to Docker Hub and GHCR took longer than the 60-minute limit, so the
+  EE `:1.1.1` image was not published (use the 1.1.2 image).
+
+### Changed — EE offline tarball delivery (Enterprise, #277)
+
+- The EE release now carries only the offline tarball's checksum and Cosign
+  signature. The tarball itself (~1.8 GB) could not be uploaded from the
+  self-hosted runner (1.1.0 and 1.1.1 lack it): the vendor delivers it, and
+  `cosign verify-blob` then `docker load` work as before.
+
+### Changed — relay Mini PC image delivery (Enterprise, #286)
+
+- The relay Mini PC image (~217 MB) is no longer attached to the GitHub
+  release, which carries only its `.sha256`: the vendor delivers the image
+  (it could not be uploaded for 1.1.1). The quick start guide says so.
+
+### CI — self-hosted runner GitHub CLI (#281)
+
+- The runner image installs `gh` from GitHub's apt repository: Ubuntu's
+  version lacks `gh attestation`, so the agent release manifest could not be
+  signed and the Linux agent packages were skipped (1.1.1).
+
+### Fixed — Community apt packages build (#274)
+
+- The `.deb` build compiles the file share service with `-buildvcs=false`:
+  in the CI container, git refused the checkout and Go stopped with
+  `error obtaining VCS status`.
+
+### Fixed — CI lint offline (#269)
+
+- Lint no longer downloads the `pitchfork.toml` schema, so a slow network no
+  longer fails it (#269).
+
+## 1.1.1 - 2026-12-01
 
 Maintenance release: it finishes the 1.1.0 publication (agent installers,
 Community apt packages) and makes CI spend as few GitHub minutes and as little
