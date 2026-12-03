@@ -1,0 +1,189 @@
+{{/* Values blocks added after the first release. Reached through `default
+     dict` so an upgrade run with --reuse-values, which replaces the chart's
+     defaults with the previous release's values and therefore knows nothing of
+     a newer block, renders as "feature off" instead of failing on a nil
+     pointer. */}}
+{{- if (.Values.appgate | default dict).enabled }}
+{{- $name := include "endoriumfort.appgate.fullname" . }}
+{{- if not .Values.appgate.existingSecret }}
+{{- /* Keep the ticket key across upgrades: reuse the one already in the cluster. */}}
+{{- $existing := lookup "v1" "Secret" .Release.Namespace (printf "%s-key" $name) }}
+{{- $key := .Values.appgate.secret }}
+{{- if and (not $key) $existing }}
+{{- $key = index $existing.data "ENDORIUMFORT_APPGATE_SECRET" | b64dec }}
+{{- end }}
+{{- if not $key }}
+{{- $key = randAlphaNum 64 }}
+{{- end }}
+{{- if lt (len $key) 32 }}
+{{- fail "appgate.secret must be at least 32 characters" }}
+{{- end }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}-key
+  labels:
+    {{- include "endoriumfort.appgate.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+type: Opaque
+stringData:
+  ENDORIUMFORT_APPGATE_SECRET: {{ $key | quote }}
+---
+{{- end }}
+{{- if and .Values.appgate.persistence.enabled (not .Values.appgate.persistence.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}-data
+  labels:
+    {{- include "endoriumfort.appgate.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - {{ .Values.appgate.persistence.accessMode | quote }}
+  resources:
+    requests:
+      storage: {{ .Values.appgate.persistence.size | quote }}
+  {{- if .Values.appgate.persistence.storageClass }}
+  storageClassName: {{ .Values.appgate.persistence.storageClass | quote }}
+  {{- end }}
+---
+{{- end }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "endoriumfort.appgate.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: appgate
+      port: 8091
+      targetPort: appgate
+      protocol: TCP
+  selector:
+    {{- include "endoriumfort.appgate.selectorLabels" . | nindent 4 }}
+---
+# Application access gate: published web applications on
+# <subdomain>.<appgate.domain>. The bastion's nginx terminates the wildcard
+# virtual host and hands it to the gate, which trades the bastion's single-use
+# ticket for a cookie and relays the application. Non-root, read-only root
+# filesystem, no capabilities, no service account token.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "endoriumfort.appgate.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "endoriumfort.appgate.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "endoriumfort.appgate.selectorLabels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: appgate
+          image: {{ include "endoriumfort.appgate.image" . | quote }}
+          imagePullPolicy: {{ .Values.appgate.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: appgate
+              containerPort: 8091
+              protocol: TCP
+          env:
+            - name: TZ
+              value: {{ .Values.config.timezone | quote }}
+            - name: ENDORIUMFORT_APPGATE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "endoriumfort.appgate.secretName" . }}
+                  key: ENDORIUMFORT_APPGATE_SECRET
+            - name: EF_APP_DOMAIN
+              value: {{ .Values.appgate.domain | quote }}
+            # Signed /internal/appgate/* calls go straight to the backend port.
+            - name: EF_APP_BASTION_URL
+              value: {{ printf "http://%s:%v" (include "endoriumfort.internal.host" .) .Values.config.backendPort | quote }}
+            - name: EF_APP_TLS_SKIP_VERIFY
+              value: {{ ternary "1" "0" .Values.appgate.tlsSkipVerify | quote }}
+          readinessProbe:
+            httpGet:
+              path: /__ef/healthz
+              port: appgate
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /__ef/healthz
+              port: appgate
+            periodSeconds: 30
+          {{- with .Values.appgate.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          {{- if .Values.appgate.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.appgate.persistence.existingClaim | default (printf "%s-data" $name) }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- if .Values.appgate.networkPolicy.enabled }}
+---
+# Only the bastion pod (its nginx) may reach the gate. Egress stays open: the
+# gate reaches the published applications and the bastion's backend.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "endoriumfort.appgate.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "endoriumfort.appgate.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "endoriumfort.selectorLabels" . | nindent 14 }}
+      ports:
+        - port: 8091
+          protocol: TCP
+{{- end }}
+{{- end }}

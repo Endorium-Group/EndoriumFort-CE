@@ -39,4 +39,21 @@ spec:
                   number: {{ $svcPort }}
           {{- end }}
     {{- end }}
+    {{- $ag := .Values.appgate | default dict }}
+    {{- if and $ag.enabled $ag.domain (($ag.ingress | default dict).enabled) }}
+    # Published applications (#132, #296): <subdomain>.<appgate.domain> goes to
+    # the bastion, whose nginx serves the wildcard virtual host and hands it to
+    # the gate. Needs a wildcard DNS record (and a wildcard certificate in
+    # ingress.tls, e.g. from cert-manager DNS-01).
+    - host: {{ printf "*.%s" $ag.domain | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $fullName }}
+                port:
+                  number: {{ $svcPort }}
+    {{- end }}
 {{- end }}

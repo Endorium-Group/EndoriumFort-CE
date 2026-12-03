@@ -1,0 +1,25 @@
+{{- if include "endoriumfort.gateways.enabled" . }}
+# Cluster-internal ports of the bastion (#296), never published whatever
+# service.type is: the backend for the gate's signed /internal/appgate/* calls,
+# and the relay CONNECT proxy that rdpgate and appgate use for resources behind
+# a relay (each CONNECT carries a token the bastion signed for one session).
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "endoriumfort.internal.fullname" . }}
+  labels:
+    {{- include "endoriumfort.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: backend
+      port: {{ .Values.config.backendPort }}
+      targetPort: {{ .Values.config.backendPort }}
+      protocol: TCP
+    - name: relay-proxy
+      port: 8093
+      targetPort: 8093
+      protocol: TCP
+  selector:
+    {{- include "endoriumfort.selectorLabels" . | nindent 4 }}
+{{- end }}

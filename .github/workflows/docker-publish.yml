@@ -32,16 +32,22 @@ env:
   # Application access gate (appgate/), direct web access to published apps.
   DOCKERHUB_APPGATE_REPO: nergyr/endoriumfort-appgate
   GHCR_APPGATE_REPO: ghcr.io/endorium-group/endoriumfort-appgate
+  # Browser RDP gateway (rdpgate/, Enterprise only: absent from the CE tree).
+  DOCKERHUB_RDPGATE_REPO: nergyr/endoriumfort-rdpgate
+  GHCR_RDPGATE_REPO: ghcr.io/endorium-group/endoriumfort-rdpgate
   # Pinned CEF for the RBI "tiles" helper (see the Dockerfile rbi-cef stages).
   CEF_VERSION: 154.0.32+g682c378+chromium-154.0.8037.58
   RBI_CEF_REV: '1'
 
+# Publishing jobs run on GitHub-hosted runners: the self-hosted runner's
+# uplink (~0.5 Mbit/s) could not push the images, even in 4 hours (#288, #294).
+# This workflow only runs on tags and by hand (~30 billed minutes a release).
 jobs:
   # Detect the edition: the public core repo has no pro/ overlay (Community),
   # the private repo does (Enterprise). hashFiles() is only valid in a step, so
   # we expose the result as a job output consumed via the `needs` context.
   detect:
-    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.LINUX_RUNNER && fromJSON(vars.LINUX_RUNNER) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
       community: ${{ steps.check.outputs.community }}
@@ -66,11 +72,8 @@ jobs:
     #  - public CE repo (no pro/)     → premium-free Community image at
     #    :<ver>-ce / :community for source purists.
     # Edition + tags are auto-selected in the meta step.
-    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.LINUX_RUNNER && fromJSON(vars.LINUX_RUNNER) || 'ubuntu-latest' }}
-    # The ~2 GB image goes to two registries: from the self-hosted runner's
-    # uplink that took over 60 min (1.1.1, #288). 240 min there; GitHub-hosted
-    # runners keep 60 (billed minutes).
-    timeout-minutes: ${{ fromJSON(github.actor != 'dependabot[bot]' && vars.LINUX_RUNNER && '240' || '60') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -176,6 +179,7 @@ jobs:
         env:
           SRC_HASH: ${{ hashFiles('backend/tools/rbi-cef/**') }}
         run: |
+          set -o pipefail
           TAG="$(printf '%s|%s|%s' "$CEF_VERSION" "$SRC_HASH" "$RBI_CEF_REV" | sha256sum | cut -c1-16)"
           IMAGE="${{ env.GHCR_REPO }}-rbi-cef:${TAG}"
           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
@@ -281,8 +285,8 @@ jobs:
           HAS_DOCKERHUB: ${{ steps.dockerhub.outputs.enabled }}
         run: |
           verify_signature() {
-            local image_ref="$1"
-            for i in {1..12}; do  # back off, ~5 min: registries can be slow to serve it
+            local image_ref="$1" tries="${2:-12}" i
+            for ((i = 1; i <= tries; i++)); do  # back off: registries can be slow to serve it
               if cosign verify --certificate-identity-regexp ".*" \
                 --certificate-oidc-issuer-regexp ".*" \
                 "$image_ref" >/dev/null; then
@@ -293,10 +297,11 @@ jobs:
             return 1
           }
 
-          if [[ "$HAS_DOCKERHUB" == "true" ]]; then
-            verify_signature "${{ env.DOCKERHUB_REPO }}@${DIGEST}"
-          fi
           verify_signature "${{ env.GHCR_REPO }}@${DIGEST}"
+          # Docker Hub lists fresh signatures late (#293): warn, do not fail.
+          if [[ "$HAS_DOCKERHUB" == "true" ]] && ! verify_signature "${{ env.DOCKERHUB_REPO }}@${DIGEST}" 24; then
+            echo "::warning title=Docker Hub signature not served yet::no signature found on ${{ env.DOCKERHUB_REPO }}@${DIGEST} after ~10 min (#293)"
+          fi
 
       - name: Verify container image attestations
         env:
@@ -304,8 +309,8 @@ jobs:
           HAS_DOCKERHUB: ${{ steps.dockerhub.outputs.enabled }}
         run: |
           verify_attestation() {
-            local image_ref="$1"
-            for i in {1..12}; do  # back off, ~5 min: registries can be slow to serve it
+            local image_ref="$1" tries="${2:-12}" i
+            for ((i = 1; i <= tries; i++)); do  # back off: registries can be slow to serve it
               if cosign verify-attestation --certificate-identity-regexp ".*" \
                 --certificate-oidc-issuer-regexp ".*" \
                 --type slsaprovenance \
@@ -323,10 +328,10 @@ jobs:
             return 1
           }
 
-          if [[ "$HAS_DOCKERHUB" == "true" ]]; then
-            verify_attestation "${{ env.DOCKERHUB_REPO }}@${DIGEST}"
-          fi
           verify_attestation "${{ env.GHCR_REPO }}@${DIGEST}"
+          if [[ "$HAS_DOCKERHUB" == "true" ]] && ! verify_attestation "${{ env.DOCKERHUB_REPO }}@${DIGEST}" 24; then
+            echo "::warning title=Docker Hub attestation not served yet::no attestation found on ${{ env.DOCKERHUB_REPO }}@${DIGEST} after ~10 min (#293)"
+          fi
 
       - name: Image digest
         run: echo "Image pushed with digest ${{ steps.build_push.outputs.digest }}"
@@ -336,7 +341,7 @@ jobs:
   # CE repo) so one DOCKER_TAG selects matching images in the compose files.
   build-files:
     needs: detect
-    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.LINUX_RUNNER && fromJSON(vars.LINUX_RUNNER) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - name: Checkout code
@@ -424,17 +429,27 @@ jobs:
           if [[ "$HAS_DOCKERHUB" == "true" ]]; then refs+=("${{ env.DOCKERHUB_FILES_REPO }}@${DIGEST}"); fi
           for ref in "${refs[@]}"; do
             cosign sign --yes "$ref"
+          done
+          # GHCR serves a fresh signature at once: a failure there fails the job.
+          # Docker Hub lists it as an OCI referrer only after a delay that went
+          # past 5 min in 1.1.2 (#293): wait up to ~10 min, then only warn —
+          # the signature is there, and GHCR already proved it verifies.
+          for ref in "${refs[@]}"; do
+            tries=12; [[ "$ref" == ghcr.io/* ]] || tries=24
             ok=false
-            # Docker Hub can take minutes to serve a fresh signature (v1.0.58
-            # needed a retry, v1.0.59 ran out after 40 s): back off, ~5 min.
-            for i in {1..12}; do
+            for ((i = 1; i <= tries; i++)); do
               if cosign verify --certificate-identity-regexp ".*" \
                 --certificate-oidc-issuer-regexp ".*" "$ref" >/dev/null; then
                 ok=true; break
               fi
               sleep $(( i * 5 < 30 ? i * 5 : 30 ))
             done
-            $ok || { echo "signature verification failed for $ref" >&2; exit 1; }
+            if ! $ok; then
+              if [[ "$ref" == ghcr.io/* ]]; then
+                echo "signature verification failed for $ref" >&2; exit 1
+              fi
+              echo "::warning title=Docker Hub signature not served yet::cosign verify ${ref} found no signature after ~10 min (Docker Hub lists referrers late, #293)"
+            fi
           done
 
       # A new GHCR package starts PRIVATE, and the API cannot change that: a
@@ -464,7 +479,7 @@ jobs:
   # CE repo) so one DOCKER_TAG selects matching images in the compose files.
   build-appgate:
     needs: detect
-    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.LINUX_RUNNER && fromJSON(vars.LINUX_RUNNER) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - name: Checkout code
@@ -553,17 +568,27 @@ jobs:
           if [[ "$HAS_DOCKERHUB" == "true" ]]; then refs+=("${{ env.DOCKERHUB_APPGATE_REPO }}@${DIGEST}"); fi
           for ref in "${refs[@]}"; do
             cosign sign --yes "$ref"
+          done
+          # GHCR serves a fresh signature at once: a failure there fails the job.
+          # Docker Hub lists it as an OCI referrer only after a delay that went
+          # past 5 min in 1.1.2 (#293): wait up to ~10 min, then only warn —
+          # the signature is there, and GHCR already proved it verifies.
+          for ref in "${refs[@]}"; do
+            tries=12; [[ "$ref" == ghcr.io/* ]] || tries=24
             ok=false
-            # Docker Hub can take minutes to serve a fresh signature (v1.0.58
-            # needed a retry, v1.0.59 ran out after 40 s): back off, ~5 min.
-            for i in {1..12}; do
+            for ((i = 1; i <= tries; i++)); do
               if cosign verify --certificate-identity-regexp ".*" \
                 --certificate-oidc-issuer-regexp ".*" "$ref" >/dev/null; then
                 ok=true; break
               fi
               sleep $(( i * 5 < 30 ? i * 5 : 30 ))
             done
-            $ok || { echo "signature verification failed for $ref" >&2; exit 1; }
+            if ! $ok; then
+              if [[ "$ref" == ghcr.io/* ]]; then
+                echo "signature verification failed for $ref" >&2; exit 1
+              fi
+              echo "::warning title=Docker Hub signature not served yet::cosign verify ${ref} found no signature after ~10 min (Docker Hub lists referrers late, #293)"
+            fi
           done
 
       # A new GHCR package starts PRIVATE, and the API cannot change that: a
@@ -586,5 +611,146 @@ jobs:
           else
             MSG="${GHCR_APPGATE_REPO} is not publicly pullable (HTTP ${CODE}). Make the package public once (Package settings > Change visibility), or give the Helm release an imagePullSecret."
             echo "::warning title=File share image is private::${MSG}"
+            echo "### :warning: ${MSG}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # Browser RDP gateway image (rdpgate/, #113, Enterprise). Same <ver> / latest
+  # tags as the bastion image; the CE tree has no rdpgate/, so it is skipped
+  # there. Deployed by docker-compose.rdp.yml and the Helm chart (#296).
+  build-rdpgate:
+    needs: detect
+    if: ${{ needs.detect.outputs.community != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Detect Docker Hub credentials
+        id: dockerhub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [[ -n "$DOCKERHUB_USERNAME" && -n "$DOCKERHUB_TOKEN" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: Extract metadata
+        id: meta
+        env:
+          HAS_DOCKERHUB: ${{ steps.dockerhub.outputs.enabled }}
+          COMMUNITY: ${{ needs.detect.outputs.community }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if [[ "$COMMUNITY" == "true" ]]; then SUFFIX="-ce"; MOVING=community; else SUFFIX=""; MOVING=latest; fi
+          if [[ "${{ github.event_name }}" == "push" && "${{ github.ref_type }}" == "tag" ]]; then
+            VERSION="${GITHUB_REF#refs/tags/v}"
+            TAGS=("${VERSION}${SUFFIX}" "${MOVING}")
+          else
+            VERSION="${INPUT_TAG:-latest}"
+            TAGS=("${VERSION}${SUFFIX}")
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          {
+            echo "tags<<EOF"
+            for tag in "${TAGS[@]}"; do
+              if [[ "$HAS_DOCKERHUB" == "true" ]]; then echo "${{ env.DOCKERHUB_RDPGATE_REPO }}:${tag}"; fi
+              echo "${{ env.GHCR_RDPGATE_REPO }}:${tag}"
+            done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Login to Docker Hub
+        if: ${{ steps.dockerhub.outputs.enabled == 'true' }}
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ vars.GHCR_USER || github.actor }}
+          password: ${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        id: build_push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: rdpgate
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: ${{ github.ref_type != 'tag' && 'type=gha,scope=rdpgate' || '' }}
+          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max,scope=rdpgate' || '' }}
+          labels: |
+            org.opencontainers.image.title=EndoriumFort RDP gateway
+            org.opencontainers.image.description=Browser RDP gateway for the EndoriumFort bastion
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.source=https://github.com/Endorium-Group/EndoriumFort-CE
+            org.opencontainers.image.vendor=Endorium-Group
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign and verify (keyless)
+        env:
+          DIGEST: ${{ steps.build_push.outputs.digest }}
+          HAS_DOCKERHUB: ${{ steps.dockerhub.outputs.enabled }}
+        run: |
+          refs=("${{ env.GHCR_RDPGATE_REPO }}@${DIGEST}")
+          if [[ "$HAS_DOCKERHUB" == "true" ]]; then refs+=("${{ env.DOCKERHUB_RDPGATE_REPO }}@${DIGEST}"); fi
+          for ref in "${refs[@]}"; do
+            cosign sign --yes "$ref"
+          done
+          # GHCR serves a fresh signature at once: a failure there fails the job.
+          # Docker Hub lists it as an OCI referrer only after a delay that went
+          # past 5 min in 1.1.2 (#293): wait up to ~10 min, then only warn —
+          # the signature is there, and GHCR already proved it verifies.
+          for ref in "${refs[@]}"; do
+            tries=12; [[ "$ref" == ghcr.io/* ]] || tries=24
+            ok=false
+            for ((i = 1; i <= tries; i++)); do
+              if cosign verify --certificate-identity-regexp ".*" \
+                --certificate-oidc-issuer-regexp ".*" "$ref" >/dev/null; then
+                ok=true; break
+              fi
+              sleep $(( i * 5 < 30 ? i * 5 : 30 ))
+            done
+            if ! $ok; then
+              if [[ "$ref" == ghcr.io/* ]]; then
+                echo "signature verification failed for $ref" >&2; exit 1
+              fi
+              echo "::warning title=Docker Hub signature not served yet::cosign verify ${ref} found no signature after ~10 min (Docker Hub lists referrers late, #293)"
+            fi
+          done
+
+      # A new GHCR package starts PRIVATE, and the API cannot change that: a
+      # cluster pulling anonymously (as it does the bastion image) would sit in
+      # ImagePullBackOff. Say so loudly instead of failing the release.
+      - name: Check anonymous pull
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          COMMUNITY: ${{ needs.detect.outputs.community }}
+        run: |
+          if [[ "$COMMUNITY" == "true" ]]; then TAG="${VERSION}-ce"; else TAG="${VERSION}"; fi
+          REPO="${GHCR_RDPGATE_REPO#ghcr.io/}"
+          TOKEN="$(curl -fsS "https://ghcr.io/token?scope=repository:${REPO}:pull" | jq -r '.token // empty' || true)"
+          CODE="$(curl -s -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer ${TOKEN}" \
+            -H 'Accept: application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json' \
+            "https://ghcr.io/v2/${REPO}/manifests/${TAG}")"
+          if [[ "$CODE" == "200" ]]; then
+            echo "Anonymous pull OK: ${GHCR_RDPGATE_REPO}:${TAG}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            MSG="${GHCR_RDPGATE_REPO} is not publicly pullable (HTTP ${CODE}). Make the package public once (Package settings > Change visibility), or give the Helm release an imagePullSecret."
+            echo "::warning title=RDP gateway image is private::${MSG}"
             echo "### :warning: ${MSG}" >> "$GITHUB_STEP_SUMMARY"
           fi

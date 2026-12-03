@@ -68,6 +68,29 @@ jobs:
             echo "a short fileshare.secret was accepted" >&2; exit 1
           fi
 
+      # RDP gateway and application gate (#296): off by default; on, each gets
+      # its Deployment, Service, Secret and NetworkPolicy, the bastion its env
+      # and internal Service, the Ingress the wildcard host.
+      - name: helm template (gateway variants)
+        run: |
+          set -euo pipefail
+          if helm template ef "${CHART_DIR}" | grep -Eq "rdpgate|appgate|RELAY_PROXY"; then
+            echo "the gateways render although disabled" >&2; exit 1
+          fi
+          out="$(helm template ef "${CHART_DIR}" -n pam --values "${CHART_DIR}/ci/ingress-values.yaml" \
+            --set rdpgate.enabled=true --set appgate.enabled=true --set appgate.domain=apps.example.com)"
+          for want in "name: ef-endoriumfort-rdpgate$" "name: ef-endoriumfort-appgate$" "name: ef-endoriumfort-internal$" \
+            "ef-endoriumfort-rdpgate.pam.svc.cluster.local:8092" "http://ef-endoriumfort-appgate.pam.svc.cluster.local:8091" \
+            "ef-endoriumfort-internal.pam.svc.cluster.local:8093" 'host: "\*.apps.example.com"'; do
+            echo "$out" | grep -Eq "$want" || { echo "missing with the gateways on: $want" >&2; exit 1; }
+          done
+          for g in rdpgate appgate; do
+            if helm template ef "${CHART_DIR}" --set "$g.enabled=true" --set "$g.secret=short" >/dev/null 2>&1; then
+              echo "a short $g.secret was accepted" >&2; exit 1
+            fi
+            helm template ef "${CHART_DIR}" --set "$g.enabled=true" --set "$g.existingSecret=my-$g" | grep -q "name: my-$g"
+          done
+
   publish:
     name: Package & push to GHCR
     if: startsWith(github.ref, 'refs/tags/v')

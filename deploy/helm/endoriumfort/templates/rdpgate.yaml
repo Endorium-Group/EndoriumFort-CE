@@ -1,0 +1,186 @@
+{{/* Values blocks added after the first release. Reached through `default
+     dict` so an upgrade run with --reuse-values, which replaces the chart's
+     defaults with the previous release's values and therefore knows nothing of
+     a newer block, renders as "feature off" instead of failing on a nil
+     pointer. Enterprise feature (license `rdp`), #296. */}}
+{{- if (.Values.rdpgate | default dict).enabled }}
+{{- $name := include "endoriumfort.rdpgate.fullname" . }}
+{{- if not .Values.rdpgate.existingSecret }}
+{{- /* Keep the ticket key across upgrades: reuse the one already in the cluster. */}}
+{{- $existing := lookup "v1" "Secret" .Release.Namespace (printf "%s-key" $name) }}
+{{- $key := .Values.rdpgate.secret }}
+{{- if and (not $key) $existing }}
+{{- $key = index $existing.data "ENDORIUMFORT_RDPGATE_SECRET" | b64dec }}
+{{- end }}
+{{- if not $key }}
+{{- $key = randAlphaNum 64 }}
+{{- end }}
+{{- if lt (len $key) 32 }}
+{{- fail "rdpgate.secret must be at least 32 characters" }}
+{{- end }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}-key
+  labels:
+    {{- include "endoriumfort.rdpgate.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+type: Opaque
+stringData:
+  ENDORIUMFORT_RDPGATE_SECRET: {{ $key | quote }}
+---
+{{- end }}
+{{- if and .Values.rdpgate.persistence.enabled (not .Values.rdpgate.persistence.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}-data
+  labels:
+    {{- include "endoriumfort.rdpgate.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - {{ .Values.rdpgate.persistence.accessMode | quote }}
+  resources:
+    requests:
+      storage: {{ .Values.rdpgate.persistence.size | quote }}
+  {{- if .Values.rdpgate.persistence.storageClass }}
+  storageClassName: {{ .Values.rdpgate.persistence.storageClass | quote }}
+  {{- end }}
+---
+{{- end }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "endoriumfort.rdpgate.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: rdpgate
+      port: 8092
+      targetPort: rdpgate
+      protocol: TCP
+  selector:
+    {{- include "endoriumfort.rdpgate.selectorLabels" . | nindent 4 }}
+---
+# Browser RDP gateway (Enterprise), outside the bastion pod: the bastion signs
+# each opening and relays the browser over plain TCP frames; the gateway speaks
+# RDP to the servers. Non-root, read-only root filesystem, no capabilities, no
+# service account token. Single replica: sessions live in its memory.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "endoriumfort.rdpgate.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "endoriumfort.rdpgate.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "endoriumfort.rdpgate.selectorLabels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rdpgate
+          image: {{ include "endoriumfort.rdpgate.image" . | quote }}
+          imagePullPolicy: {{ .Values.rdpgate.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: rdpgate
+              containerPort: 8092
+              protocol: TCP
+          env:
+            - name: TZ
+              value: {{ .Values.config.timezone | quote }}
+            - name: ENDORIUMFORT_RDPGATE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "endoriumfort.rdpgate.secretName" . }}
+                  key: ENDORIUMFORT_RDPGATE_SECRET
+            - name: RDPGATE_MAX_SESSIONS
+              value: {{ .Values.rdpgate.maxSessions | quote }}
+            - name: RDPGATE_FPS
+              value: {{ .Values.rdpgate.fps | quote }}
+            - name: RDPGATE_JPEG_QUALITY
+              value: {{ .Values.rdpgate.jpegQuality | quote }}
+          # Plain TCP frames, not HTTP: a TCP check on the gateway port.
+          readinessProbe:
+            tcpSocket:
+              port: rdpgate
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: rdpgate
+            periodSeconds: 30
+          {{- with .Values.rdpgate.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          {{- if .Values.rdpgate.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.rdpgate.persistence.existingClaim | default (printf "%s-data" $name) }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- if .Values.rdpgate.networkPolicy.enabled }}
+---
+# Only the bastion pod may open the gateway. Egress stays open: the gateway
+# reaches the RDP servers, wherever they are.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "endoriumfort.rdpgate.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "endoriumfort.rdpgate.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "endoriumfort.selectorLabels" . | nindent 14 }}
+      ports:
+        - port: 8092
+          protocol: TCP
+{{- end }}
+{{- end }}

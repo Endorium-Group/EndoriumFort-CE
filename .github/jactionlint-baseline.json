@@ -898,6 +898,22 @@
       "message": "action \"softprops/action-gh-release@v2\" must be pinned to a full-length commit SHA like \"{owner}/{repo}@{sha}\" because the \"unpinned-uses\" rule is enabled"
     },
     {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "superfluous-actions",
+      "fingerprint": "7d72ae7e05104f51",
+      "context": "0a58c76f7673ed08",
+      "occurrence": 0,
+      "message": "action \"softprops/action-gh-release@v2\" is superfluous: the runner already has the tools to do this. use `gh release create` in a script step"
+    },
+    {
+      "file": ".github/workflows/release-agent.yml",
+      "rule": "superfluous-actions",
+      "fingerprint": "316f7bc7c44e82c4",
+      "context": "f11e2aa496ceb393",
+      "occurrence": 0,
+      "message": "action \"softprops/action-gh-release@v2\" is superfluous: the runner already has the tools to do this. use `gh release create` in a script step"
+    },
+    {
       "file": ".github/workflows/release-gate.yml",
       "rule": "excessive-permissions",
       "fingerprint": "b0fa5ff817698809",

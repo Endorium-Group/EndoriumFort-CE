@@ -99,3 +99,94 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- define "endoriumfort.files.upstream" -}}
 {{- printf "http://%s.%s.svc.%s:8090" (include "endoriumfort.files.fullname" .) .Release.Namespace .Values.clusterDomain -}}
 {{- end -}}
+
+{{/* ── Browser RDP gateway (rdpgate, Enterprise, #296) ── */}}
+{{- define "endoriumfort.rdpgate.fullname" -}}
+{{- printf "%s-rdpgate" (include "endoriumfort.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "endoriumfort.rdpgate.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "endoriumfort.name" . }}-rdpgate
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end -}}
+
+{{- define "endoriumfort.rdpgate.labels" -}}
+helm.sh/chart: {{ include "endoriumfort.chart" . }}
+{{ include "endoriumfort.rdpgate.selectorLabels" . }}
+app.kubernetes.io/component: rdpgate
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end -}}
+
+{{- define "endoriumfort.rdpgate.secretName" -}}
+{{- if .Values.rdpgate.existingSecret -}}
+{{- .Values.rdpgate.existingSecret -}}
+{{- else -}}
+{{- printf "%s-key" (include "endoriumfort.rdpgate.fullname" .) -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "endoriumfort.rdpgate.image" -}}
+{{- $tag := default (default .Chart.AppVersion .Values.image.tag) .Values.rdpgate.image.tag -}}
+{{- printf "%s:%s" .Values.rdpgate.image.repository $tag -}}
+{{- end -}}
+
+{{/* host:port the bastion dials (plain TCP frames, not HTTP). */}}
+{{- define "endoriumfort.rdpgate.addr" -}}
+{{- printf "%s.%s.svc.%s:8092" (include "endoriumfort.rdpgate.fullname" .) .Release.Namespace .Values.clusterDomain -}}
+{{- end -}}
+
+{{/* ── Application access gate (appgate, #132, #296) ── */}}
+{{- define "endoriumfort.appgate.fullname" -}}
+{{- printf "%s-appgate" (include "endoriumfort.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "endoriumfort.appgate.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "endoriumfort.name" . }}-appgate
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end -}}
+
+{{- define "endoriumfort.appgate.labels" -}}
+helm.sh/chart: {{ include "endoriumfort.chart" . }}
+{{ include "endoriumfort.appgate.selectorLabels" . }}
+app.kubernetes.io/component: appgate
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end -}}
+
+{{- define "endoriumfort.appgate.secretName" -}}
+{{- if .Values.appgate.existingSecret -}}
+{{- .Values.appgate.existingSecret -}}
+{{- else -}}
+{{- printf "%s-key" (include "endoriumfort.appgate.fullname" .) -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "endoriumfort.appgate.image" -}}
+{{- $tag := default (default .Chart.AppVersion .Values.image.tag) .Values.appgate.image.tag -}}
+{{- printf "%s:%s" .Values.appgate.image.repository $tag -}}
+{{- end -}}
+
+{{/* Fully qualified: nginx in the bastion pod resolves it per request. */}}
+{{- define "endoriumfort.appgate.upstream" -}}
+{{- printf "http://%s.%s.svc.%s:8091" (include "endoriumfort.appgate.fullname" .) .Release.Namespace .Values.clusterDomain -}}
+{{- end -}}
+
+{{/* ── Cluster-internal Service of the bastion (#296): backend port for the
+     gate's signed /internal/appgate/* calls, relay CONNECT proxy for both
+     gateways. Never exposed by service.type, unlike the main Service. ── */}}
+{{- define "endoriumfort.internal.fullname" -}}
+{{- printf "%s-internal" (include "endoriumfort.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "endoriumfort.internal.host" -}}
+{{- printf "%s.%s.svc.%s" (include "endoriumfort.internal.fullname" .) .Release.Namespace .Values.clusterDomain -}}
+{{- end -}}
+
+{{/* True when either gateway is on (values reached through `default dict`
+     so --reuse-values from an older release renders as "off"). */}}
+{{- define "endoriumfort.gateways.enabled" -}}
+{{- if or ((.Values.rdpgate | default dict).enabled) ((.Values.appgate | default dict).enabled) -}}
+true
+{{- end -}}
+{{- end -}}

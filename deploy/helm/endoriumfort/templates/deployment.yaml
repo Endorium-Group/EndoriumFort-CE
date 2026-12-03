@@ -196,6 +196,38 @@ spec:
                   name: {{ include "endoriumfort.files.secretName" . }}
                   key: ENDORIUMFORT_FILESHARE_SECRET
             {{- end }}
+            {{- $rg := .Values.rdpgate | default dict }}
+            {{- if $rg.enabled }}
+            - name: ENDORIUMFORT_RDPGATE_ADDR
+              value: {{ include "endoriumfort.rdpgate.addr" . | quote }}
+            - name: ENDORIUMFORT_RDPGATE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "endoriumfort.rdpgate.secretName" . }}
+                  key: ENDORIUMFORT_RDPGATE_SECRET
+            {{- end }}
+            {{- $ag := .Values.appgate | default dict }}
+            {{- if $ag.enabled }}
+            - name: ENDORIUMFORT_APPGATE_UPSTREAM
+              value: {{ include "endoriumfort.appgate.upstream" . | quote }}
+            - name: ENDORIUMFORT_APPGATE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "endoriumfort.appgate.secretName" . }}
+                  key: ENDORIUMFORT_APPGATE_SECRET
+            {{- with $ag.domain }}
+            - name: ENDORIUMFORT_APPS_DOMAIN
+              value: {{ . | quote }}
+            {{- end }}
+            {{- end }}
+            {{- if include "endoriumfort.gateways.enabled" . }}
+            # Relay CONNECT proxy for the gateways (#160), reached through the
+            # cluster-internal Service only.
+            - name: ENDORIUMFORT_RELAY_PROXY_LISTEN
+              value: "0.0.0.0:8093"
+            - name: ENDORIUMFORT_RELAY_PROXY_ADDR
+              value: {{ printf "%s:8093" (include "endoriumfort.internal.host" .) | quote }}
+            {{- end }}
             {{- with .Values.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

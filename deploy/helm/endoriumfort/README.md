@@ -163,6 +163,63 @@ nginx in the bastion pod reaches the service by its fully qualified name
 (`clusterDomain`, default `cluster.local`). Deleting a fileshare resource
 purges its drive space automatically. See `docs/fileshare.md`.
 
+## Browser RDP gateway (Enterprise)
+
+RDP in the browser (license feature `rdp`) goes through a **separate
+Deployment**, `<release>-endoriumfort-rdpgate`, off by default:
+
+```yaml
+rdpgate:
+  enabled: true
+```
+
+- the bastion signs each opening and relays the browser to the gateway over
+  plain TCP frames on :8092 (`ENDORIUMFORT_RDPGATE_ADDR`, set by the chart);
+  the gateway speaks RDP to the servers;
+- non-root, read-only root filesystem, no capabilities, no service account
+  token; a PVC for its hash-chained audit journal (`rdpgate.persistence`);
+- a NetworkPolicy admits only the bastion pod; egress stays open, since the
+  gateway must reach the RDP servers;
+- the shared secret is generated once and kept in
+  `<release>-endoriumfort-rdpgate-key`, or set `rdpgate.secret` /
+  `rdpgate.existingSecret`;
+- `rdpgate.maxSessions`, `rdpgate.fps`, `rdpgate.jpegQuality` cap the sessions
+  and the picture (a resource may ask less).
+
+A resource opens in the browser when its RDP profile has **browser** set and
+the bastion holds its account in the vault.
+
+## Direct access to published applications
+
+Web resources in **direct** mode open on `<subdomain>.<domain>` through the
+application gate, `<release>-endoriumfort-appgate`, off by default:
+
+```yaml
+appgate:
+  enabled: true
+  domain: apps.example.com
+ingress:
+  enabled: true
+  tls:
+    - secretName: apps-wildcard-tls # *.apps.example.com
+      hosts: ['*.apps.example.com']
+```
+
+- needs a wildcard DNS record `*.apps.example.com` pointing at the ingress and
+  a certificate for it: in `ingress.tls` (e.g. cert-manager with a DNS-01
+  issuer), or imported in Administration › Application access (ACME DNS-01
+  there is Enterprise). The domain can also be changed later in that page;
+- `appgate.ingress.enabled` (default true) adds the `*.<domain>` host to the
+  bastion Ingress: the bastion's nginx serves the wildcard virtual host and
+  hands it to the gate;
+- the gate calls the bastion's signed `/internal/appgate/*` routes through
+  `<release>-endoriumfort-internal`, a ClusterIP Service that also carries the
+  relay CONNECT proxy (:8093) both gateways use for resources behind a relay;
+  it is never published, whatever `service.type` is;
+- same hardening, PVC (audit journal, upload spool), generated key
+  (`<release>-endoriumfort-appgate-key`) and NetworkPolicy as the RDP gateway;
+  `appgate.tlsSkipVerify` accepts self-signed application certificates.
+
 ## Prometheus metrics
 
 The bastion serves `GET /api/metrics` on its HTTPS port. It needs an API token

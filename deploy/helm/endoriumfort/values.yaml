@@ -284,6 +284,82 @@ fileshare:
       memory: 64Mi
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Browser RDP gateway (Enterprise, license feature `rdp`; #113, #296). A separate
+# Deployment: the bastion signs each opening and relays the browser to it; it
+# speaks RDP to the servers. A resource opens in the browser when its RDP
+# profile has "browser" set and a vaulted account. Only the bastion pod may
+# reach the gateway (NetworkPolicy); the gateway reaches the RDP servers.
+# The shared secret is generated once and kept across upgrades.
+rdpgate:
+  enabled: false
+  image:
+    repository: ghcr.io/endorium-group/endoriumfort-rdpgate
+    # Empty → image.tag, then Chart.appVersion (same tags as the bastion).
+    tag: ''
+    pullPolicy: IfNotPresent
+  # Shared secret (≥ 32 chars). Empty → generated, stored in <release>-rdpgate-key.
+  secret: ''
+  # Or an existing Secret holding the key ENDORIUMFORT_RDPGATE_SECRET.
+  existingSecret: ''
+  maxSessions: 50 # concurrent browser RDP sessions
+  fps: 20 # screen updates per second (a resource may ask less)
+  jpegQuality: 75 # 30-95 (a resource may ask less)
+  persistence: # the gateway's hash-chained audit journal
+    enabled: true
+    size: 1Gi
+    accessMode: ReadWriteOnce
+    storageClass: ''
+    existingClaim: ''
+  networkPolicy:
+    enabled: true
+  resources:
+    limits:
+      cpu: '2'
+      memory: 1Gi
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Direct access to published web applications (#132, #296): web resources in
+# "direct" mode open on <subdomain>.<domain>, relayed by this gate. Needs a
+# wildcard DNS record *.<domain> pointing at the ingress, and a certificate for
+# it (in ingress.tls, or imported in Administration › Application access; ACME
+# DNS-01 there is Enterprise). The domain can also be changed later in that
+# page. Only the bastion pod may reach the gate (NetworkPolicy).
+appgate:
+  enabled: false
+  # e.g. apps.example.com → applications on <sub>.apps.example.com
+  domain: ''
+  image:
+    repository: ghcr.io/endorium-group/endoriumfort-appgate
+    tag: ''
+    pullPolicy: IfNotPresent
+  # Ticket key (≥ 32 chars). Empty → generated, stored in <release>-appgate-key.
+  secret: ''
+  existingSecret: ''
+  # Accept self-signed certificates from the published applications.
+  tlsSkipVerify: false
+  ingress:
+    # Add the *.<domain> host to the bastion Ingress (ingress.enabled must be true).
+    enabled: true
+  persistence: # the gate's audit journal and upload spool
+    enabled: true
+    size: 5Gi
+    accessMode: ReadWriteOnce
+    storageClass: ''
+    existingClaim: ''
+  networkPolicy:
+    enabled: true
+  resources:
+    limits:
+      cpu: '1'
+      memory: 256Mi
+    requests:
+      cpu: 50m
+      memory: 32Mi
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Prometheus metrics (GET /api/metrics, Community feature). The endpoint needs
 # an API token with the `metrics.read` scope: create it from Account → API
 # tokens (ideally for a service account), then store it in a Secret, e.g.

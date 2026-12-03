@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+## 1.1.3 - 2026-12-03
+
+Kubernetes deployments can now run the browser RDP gateway and the direct
+application access gate from the Helm chart, and the release workflows
+publish from GitHub-hosted runners. No change to the server or console
+behaviour.
+
+### Added — Helm chart: RDP gateway and application gate (#296)
+
+- The chart can deploy the browser RDP gateway (`rdpgate.enabled`,
+  Enterprise) and the direct application access gate (`appgate.enabled` with
+  `appgate.domain`), both off by default: hardened Deployments with a kept
+  shared key, a volume and a NetworkPolicy, the bastion settings, a
+  cluster-internal Service and the `*.<domain>` Ingress host. See the chart
+  README.
+- The `endoriumfort-rdpgate` image is now published with each release
+  (Docker Hub and GHCR).
+
+### CI — container signature checks on Docker Hub (#293)
+
+- The image workflow no longer fails when Docker Hub is slow to list a fresh
+  Cosign signature (1.1.2: the files and application gate images were
+  published and signed, but the job failed). GHCR verification still fails the
+  job; on Docker Hub the check waits about 10 minutes and then only warns.
+
+### CI — release uploads from GitHub-hosted runners (#294)
+
+- The container images, the agent release and its APT repository, and on a
+  tag the relay Synology packages and container image are published from
+  GitHub-hosted runners: the self-hosted runner's uplink was too slow for
+  them (1.1.1 and 1.1.2 needed manual reruns).
+
 ## 1.1.2 - 2026-12-02
 
 Corrective release: what the 1.1.1 publication could not deliver. The main

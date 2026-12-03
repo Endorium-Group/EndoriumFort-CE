@@ -18,6 +18,11 @@ runs-on: ${{ github.actor != 'dependabot[bot]' && vars.LINUX_RUNNER && fromJSON(
   them back to GitHub. No code change either way.
 - **Dependabot pull requests stay on GitHub**: they run dependency code nobody
   has reviewed yet, and the runner has the host's Docker socket.
+- **Release uploads stay on GitHub** (#294): the Docker image builds
+  (`docker-publish.yml`), the agent release and its APT repository, and on a
+  tag the relay's Synology packages and container image: this runner's uplink
+  is too slow for them. The EE offline tarball and the relay Mini PC image are
+  built here and kept in `_releases/` (#277, #286).
 - **Stay on GitHub regardless**: macOS and Windows jobs, license signing
   (`sign-license.yml`), Dependabot auto-merge, and the Docker Compose smoke
   gate (it publishes ports 80/443 and uses fixed container names, which would
